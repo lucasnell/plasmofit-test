@@ -285,3 +285,56 @@ What bears on it:
   pre-erythrocytic period in clockless hosts (Herbert-Mainero et al. 2026,
   Commun Biol, abstract). Timing is set before the blood stage begins, so it
   does not imply a blood-stage pause.
+
+
+## Could the thaw-to-injection window age the inoculum past rings? 2026-11-26
+
+Lucas asked this against entry 61's fitted delays (2.7-10.3 h) and entry
+63's phases (7.75-38.92 h of a ~40.8 h cycle).
+
+**What the protocol says** (McCarthy et al. 2011, full text in
+`_data/malaria-inoc-x/malaria-inoc/McCarthy-2011.pdf`, verbatim): an aliquot
+of the seed stock "was thawed, washed, and the inoculum prepared by diluting
+to the appropriate dose and volume and dispensed aseptically into 2 mL
+syringes"; "Each challenge inoculum was dispensed into syringes and stored in
+sealed plastic bags on ice until administered. The time between thawing and
+injection was required to be <= 60 minutes." Woolley et al. 2021 describes
+the same thaw-wash-dilute preparation for the later bank and gives no
+timing. So there IS a window, of at most 1 h, and the inoculum spends most
+of it on ice.
+
+**Too small, and the wrong direction.**
+- One hour is about 7-8% of the 13 h ring window
+  (`findings.md`, "What the literature can and cannot anchor"), so only
+  cells already at the very top of it could cross into early trophozoite,
+  and only if the whole hour were spent at 37 C.
+- It is not. The ATCC Glycerolyte protocol (same directory) thaws at 37 C
+  then washes with 5 min and 2 min stands at room temperature, after which
+  the syringes are on ice. Development is slow at room temperature and
+  arrested in the cold -- cold incubation is used deliberately to
+  synchronise cultures -- and Singhaboot et al. 2019 found 2 h at 32-40 C
+  did not change the multiplication rate at all.
+- The sign is wrong for a DELAY. Ageing during handling makes the parasites
+  OLDER at injection, which ADVANCES the oscillation; the model's delay
+  RETARDS it. Handling-time ageing is a phase shift of about +1 h.
+- It cannot be per-unit. The shift is shared by every unit that followed the
+  protocol, and the model's shared start absorbs a common 1 h offset
+  entirely. Even if actual times ranged over the whole 20-60 min, the spread
+  is ~0.7 h against fitted per-unit offsets of 3-30 h.
+
+**What is genuinely unknown, and is the better candidate.** The STAGE
+COMPOSITION of the bank actually used, 3D7-V2, has never been reported.
+Cheng et al. 1997 gives parasitaemia but not stages; Woolley et al. 2021's
+96% rings is for the new bioreactor bank (3D7-MBE-008), not the 1995
+material. "Ring-only" has therefore always been an inference from the
+freezing chemistry (ATCC: only rings survive Glycerolyte), never a
+measurement of this inoculum. If 3D7-V2 held a real fraction of later
+stages that survived freezing, that would supply what entries 58 and 63
+want far more plausibly than the handling window does. **Worth asking
+QIMR-B for 3D7-V2's ring percentage**, alongside the per-replicate values
+already wanted for `sd_iRBC`.
+
+**Not verified:** Wockner et al. pool 13 trials run over many years, and only
+the founding protocol description has been read here. Whether every trial
+used the same <= 60 min rule, and what the actual times were, is not
+reported in anything read so far.
