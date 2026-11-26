@@ -4007,6 +4007,76 @@ posterior cycle lengths for these three trials are held in by the priors
 and the cycle_length hierarchy, not by their own likelihood. Not a
 reported number; a flag for "how much of the estimate is assumption".
 
+### Entries 62 and 63, read 2026-11-26: the PHASE model converges from dispersed starts and ties on elpd, but it is not a ring-only model
+
+SLURM 35506 and 35507; `_scripts/read-entry6263.R`, output
+`_data/read-entry6263-2026-11-26.txt`. Both are the windowed shared start on
+13 h, no_pool, `n_c` 384, cap 3, NON-CENTRED cycle_length hierarchy,
+adapt_delta 0.99, 8 chains, ordinary random inits, seed 538065874.
+62 carries a per-unit DELAY on [0, 12] h (`start_dist` 1 + `start_delay`);
+63 slides the window to a per-unit PHASE round the cycle (`start_dist` 4),
+so the two differ only in that. "Good mode" was defined before looking: a
+chain with mean `sigma_logit_cl` below 0.5 and no trial within 0.5 h of the
+35 or 50 h bound.
+
+| entry | gate | max R-hat | good mode | divergences | longest chain |
+|---|---|---|---|---|---|
+| 54 whole-cycle start | PASS | 1.024 | 0 of 4 (its `sigma` is 0.76) | 10 of 4000 | 62.8 h |
+| 61 delay, started at the maximum | PASS | 1.017 | 4 of 4 | 63 of 4000 | 0.9 h |
+| 62 delay, random starts | **FAIL** | 14.830 | **5 of 8** | 5 of 8000 | 5.2 h |
+| 63 phase, random starts | **PASS** | 1.023 | **8 of 8** | 11 of 8000 | 35.2 h |
+
+**Entry 62: the good mode is reproducibly FOUND but the posterior is still
+multimodal.** Five of eight dispersed starts land in it, at `sigma` 0.15-0.17
+and mean cycle_length 39.96-40.01 h, agreeing to 0.05 h and with chain-mean
+log-likelihood -809.9 to -810.4; the other three sit at `sigma` 1.3-1.8 with
+4 to 11 trials pinned at a bound. So entry 61's region is not an artefact of
+initialisation -- a majority of independent chains reach it, up from 2 of 4
+at adapt_delta 0.95 -- but the delay model as specified does not give a
+single converged posterior, and 39.97 h still cannot be reported from it.
+
+**Entry 63: the phase parameterisation removes the multimodality.** All eight
+chains agree (`sigma` 0.38-0.40, mean cycle_length 40.72-40.91 h, chain-mean
+log-likelihood -807.5 to -808.6), max R-hat 1.023, bulk ESS minimum 314, 11
+divergences of 8000. Putting the offset on a circle, as entry 54 does with
+`b_offset`, is evidently what lets a chain move between the regions that
+trap the bounded delay. It is slow: 35.2 h for the longest chain against
+5.2 h for entry 62.
+
+**Three converged models, one data set, indistinguishable prediction.**
+PSIS-LOO over the same 1130 observations, paired `loo_compare`:
+
+| entry | elpd_loo (se) | p_loo | elpd_diff vs 61 (se) | mean cycle_length |
+|---|---|---|---|---|
+| 61 delay | -850.6 (28.4) | 74.2 | 0.0 | 39.97 h (sd 0.27) |
+| 63 phase | -852.5 (28.6) | 80.0 | -1.9 (3.9) | 40.84 h (sd 0.33) |
+| 54 whole cycle | -854.7 (28.4) | 84.9 | -4.0 (7.8) | 41.82 h (sd 0.58) |
+
+All three differences are inside one standard error. **Three models the data
+cannot separate give mean cycle lengths spanning 1.85 h**, which is the
+project's question answered on itself more sharply than any earlier ladder:
+every one of these converges, and their elpds tie.
+
+**But entry 63 is not a ring-only model, by construction and in the fit.**
+Its per-unit phases run 7.75 to 38.92 h of a ~40.8 h cycle, and **13 of 14
+units place their starting window beyond 13 h** -- trophozoites and
+schizonts, not rings, and not what survives Glycerolyte freezing
+(`claude/references.md`). It was built as the null for the delay, not as a
+biological proposal, and it behaves like one: it buys its convergence and
+its fit by going where the ring-only premise forbids. That it lands there
+agrees with entry 58, which recovered 20 of the ring-only start's 29.8-unit
+deficit by reaching 6 h below age 0.
+
+**Is the delay "just a phase"? No.** On the natural correspondence -- a phase
+advances the oscillation, a delay retards it, so entry 63's implied lag is
+cycle_length minus its phase -- the two models' per-unit offsets correlate
+at Spearman **-0.58** over 14 units, where equivalence predicts about +1.
+The two are not doing the same thing. The comparison should not be pushed
+further than that, though: the models also differ by 0.87 h in cycle length,
+which over 1.8 to 5.3 cycles of observation is itself worth several hours of
+phase, so the per-unit offsets are not comparable one to one. What is
+comparable is the fit and the cycle length, and on those they tie.
+
 ### Entry 61, read 2026-11-23: the delay model converges, predicts as well as entry 54, and puts the cycle length 1.85 h shorter
 
 SLURM 35505 (35412_61 died first on a path bug; `TODO.md`).

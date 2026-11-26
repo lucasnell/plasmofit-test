@@ -180,7 +180,10 @@ match where a thread exists. This file is the actionable layer. -->
       `sd_logit_cl` differs. When it ends: `UNITSIM_MODE=merge Rscript
       --vanilla _data/unitsim/unitsim-run-8.R`, then `_scripts/unitsim-read.R`
       (adds wide - production prior).
-- [ ] **SLURM 35506 — entry 62** (submitted 2026-11-23), the non-centred
+- [x] **SLURM 35506 — entry 62 read 2026-11-26: FAILS the gate, but 5 of 8
+      dispersed chains find the good mode** (`findings.md`, "Entries 62 and
+      63"). Original note:
+- [x] **SLURM 35506 — entry 62** (submitted 2026-11-23), the non-centred
       delay model with **8 chains** and adapt_delta 0.99, asking how often
       dispersed starts find the good mode. If most arrive, entry 61's
       39.97 h stops being conditional on initialisation. Reads the
@@ -190,7 +193,12 @@ match where a thread exists. This file is the actionable layer. -->
       shows the 2026-11-20 build and the job sampled throughout). The
       start_dist 4 build went to a SEPARATE `.Rlib-dev2` for that reason.
       Read with `_scripts/read-entry6061.R` extended to 62-63.
-- [ ] **SLURM 35507 — entry 63** (submitted 2026-11-23), the per-unit PHASE
+- [x] **SLURM 35507 — entry 63 read 2026-11-26: PASSES the gate, 8 of 8
+      chains, elpd within 1.9 (se 3.9) of entry 61 and 2.2 of entry 54,
+      cycle_length 40.84 h. But 13 of 14 units put their start beyond the
+      13 h ring window, so it is the null it was built as, not a ring-only
+      model.** Original note:
+- [x] **SLURM 35507 — entry 63** (submitted 2026-11-23), the per-unit PHASE
       model (`start_dist` 4): the same shared window slid round the cycle
       instead of the trajectory shifted in time, entry 62's sampler
       settings otherwise, so 62 and 63 differ only in delay against phase.
@@ -199,7 +207,11 @@ match where a thread exists. This file is the actionable layer. -->
       101 unconstrained parameters against entry 61's 87, because a phase
       costs a unit_vector[2] per unit where a delay costs one real; the
       effective count is the same and `p_loo` is the thing to compare.
-- [ ] **Make the delay model's good mode reachable from dispersed starts.**
+- [x] **Make the delay model's good mode reachable from dispersed starts.**
+      Answered by entry 62: 5 of 8 reach it, but 3 do not, so the gate still
+      fails and 39.97 h is still not reportable from that model. The phase
+      parameterisation (entry 63) converges instead, at 40.84 h.
+      Superseded note:
       Entry 61 shows the mode is a converged posterior that ties entry 54 on
       elpd with 12 fewer parameters and gives cycle_length 39.97 h against
       41.82 h (`findings.md`, "Entry 61"), but its chains were started

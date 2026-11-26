@@ -2,6 +2,18 @@
 
 ## State of play right now — read this first
 
+**2026-11-26: THREE converged models, tied on prediction, 1.85 h apart on
+cycle length** (`findings.md`, "Entries 62 and 63"). Entry 63, the per-unit
+PHASE model, passes the gate with all 8 dispersed chains agreeing
+(cycle_length 40.84 h); entry 61, the delay started at its maximum, gives
+39.97 h; entry 54 gives 41.82 h. Paired elpd differences are -1.9 (se 3.9)
+and -4.0 (se 7.8) -- all inside one standard error. Entry 62 (delay, random
+starts) still fails the gate although 5 of 8 chains find the good mode, so
+39.97 h is not reportable from it. **Entry 63 is NOT a ring-only model**: 13
+of 14 units put their starting window past 13 h. And the delay is not just a
+phase -- the two models' per-unit offsets correlate at Spearman -0.58 where
+equivalence predicts +1. Next step is Lucas's. No jobs running.
+
 **2026-11-24: two fits running.** SLURM 35506, entry 62: the non-centred
 delay model with 8 chains and adapt_delta 0.99, asking how often dispersed
 starts find the good mode (2 of 4 did at 0.95). SLURM 35507, entry 63: the
