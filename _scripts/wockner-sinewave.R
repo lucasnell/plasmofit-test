@@ -257,14 +257,17 @@ st_all <- c(a = mean(d$y10), m = unname(fixef(ll_all)[2]),
 ## The overall fit is the slow one: two random effects over 1130 points ran
 ## for 2.5 h without finishing on 2026-11-30. It is capped so the rest of the
 ## script still reports; raise WOCK_OVERALL_S if it times out.
-setTimeLimit(elapsed = as.numeric(Sys.getenv("WOCK_OVERALL_S", "1800")), transient = TRUE)
-sw_all <- tryCatch(
+## setTimeLimit does not interrupt compiled code inside nlme -- it ran 2.5 h
+## past a 30 min limit on 2026-11-30 -- so the overall fit is SKIPPABLE
+## instead, and when wanted is run under an external `timeout`.
+sw_all <- if (Sys.getenv("WOCK_OVERALL", "1") != "1") {
+    cat("   sine-wave overall: SKIPPED (WOCK_OVERALL=0)\n"); NULL
+} else tryCatch(
     nlme(SINE, fixed = a + m + c + period + k ~ 1,
          random = list(coh = pdDiag(a + k ~ 1), subj = a ~ 1),
          groups = ~ coh/subj, data = d, start = st_all, method = "ML",
          control = nlmeControl(maxIter = 300, msMaxIter = 300, pnlsTol = 0.5, returnObject = TRUE)),
     error = function(e) {cat("   sine-wave overall did not fit:", conditionMessage(e), "\n"); NULL})
-setTimeLimit(elapsed = Inf, transient = TRUE)
 if (!is.null(sw_all)) {
     fe <- fixef(sw_all); se <- sqrt(diag(vcov(sw_all)))
     cat(sprintf("   sine-wave growth rate:  %-22s published: 0.75 (0.73-0.77)\n", ci(fe["m"], se["m"])))

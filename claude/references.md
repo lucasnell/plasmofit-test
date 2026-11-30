@@ -382,3 +382,70 @@ curve is the only published one, so that component is shared whatever we do.
 Independence has to come from the parts our model ASSUMES: constant PMR (Pak
 has resource limitation, so PMR falls as RBCs deplete), no merozoite stage,
 Erlang development at a particular `n_c`, and a fixed burst size.
+
+
+## Where the sequestration curve actually comes from, 2026-11-30
+
+Lucas supplied `Kriek-Archer.tar.gz` (both papers and the Archer supplement,
+extracted to `_data/kriek-archer/`) after I flagged that the most
+load-bearing assumption in every model here was one we had never read. The
+chain, end to end:
+
+1. **Kriek et al. 2003** (Mol Microbiol 50:1215), Figure 2: an **A4** culture
+   was tightly synchronised by consecutive sorbitol lysis and Plasmagel
+   flotation, and the next generation sampled at intervals and analysed **by
+   flow cytometry** for PfEMP1 on the RBC **surface**, reported as relative
+   mean fluorescence intensity. Their own summary: exposed PfEMP1 "increases
+   rapidly between 16 and 20 h post-invasion, reaches a plateau".
+2. **Archer et al. 2018** SI Appendix: "Curve fitting from Fig 2 data from
+   Kriek et al (2003). **Data obtained using grabit**" -- i.e. the points
+   were digitised off the published figure image -- then fitted in MATLAB
+   with `sigm_fit.m` to g(t) = p1 + (p2 - p1)/(1 + 10^((p3-t)p4)), giving
+   **p1 = 11.3869** (minimum expression), **p2 = 467.6209** (maximum),
+   **p3 = 18.5802** (inflection), **p4 = 0.2242** (steepness).
+3. Archer's main text then reads the normalised curve as the sequestered
+   fraction: "sequestration of cells was modeled as a sigmoidal function of
+   the developmental stage (hpi) fitted from Kriek et al. (34), corresponding
+   to approximately 50% of cells sequestered by 18.58 hpi."
+
+**So the curve this project, Greischar and Childs's simulator, and the
+planned generator all share is:** a surface-protein fluorescence time course,
+for ONE PfEMP1 variant in ONE strain (**A4, not the 3D7 of these data**),
+in STATIC culture with no flow and no endothelium, **digitised off a figure**,
+fitted with a four-parameter sigmoid, and then **reinterpreted as the
+proportion of cells sequestered**. PfEMP1 on the surface is what makes
+cytoadherence possible; it is not a measurement of how many cells are
+adherent. The six and seven significant figures in p1 to p4 are an artefact
+of the curve fit, not precision in the biology.
+
+Our implementation is faithful to Archer's: their
+`y = 1 - (p1 + (p2-p1)/(1 + 10^((p3-x)p4)))` with p1, p2 scaled by the
+maximum, and our `make_log_y_vals`, both reduce to
+y = (1 - p1/p2) u/(1 + u) with u = 10^((p3-x)p4). Checked algebraically
+2026-11-30.
+
+**Why this matters more than the other unsourced parameters.** The profile
+of the midpoint (`findings.md`, "Profile of the sequestration midpoint")
+found that the two ring-only models independently prefer 18-21 h, and I
+reported their agreement with the published 18.58 h as a point in favour of
+the biology. That agreement is worth less than it looked: 18.58 h is the
+inflection of a PfEMP1 expression curve, not a measured sequestration time.
+
+## In vitro cycle lengths are LONGER than every in vivo estimate here
+
+Collected 2026-11-30 while sourcing the generator's parameters:
+
+| source | strain | cycle length |
+|---|---|---|
+| Park et al. 2020 Table 1, single-cell time-lapse | 3D7HT-GFP | 54.0, 57.5, 57.3 h (three replicates) |
+| Reilly et al. 2007 Table 2, culture | Dd2 | 44.1 h (median 43, range 39-48) |
+| Reilly et al. 2007 Table 2, culture | HB3 | 49.7 h (median 51, range 42-54) |
+| Wockner et al. 2020, sine-wave overall | 3D7 in vivo | 38.8 h (95% CI 38.3-39.2) |
+| this project, entries 61 / 63 / 54 | 3D7 in vivo | 39.97 / 40.84 / 41.82 h |
+
+**Every in vitro measurement exceeds every in vivo estimate, and Park's 3D7
+is the longest of all at 54-57 h.** Neither in vitro figure is a measurement
+of what the in vivo models estimate, and culture conditions are not a host,
+so this does not adjudicate anything -- but a 15 h gap between the same
+strain in culture and in a volunteer is large enough that it belongs in any
+write-up of a cycle-length estimate.
