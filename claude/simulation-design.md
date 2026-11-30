@@ -39,15 +39,15 @@ Taken from existing sources where they exist; two were searched for on
 
 | symbol | meaning | value | source |
 |---|---|---|---|
-| `R*` = R(0) | RBC density | 5.0e6 per uL | standard clinical reference interval, 4.4-6.0e6 per uL. Sourced only to a teaching table so far; **a clinical reference interval should replace it** |
-| `muR` | RBC mortality | 1/120 per day | mean erythrocyte lifespan 120 d; Pantaleo et al. 2008 (Autoimmun Rev) give 120 +/- 4 d, Cohen et al. 2008 a mean of 115 d with individuals 70-140 d |
+| `R*` = R(0) | RBC density | 5.0e6 per uL (men), 4.5e6 (women) | **Wu et al. 2015** (PLoS ONE, doi 10.1371/journal.pone.0119669), 4,642 healthy Han Chinese adults over six centres, Table: 4.28-5.81 x10^12/L men, 3.81-5.13 women. **Fulgoni et al. 2019** (Am J Clin Pathol, NHANES 1999-2012, 20,497 adults aged 20-79) is the better population match and reports in million cells/uL, but its adult interval is in Figure 1 and cannot be read out of the text |
+| `muR` | RBC mortality | **1/115 per day** | **Franco 2012** (Transfus Med Hemother 39:302, doi 10.1159/000342232), read 2026-11-30: "In a normal individual with a mean RBC lifespan of 115 days, this value may vary between 70 and 140 days", and between individuals the mean varies by about +/-15%. **Not 120 d**; the Pantaleo 2008 citation I gave earlier could not be verified and should not be used |
 | -- | implied baseline production `muR R*` | 41,667 per uL per day | derived; matches the textbook ~2e11 cells/day over 5 L (40,000) |
-| `lambda` | maximum RBC replenishment | 8 x baseline = 333,333 per uL per day | **searched**: erythropoiesis rises 4-8x baseline in haemorrhage and haemolysis, up to ~10x under maximal stress. INERT here, see below |
+| `lambda` | maximum RBC replenishment | 5 x baseline = 208,333 per uL per day | **Hillman 1969** (J Clin Invest 48:443, doi 10.1172/JCI106001), read 2026-11-30: six normal volunteers and two patients phlebotomised to graded anaemia held 3-5 weeks, spanning marrow production "one to five times normal". The 4-8x I quoted earlier came from a search summary of a different study and is dropped. INERT here, see below |
 | `K` | replenishment carrying capacity | 5.714e6 per uL | solved from homeostasis, `lambda (1 - R*/K) = muR R*`; the identity reproduces Pak's chabaudi numbers exactly (212,500 both sides) |
 | `alpha` | intraerythrocytic development time | the simulation TRUTH | our converged fits give 39.97-41.82 h; Wockner's sine-wave 38.8 h |
 | `n` | development-chain shape | >= 384 | this project's settled floor; Park et al. 2020's single-cell figure is 450-1009 |
 | `beta` | burst size | 16 (plausible) and 34 (raised) | **Reilly et al. 2007**, Table 3, read 2026-11-30: merozoites per mature schizont, Dd2 mean 17.52 (median 17.76, mode 18, range 8-26), HB3 mean 14.83 (median 15.08, mode 16, range 8-22), 50-60 schizonts in each of five replicates per clone. 16 sits between the two clones. **Neither clone is 3D7**, the strain in these data. 34 is not biology, see "both burst sizes" below |
-| `muM` | merozoite mortality | 124.8 per day | an 8 min half-life at 37 C, quoted in Pak et al. 2024 from Boyle et al. 2010 and Kumar et al. 2017 |
+| `muM` | merozoite mortality | **199.6 per day** | **Boyle et al. 2010** (PNAS 107:14378, doi 10.1073/pnas.1009198107), read 2026-11-30, verbatim: "the half-life of merozoite invasive capacity after rupture is 5 min at 37 C, and 15 min at room temperature". **Pak et al. 2024 say 8 min and cite this paper; the paper says 5.** Kumar et al. 2017 is about a long-lived merozoite phenotype and quotes ~20 min for P. knowlesi, so it does not support 8 min either. 5 min gives muM = ln(2)/(5/1440) = 199.6 per day |
 | `p` | invasion rate | CALIBRATED, not looked up | **searched, no falciparum estimate found**. Pak's chabaudi value, 4.0e-6 from Greischar et al. 2014, gives PMR 2.18 at human RBC density -- far below these data. `p` and `beta` are confounded in the realised PMR, so `p` is solved from the target PMR instead |
 | `c` | transmission investment | 0 | asexual dynamics only |
 
@@ -110,6 +110,10 @@ SETTLED by Lucas, 2026-11-30:
    | `beta` | cycle | max attainable PMR | p for PMR 2 / 4 / 6 / 8 / 16 / 32 |
    |---|---|---|---|
    | 16 | 40 h | 15.8 | 3.62e-6 / 8.47e-6 / 1.53e-5 / 2.57e-5 / -- / -- |
+   NOTE: these p values were computed with muM = 124.8 (an 8 min half-life)
+   and muR = 1/120. With the corrected muM = 199.6 and muR = 1/115 they must
+   be recomputed; the attainable PMR ceiling, which depends only on beta and
+   muR, barely moves.
    | 16 | 48 h | 15.7 | 3.63e-6 / 8.51e-6 / 1.54e-5 / 2.58e-5 / -- / -- |
    | 34 | 40 h | 33.5 | 1.58e-6 / 3.38e-6 / 5.44e-6 / 7.82e-6 / 2.28e-5 / 5.22e-4 |
    | 34 | 48 h | 33.4 | 1.59e-6 / 3.39e-6 / 5.46e-6 / 7.85e-6 / 2.29e-5 / 5.55e-4 |
