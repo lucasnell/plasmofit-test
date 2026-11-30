@@ -7,6 +7,21 @@
 - **My role:** analyst / lead on the modelling
 - **Question:** What is the asexual blood-stage cycle length, and how much of
   the estimate is driven by modelling assumptions rather than by the data?
+- **GOAL (Lucas, 2026-11-30, after a framing error of mine).** The goal is to
+  produce an analysis of this dataset that **works better than the current
+  methods**, Wockner et al.'s sine-wave fit first among them. It is **not** to
+  catalogue how much the answer moves between analyses. Sensitivity work is a
+  diagnostic in service of that goal, never the deliverable: a result like
+  "three converged models tie on elpd and span 1.85 h in cycle length" is a
+  problem to be resolved, not a finding to report. Two things follow.
+  **(a)** Every candidate model has to be scored against Wockner et al.'s own
+  method on these data, which has never been done -- their sine-wave fit with
+  a cohort-level random effect on phase gives 38.8 h (95% CI 38.3-39.2),
+  shorter than all three of our converged models
+  (`claude/references.md`, "Wockner et al. (2020)").
+  **(b)** "Better" needs a criterion fixed in advance. Prediction on held-out
+  observations is one; recovery of a known truth in simulation is the
+  stronger one, and we have the machinery for it (`_scripts/unitsim*`).
 
 ## People
 

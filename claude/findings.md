@@ -4053,9 +4053,17 @@ PSIS-LOO over the same 1130 observations, paired `loo_compare`:
 | 54 whole cycle | -854.7 (28.4) | 84.9 | -4.0 (7.8) | 41.82 h (sd 0.58) |
 
 All three differences are inside one standard error. **Three models the data
-cannot separate give mean cycle lengths spanning 1.85 h**, which is the
-project's question answered on itself more sharply than any earlier ladder:
-every one of these converges, and their elpds tie.
+cannot separate give mean cycle lengths spanning 1.85 h.**
+
+*Framing corrected 2026-11-30 (Lucas).* An earlier version of this paragraph
+called that spread "the project's question answered on itself" and proposed
+reporting it as the headline. That is the wrong target: the goal is an
+analysis that WORKS BETTER than the current methods, not a catalogue of how
+much the answer moves (`CLAUDE.md`, "GOAL"). The spread is a **problem to be
+resolved** -- three models tie on the only criterion applied so far, so that
+criterion does not discriminate and a better one is needed -- and the
+comparison that actually bears on the goal, against Wockner et al.'s
+sine-wave fit, has never been run.
 
 **But entry 63 is not a ring-only model, by construction and in the fit.**
 Its per-unit phases run 7.75 to 38.92 h of a ~40.8 h cycle, and **13 of 14

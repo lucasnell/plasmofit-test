@@ -180,6 +180,32 @@ match where a thread exists. This file is the actionable layer. -->
       `sd_logit_cl` differs. When it ends: `UNITSIM_MODE=merge Rscript
       --vanilla _data/unitsim/unitsim-run-8.R`, then `_scripts/unitsim-read.R`
       (adds wide - production prior).
+- [ ] **Score our model against Wockner et al.'s own method on these data.**
+      **Never done, and it is the comparison the project's goal requires**
+      (`CLAUDE.md`, "GOAL"; Lucas, 2026-11-30). Theirs is a sine-wave fit
+      with a cohort-level random effect on phase, giving 38.8 h (95% CI
+      38.3-39.2); ours give 39.97 (entry 61), 40.84 (63) and 41.82 h (54).
+      Two criteria, both to be fixed before running:
+      (a) PREDICTION on held-out observations, using the `hold_out` mask the
+      Stan programs already support, rather than PSIS-LOO, which has not
+      separated our own variants;
+      (b) RECOVERY of a known truth in simulation, which is the stronger
+      argument and the one that could show the sine-wave fit is BIASED: our
+      own result that the observable period is not the `cycle_length`
+      parameter (`CLAUDE.md`, settled 2026-10-07 -- sequestration leaves
+      only ~40% of the cycle visible, and convolving that window with a
+      broadening right-skewed age distribution shifts the apparent period)
+      predicts that a sine-wave fit to the visible oscillation should
+      recover something other than the truth. `_scripts/unitsim*` has the
+      simulation machinery; a sine-wave fitter would have to be written.
+      If that prediction holds in simulation it is the project's result.
+- [ ] **Decide which of entries 54, 61 and 63 is the candidate**, under a
+      criterion that discriminates. They tie on elpd (differences -1.9 and
+      -4.0, se 3.9 and 7.8) and span 1.85 h, so elpd is not it. Entry 63 is
+      the only one that converges from dispersed starts, but 13 of 14 units
+      put their start outside the ring window, so it is not defensible as
+      biology; entry 61 is the best-fitting and most biologically motivated
+      but does not converge without being started at its own maximum.
 - [x] **SLURM 35506 — entry 62 read 2026-11-26: FAILS the gate, but 5 of 8
       dispersed chains find the good mode** (`findings.md`, "Entries 62 and
       63"). Original note:

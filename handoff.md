@@ -2,6 +2,17 @@
 
 ## State of play right now — read this first
 
+**2026-11-30: GOAL RESTATED by Lucas, correcting my framing.** The goal is an
+analysis that **works better than current methods**, Wockner et al.'s
+sine-wave fit above all -- not a catalogue of how much the answer moves
+between analyses. I had proposed reporting the 1.85 h spread as the headline;
+that is wrong, and the relevant notes are corrected (`CLAUDE.md` "GOAL",
+`findings.md` "Entries 62 and 63", `TODO.md`). The spread is a problem to be
+resolved, and **we have never scored anything against Wockner's own method**.
+Next step there: a criterion fixed in advance, with simulation recovery the
+stronger option, since our own settled result that the observable period is
+not the `cycle_length` parameter predicts a sine-wave fit should be biased.
+
 **2026-11-26: THREE converged models, tied on prediction, 1.85 h apart on
 cycle length** (`findings.md`, "Entries 62 and 63"). Entry 63, the per-unit
 PHASE model, passes the gate with all 8 dispersed chains agreeing
