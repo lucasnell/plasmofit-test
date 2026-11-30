@@ -4007,6 +4007,75 @@ posterior cycle lengths for these three trials are held in by the priors
 and the cycle_length hierarchy, not by their own likelihood. Not a
 reported number; a flag for "how much of the estimate is assumption".
 
+### Wockner et al.'s own methods reproduced, 2026-11-30, with the two simpler comparators
+
+The project's goal is an analysis that beats the current methods
+(`CLAUDE.md`, "GOAL") and nothing had ever been scored against them.
+`_scripts/wockner-sinewave.R` implements them; output
+`_data/wockner-sinewave-2026-11-30.txt`, saved fits
+`_data/wockner-sinewave-published.rds`. Fitted to **their released data**,
+Supplementary Table 2 parsed to `_data/wockner-suppl-table2.csv` (1130
+observations, 177 subjects, 27 cohorts), not to our `wockner-cleaned.csv`.
+
+**Reproduction.** Their model is
+log10(Y) = a + m t + c sin(2 pi t/period + k), t in days, fitted by subject
+by nonlinear least squares, by cohort and overall by nonlinear mixed
+effects with a random intercept on `a` (nested for overall, plus a
+cohort-level random effect on the phase). Two details decide whether it
+reproduces: **the cohort fits come first and seed the subject fits**, and
+**OZ439 Cohort 2's period is fixed** (their Table 5 footnote says 38.4 h;
+their Supplementary Methods text says 38.8 -- the paper disagrees with
+itself, and 38.4 is used here).
+
+| quantity | here | Wockner Table 5 |
+|---|---|---|
+| by cohort, log-linear growth rate | 0.73 (0.11), 0.56/0.99, n=27 | 0.73 (0.11), 0.56/0.99, n=27 |
+| by cohort, sine-wave growth rate | 0.77 (0.10), 0.62/0.97, n=26 | 0.77 (0.10), 0.62/0.97, n=27 |
+| by cohort, amplitude | 0.69 (0.15), 0.46/1.11 | 0.68 (0.17), 0.22/1.11 |
+| **by cohort, life cycle (h)** | **39.00 (2.50), 35.58/45.57, n=26** | **39.0 (2.46), 35.6/45.6, n=26** |
+| by subject, log-linear growth rate | 0.73 (0.19), 0.11/1.73, n=177 | 0.72 (0.19), 0.11/1.73, n=177 |
+| by subject, sine-wave growth rate | 0.76 (0.16), 0.20/1.29, n=128 | 0.76 (0.16), 0.20/1.29, n=136 |
+| by subject, amplitude | 0.73 (0.23), 0.18/1.59 | 0.70 (0.25), 0.14/1.59 |
+| **by subject, life cycle (h)** | **39.64 (3.99), 31.14/55.00, n=128** | **39.5 (4.04), 30.6/55.0, n=128** |
+| overall, log-linear growth rate | 0.71 (0.67-0.74) | 0.71 (0.67-0.74) |
+
+Close enough to call it reproduced. Two residual gaps: **128 subjects
+converge here against their 136**, because the free-period model has five
+parameters and this implementation requires six points for residual degrees
+of freedom where they evidently fitted some five-point subjects; and one
+cohort of 27 fails here. The overall sine-wave fit is NOT yet reproduced --
+it is the slow one and is currently skipped (see below).
+
+**Cycle length by the simplest method.** Detrend each subject, call a point
+a peak when it exceeds both neighbours, take the gaps: **78 gaps from 74
+subjects, mean 38.77 h (SD 8.63), median 36.00, range 24-48**. The apparent
+agreement with Wockner's 38.8 h is partly luck: sampling is every 12 h, so
+this estimator can only ever return multiples of 12.
+
+**Multiplication rate, four estimators on the same 177 subjects.** Median
+over subjects, then the interquartile range, the maximum, and how many
+exceed 16 -- Greischar and Childs's own plausible-median-burst-size
+yardstick, now sourced to Reilly et al. 2007 (Dd2 17.5, HB3 14.8).
+
+| estimator | median | IQR | max | > 16 |
+|---|---|---|---|---|
+| PMRobs, max observed over 2 d (Greischar and Childs) | 52.0 | 25.3-175.3 | 1895 | 149 of 177 |
+| PMRreg = Wockner log-linear PMR48 (the same method) | 29.7 | 16.5-47.1 | 2872 | 134 of 177 |
+| Wockner sine-wave PMR48, 48 h assumed | 33.7 | 18.7-53.6 | 2872 | 139 of 177 |
+| Wockner sine-wave PMRLC, each subject's fitted cycle | 19.9 | 12.5-26.9 | 246 | 80 of 128 |
+
+**Greischar and Childs's argument holds on this dataset, and the ordering is
+theirs:** PMRobs overshoots worst, regression less so. Every estimator puts
+the median above a plausible burst size; even PMRLC, the mildest, exceeds it
+for 80 of 128 subjects, and the maxima are absurd (246 to 2872 daughter
+cells from one schizont). **PMRLC is the comparator for this project's R**,
+which is also per cycle: our converged fits give R per trial, not per
+subject, so the comparison still has to be made on the same footing.
+
+**Note PMRreg and PMRobs are not independent of Wockner.** PMRreg is
+algebraically identical to Wockner's log-linear PMR48 fitted by subject, so
+the two literatures' "regression PMR" is one method, computed once here.
+
 ### Entries 62 and 63, read 2026-11-26: the PHASE model converges from dispersed starts and ties on elpd, but it is not a ring-only model
 
 SLURM 35506 and 35507; `_scripts/read-entry6263.R`, output

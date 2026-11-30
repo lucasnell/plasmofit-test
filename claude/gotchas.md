@@ -795,3 +795,27 @@ called can come back from a half-written file. On 2026-11-23 an install into
 before the install step (the library kept its 2026-11-20 build and the job
 was unaffected). **Build into a new library directory instead** -- here
 `.Rlib-dev2` -- and point the new fit at that.
+
+
+## `nls` spins forever on an underdetermined fit; it does not error
+
+`_scripts/wockner-sinewave.R`'s free-period sine-wave has five parameters.
+Subject OZ439:CH3:S035 has FOUR data points. `nls` neither errored nor hit
+`maxiter`: it held a process at 99% CPU for 11 minutes until killed. Neither
+`nls.control(maxiter=)` nor `setTimeLimit()` stopped it -- the latter cannot
+interrupt compiled code. **Guard on the number of points before fitting**,
+not on the optimiser's settings: at least (number of parameters + 1).
+
+Two neighbouring traps found the same day, each of which cost a run:
+- `algorithm = "port"` with a loose `minFactor` ground for 49 minutes on the
+  same loop. Bounds are better imposed by REPARAMETERISING -- fit a
+  logistic-transformed period -- so plain Gauss-Newton can be used.
+- An `nlme` fit with two random effects over 1130 points ran 2.5 h without
+  converging, and `setTimeLimit` did not touch it. Make such a stage
+  skippable and run it under an external `timeout` instead.
+
+And a diagnosis trap: the progress message printed every 25 subjects, so a
+loop running at 0.65 s per subject looked identical to a hang when sampled
+at 90 s and 115 s. **Print progress per iteration when diagnosing a
+suspected hang**, and check the process's CPU time before concluding
+anything -- a stalled process at 99% CPU is computing, one at 0% is not.

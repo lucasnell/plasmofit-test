@@ -1,0 +1,55 @@
+DATA: published | 1130 observations, 177 subjects, 27 cohorts | time 3.00-9.00 d | log10 parasites/mL 0.00-5.04
+        observations per subject: 4:4 5:44 6:50 7:38 8:41
+
+(cohort fits read from _data/wockner-sinewave-cohortfits-published.rds)
+
+--------------------------------------------------------------------------------------------------------------
+2. BY SUBJECT, seeded from the subject's own cohort fit, as their Methods
+   specify. The period was FIXED at 38.4 h for OZ439:CH2, excluded from the
+   life-cycle summary as they exclude it.
+
+   quantity                       mean (SD)      min / max      n          Wockner Table 5
+   log-linear growth rate         0.73 ( 0.19)    0.11 / 1.73    n = 177    published: 0.72 (0.19), 0.11/1.73, n=177
+   sine-wave growth rate          0.76 ( 0.16)    0.20 / 1.29    n = 128    published: 0.76 (0.16), 0.20/1.29, n=136
+   sine-wave amplitude            0.73 ( 0.23)    0.18 / 1.59    n = 128    published: 0.70 (0.25), 0.14/1.59, n=136
+   sine-wave life cycle (h)      39.64 ( 3.99)   31.14 / 55.00   n = 128    published: 39.5 (4.04), 30.6/55.0, n=128
+   sine-wave converged for 128 of 177 subjects (Wockner: 136 of 177)
+   subjects with <= 5 observations here: 48 (Wockner's 41 failures had <= 5 points)
+   period at the [0.8, 3.0] d guard rail: 0 subjects
+
+--------------------------------------------------------------------------------------------------------------
+3. OVERALL, all 177 subjects at once. Log-linear: nested random intercept on
+   `a`, cohort and subject-within-cohort. Sine-wave: the same, PLUS a
+   cohort-level random effect on the phase k, independent of the one on `a`,
+   as their Methods specify. Cells: estimate (95% interval).
+
+   log-linear growth rate: 0.71 (0.67-0.74)       published: 0.71 (0.67-0.74)
+   sine-wave overall: SKIPPED (WOCK_OVERALL=0)
+
+--------------------------------------------------------------------------------------------------------------
+4. PEAK-TO-PEAK CYCLE LENGTH (definition in the header; not a published
+   method). Cells: hours between successive peaks in the detrended series,
+   pooled over all gaps, and the per-subject mean.
+
+   78 gaps from 74 subjects with two or more peaks: mean 38.77 h (SD 8.63), median 36.00, range 24.00-48.00
+
+--------------------------------------------------------------------------------------------------------------
+5. MULTIPLICATION RATE. PMRobs and PMRreg are Greischar and Childs's two
+   estimators; PMRreg is algebraically Wockner's log-linear PMR48 by subject,
+   so it appears once. PMR48 uses an assumed 48 h cycle; PMRLC uses each
+   subject's own fitted life cycle, and is the one comparable with this
+   project's R, which is per cycle. Cells: median over subjects, then the
+   interquartile range, the maximum, and how many exceed 16, a plausible
+   median burst size (Greischar and Childs's own yardstick).
+
+   estimator                                   median        IQR              max      > 16
+   PMRobs, max observed over 2 d (G and C)        52.0      25.3-175.3        1895.4   149 of 177
+   PMRreg = Wockner log-linear PMR48              29.7      16.5-47.1         2872.3   134 of 177
+   Wockner sine-wave PMR48 (48 h assumed)         33.7      18.7-53.6         2872.3   139 of 177
+   Wockner sine-wave PMRLC (fitted cycle)         19.9      12.5-26.9          245.9    80 of 128
+
+   subjects with no pair of observations exactly 2 d apart, so no PMRobs: 0 of 177
+   For reference, this project's mechanistic R is per life cycle and is
+   reported per trial, not per subject, so PMRLC is its comparator.
+
+written _data/wockner-sinewave-published.rds

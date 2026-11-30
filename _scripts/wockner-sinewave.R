@@ -158,8 +158,18 @@ fit_sine_cohort <- function(dc, fixed_period = NA) {
          k = unname(fe["k"]), a = unname(fe["a"]))
 }
 ## one subject, nls seeded from its cohort's fit, as their Methods specify
+## The free-period model has FIVE parameters (a, m, c, period, k) and the
+## fixed-period one FOUR, so a fit needs at least six and five points
+## respectively to have any residual degrees of freedom. Below that nls does
+## not error on the underdetermined system, it SPINS: subject OZ439:CH3:S035,
+## with 4 points, held a run at 99% CPU for 11 minutes before this guard was
+## added (2026-11-30). Wockner et al. report the same boundary from the other
+## side -- their by-subject sine-wave "did not converge for 41 of the 177
+## subjects because insufficient data were available (five data points or
+## fewer)" -- and fall back to the log-linear estimate, as this does.
 fit_sine_subject <- function(tt, yy, seed, fixed_period = NA) {
-    if (length(yy) < 4 || is.null(seed)) return(NULL)
+    min_pts <- if (is.na(fixed_period)) 6L else 5L
+    if (length(yy) < min_pts || is.null(seed)) return(NULL)
     if (!is.na(fixed_period)) {
         pf <- fixed_period
         f <- tryCatch(nls(yy ~ a + m * tt + c * sin(2 * pi / pf * tt + k),
@@ -182,6 +192,12 @@ fit_sine_subject <- function(tt, yy, seed, fixed_period = NA) {
     co <- coef(f); per <- unname(co["period"])
     list(m = unname(co["m"]), amp = abs(unname(co["c"])), period = per,
          bound = isTRUE(all.equal(per, PER_LO)) || isTRUE(all.equal(per, PER_HI)))
+}
+
+sm <- function(v, lab, published) {
+    v <- v[is.finite(v)]
+    cat(sprintf("   %-28s %6.2f (%5.2f)  %6.2f / %-6.2f  n = %3d    published: %s\n",
+                lab, mean(v), sd(v), min(v), max(v), length(v), published))
 }
 
 ## ---- by cohort, FIRST, because the subject fits are seeded from it --------
@@ -211,11 +227,6 @@ for (i in seq_along(cohs)) {
         coh_seed[[i]] <- c(a = s$a, m = s$m, c = s$amp, period = s$period, k = s$k)
     }
 }
-sm <- function(v, lab, published) {
-    v <- v[is.finite(v)]
-    cat(sprintf("   %-28s %6.2f (%5.2f)  %6.2f / %-6.2f  n = %3d    published: %s\n",
-                lab, mean(v), sd(v), min(v), max(v), length(v), published))
-}
 cat("   quantity                       mean (SD)      min / max      n          Wockner Table 5\n")
 sm(coh_tab$ll_m, "log-linear growth rate", "0.73 (0.11), 0.56/0.99, n=27")
 sm(coh_tab$sw_m, "sine-wave growth rate",  "0.77 (0.10), 0.62/0.97, n=27")
@@ -241,7 +252,7 @@ for (i in seq_along(subj)) {
     s <- fit_sine_subject(tt, yy, coh_seed[[out$coh[i]]], fixed_period = fx)
     .el <- as.numeric(difftime(Sys.time(), .t0, units = "secs"))
     if (.el > 5) message(sprintf("  SLOW subject %s (%d points): %.1f s", subj[i], length(yy), .el))
-    if (i %% 25 == 0) message(sprintf("  ...%d of %d subjects", i, length(subj)))
+    if (i %% 25 == 0 || .el > 2) message(sprintf("  subject %d of %d, %.2f s", i, length(subj), .el))
     if (!is.null(s)) { out$sw_m[i] <- s$m; out$sw_amp[i] <- s$amp; out$sw_lc[i] <- s$period * 24
                        out$sw_ok[i] <- TRUE; out$fixed[i] <- !is.na(fx); out$at_bound[i] <- s$bound }
 }
