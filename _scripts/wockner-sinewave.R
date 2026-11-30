@@ -176,7 +176,7 @@ fit_sine_subject <- function(tt, yy, seed, fixed_period = NA) {
                       algorithm = "port",
                       lower = c(a = -Inf, m = -Inf, c = -Inf, period = PER_LO, k = -Inf),
                       upper = c(a = Inf, m = Inf, c = Inf, period = PER_HI, k = Inf),
-                      control = nls.control(maxiter = 200, minFactor = 1/4096)),
+                      control = nls.control(maxiter = 50, minFactor = 1/1024)),
                   error = function(e) NULL)
     if (is.null(f)) return(NULL)
     co <- coef(f); per <- unname(co["period"])
@@ -185,6 +185,13 @@ fit_sine_subject <- function(tt, yy, seed, fixed_period = NA) {
 }
 
 ## ---- by cohort, FIRST, because the subject fits are seeded from it --------
+## The cohort stage takes ~35 min, so it is cached: delete the file to redo it.
+COH_CACHE <- sprintf("_data/wockner-sinewave-cohortfits-%s.rds", SRC)
+if (file.exists(COH_CACHE)) {
+    .cc <- readRDS(COH_CACHE); coh_tab <- .cc$coh_tab; coh_seed <- .cc$coh_seed
+    cat("\n(cohort fits read from ", COH_CACHE, ")\n", sep = "")
+}
+if (!exists("coh_tab")) {
 cat("\n", strrep("-", 110), "\n1. BY COHORT. Sine-wave by nonlinear mixed-effects with a random intercept\n",
     "   on `a` by subject; log-linear likewise. Cells: mean (SD) over cohorts of\n",
     "   the per-cohort estimate, then min/max and the number of cohorts.\n\n", sep = "")
@@ -214,6 +221,8 @@ sm(coh_tab$ll_m, "log-linear growth rate", "0.73 (0.11), 0.56/0.99, n=27")
 sm(coh_tab$sw_m, "sine-wave growth rate",  "0.77 (0.10), 0.62/0.97, n=27")
 sm(coh_tab$sw_amp, "sine-wave amplitude",  "0.68 (0.17), 0.22/1.11, n=27")
 sm(coh_tab$sw_lc[!coh_tab$fixed], "sine-wave life cycle (h)", "39.0 (2.46), 35.6/45.6, n=26")
+}
+saveRDS(list(coh_tab = coh_tab, coh_seed = coh_seed), COH_CACHE)
 
 ## ---- by subject, seeded from the cohort fit -------------------------------
 cat("\n", strrep("-", 110), "\n2. BY SUBJECT, seeded from the subject's own cohort fit, as their Methods\n",
@@ -228,7 +237,11 @@ for (i in seq_along(subj)) {
     out$coh[i] <- as.character(d$coh[k][1]); out$n[i] <- length(yy)
     out$ll_m[i] <- unname(coef(lm(yy ~ tt))[2])
     fx <- if (identical(out$coh[i], FIX_COHORT)) FIX_LC_H / 24 else NA
+    .t0 <- Sys.time()
     s <- fit_sine_subject(tt, yy, coh_seed[[out$coh[i]]], fixed_period = fx)
+    .el <- as.numeric(difftime(Sys.time(), .t0, units = "secs"))
+    if (.el > 5) message(sprintf("  SLOW subject %s (%d points): %.1f s", subj[i], length(yy), .el))
+    if (i %% 25 == 0) message(sprintf("  ...%d of %d subjects", i, length(subj)))
     if (!is.null(s)) { out$sw_m[i] <- s$m; out$sw_amp[i] <- s$amp; out$sw_lc[i] <- s$period * 24
                        out$sw_ok[i] <- TRUE; out$fixed[i] <- !is.na(fx); out$at_bound[i] <- s$bound }
 }
