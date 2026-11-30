@@ -83,12 +83,23 @@ each method overshoots.
 
 ## Open decisions, for Lucas
 
-1. **Which true PMR values.** Greischar and Childs use 6 throughout. A range
-   (say 4, 6, 10, 14) shows how recovery degrades and avoids resting the
-   result on one choice.
-2. **Which true cycle lengths.** At least one at our estimate (~40 h) and one
-   at the classical 48 h, since PMR48's bias depends entirely on that gap.
-3. **The initial age distribution**, which is the unresolved inoculum
-   question. The recovery test waits on it (Lucas, 2026-11-30).
-4. **Whether to source R(0), `muR` and `beta` to papers** rather than
-   textbook values and an indirect citation.
+SETTLED by Lucas, 2026-11-30:
+1. **True PMR values: Greischar and Childs's own.** From their code: R = 6 in
+   the main figures, `PMRvec = [2 4 8 16 32]` in the Figure S3 sweep (and
+   [0.1 0.25 0.5 0.75 0.9] for declining infections, Figure S4, not relevant
+   to IBSM growth). Their own runs use `cycle_len` 48, `ICshape` 100 and no
+   mortality. **COLLISION:** consequence 2 above caps the true PMR below 15.8
+   at burst size 16, so 16 and 32 are UNREACHABLE in this generator. Either
+   run {2, 4, 6, 8}, or raise the burst size past what in vitro supports and
+   say so. Not resolved.
+2. **True cycle lengths: 40 and 48 h.**
+3. **The initial age distribution is deferred** and is now a TODO item; the
+   recovery test waits on it.
+
+STILL OPEN:
+4. **Sourcing.** `R(0)` = 5.0e6 per uL and `muR` = 1/120 per day were
+   asserted from general knowledge, NOT read out of any source; "textbook"
+   above was a euphemism for unverified. The burst size 16 traces to
+   Greischar and Childs citing Reilly et al. (2007) Int J Parasitol
+   37:1599-1607, which has not been read here either. All three need
+   sourcing before anything is reported.

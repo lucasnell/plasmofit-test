@@ -180,6 +180,18 @@ match where a thread exists. This file is the actionable layer. -->
       `sd_logit_cl` differs. When it ends: `UNITSIM_MODE=merge Rscript
       --vanilla _data/unitsim/unitsim-run-8.R`, then `_scripts/unitsim-read.R`
       (adds wide - production prior).
+- [ ] **Decide the initial age distribution for the simulation recovery
+      test** (Lucas, 2026-11-30, deferring it). The generator is settled --
+      Pak et al. 2024's structure with Kriek/Archer sequestration added,
+      `claude/simulation-design.md` -- and so are the true cycle lengths
+      (40 and 48 h) and the true PMR values (Greischar and Childs's own:
+      6 in their main figures, {2, 4, 8, 16, 32} in their Figure S3 sweep).
+      What is NOT settled is what the inoculum's ages look like at t = 0,
+      which is the same question entries 55-63 have been circling. The
+      recovery test waits on it. NOTE A COLLISION: with burst size 16 the
+      generator caps the true PMR below 15.8, so Greischar and Childs's
+      16 and 32 are unreachable unless the burst size is raised beyond what
+      in vitro supports (`simulation-design.md`, consequence 2).
 - [ ] **Score our model against Wockner et al.'s own method on these data.**
       **Never done, and it is the comparison the project's goal requires**
       (`CLAUDE.md`, "GOAL"; Lucas, 2026-11-30). Theirs is a sine-wave fit
