@@ -338,3 +338,47 @@ already wanted for `sd_iRBC`.
 the founding protocol description has been read here. Whether every trial
 used the same <= 60 min rule, and what the actual times were, is not
 reported in anything read so far.
+
+
+## Candidate generators for the recovery test, 2026-11-30
+
+Lucas sent `Pak-2024.pdf` (Pak, Kamiya and Greischar 2024, Evolution 78:1287,
+"Proliferation in malaria parasites: how resource limitation can prevent
+evolution of greater virulence") as a possible P. falciparum-parameterised
+generator, with their code at github.com/greischarlab/burstsize as a
+fallback. Both read 2026-11-30; the two repos are cloned, untouched, into
+`_data/ext-burstsize/` and `_data/ext-extraordinaryPMRs/` (gitignored).
+
+**Pak et al. 2024 is parameterised for P. chabaudi, not P. falciparum.** All
+17 "falciparum" mentions in the paper are citations or in-vitro asides; the
+`burstsize` code has none. Its model: RBCs invaded by merozoites, a fraction
+1 - c proliferating as infected RBCs that burst to release beta merozoites
+after a delay, intraerythrocytic development as an Erlang chain of shape n,
+RBC intrinsic mortality and replenishment, merozoite mortality (life span
+~30 min). **It has NO sequestration** -- the word appears only in reference
+titles -- which for falciparum is disqualifying as it stands, since
+sequestration is what leaves only ~40% of the cycle visible and is the
+mechanism we expect to bias a sine-wave fit.
+
+**Greischar and Childs's own PMR simulations ARE human malaria, and the model
+is OURS.** `RunRBC.m` in `extraordinaryPMRs`: a two-chain circulating and
+sequestered age-structured ODE; the SAME Kriek (2003) via Archer (2018)
+sequestration sigmoid, with the constants character-for-character identical
+to `make_log_y_vals` (p1 = 11.3869/467.6209, p3 = 18.5802, p4 = 0.2242); a
+constant PMR R applied on cycle completion; and an initial age distribution
+that is a symmetric Beta over the cycle, circularly shifted -- which is
+entry 54's wrapped start with its `b_offset`. The only differences: their
+compartment count is tied to 10-minute resolution (288 for a 48 h cycle
+against our `n_c` 384), and their starting sequestered split is a hard
+cutoff at 50% of the cycle rather than by y(age).
+
+**Consequence for the recovery test.** Simulating from `RunRBC.m` would make
+our model essentially correctly specified, so it could demonstrate that the
+sine-wave, peak-to-peak and PMR estimators are biased -- Greischar and
+Childs's published result -- but could NOT fairly adjudicate our model
+against theirs. And no off-the-shelf independent falciparum generator
+exists: any falciparum generator needs sequestration, and the Kriek/Archer
+curve is the only published one, so that component is shared whatever we do.
+Independence has to come from the parts our model ASSUMES: constant PMR (Pak
+has resource limitation, so PMR falls as RBCs deplete), no merozoite stage,
+Erlang development at a particular `n_c`, and a fixed burst size.
