@@ -39,14 +39,14 @@ Taken from existing sources where they exist; two were searched for on
 
 | symbol | meaning | value | source |
 |---|---|---|---|
-| `R*` = R(0) | RBC density | 5.0e6 per uL | textbook human value; **no paper cited yet** |
-| `muR` | RBC mortality | 1/120 per day | 120 d human RBC lifespan; **textbook** |
+| `R*` = R(0) | RBC density | 5.0e6 per uL | standard clinical reference interval, 4.4-6.0e6 per uL. Sourced only to a teaching table so far; **a clinical reference interval should replace it** |
+| `muR` | RBC mortality | 1/120 per day | mean erythrocyte lifespan 120 d; Pantaleo et al. 2008 (Autoimmun Rev) give 120 +/- 4 d, Cohen et al. 2008 a mean of 115 d with individuals 70-140 d |
 | -- | implied baseline production `muR R*` | 41,667 per uL per day | derived; matches the textbook ~2e11 cells/day over 5 L (40,000) |
 | `lambda` | maximum RBC replenishment | 8 x baseline = 333,333 per uL per day | **searched**: erythropoiesis rises 4-8x baseline in haemorrhage and haemolysis, up to ~10x under maximal stress. INERT here, see below |
 | `K` | replenishment carrying capacity | 5.714e6 per uL | solved from homeostasis, `lambda (1 - R*/K) = muR R*`; the identity reproduces Pak's chabaudi numbers exactly (212,500 both sides) |
 | `alpha` | intraerythrocytic development time | the simulation TRUTH | our converged fits give 39.97-41.82 h; Wockner's sine-wave 38.8 h |
 | `n` | development-chain shape | >= 384 | this project's settled floor; Park et al. 2020's single-cell figure is 450-1009 |
-| `beta` | burst size | 16 | Greischar and Childs's "plausible median from in vitro assays"; plaque assays give 16-20 |
+| `beta` | burst size | 16 (plausible) and 34 (raised) | **Reilly et al. 2007**, Table 3, read 2026-11-30: merozoites per mature schizont, Dd2 mean 17.52 (median 17.76, mode 18, range 8-26), HB3 mean 14.83 (median 15.08, mode 16, range 8-22), 50-60 schizonts in each of five replicates per clone. 16 sits between the two clones. **Neither clone is 3D7**, the strain in these data. 34 is not biology, see "both burst sizes" below |
 | `muM` | merozoite mortality | 124.8 per day | an 8 min half-life at 37 C, quoted in Pak et al. 2024 from Boyle et al. 2010 and Kumar et al. 2017 |
 | `p` | invasion rate | CALIBRATED, not looked up | **searched, no falciparum estimate found**. Pak's chabaudi value, 4.0e-6 from Greischar et al. 2014, gives PMR 2.18 at human RBC density -- far below these data. `p` and `beta` are confounded in the realised PMR, so `p` is solved from the target PMR instead |
 | `c` | transmission investment | 0 | asexual dynamics only |
@@ -96,10 +96,43 @@ SETTLED by Lucas, 2026-11-30:
 3. **The initial age distribution is deferred** and is now a TODO item; the
    recovery test waits on it.
 
-STILL OPEN:
-4. **Sourcing.** `R(0)` = 5.0e6 per uL and `muR` = 1/120 per day were
-   asserted from general knowledge, NOT read out of any source; "textbook"
-   above was a euphemism for unverified. The burst size 16 traces to
-   Greischar and Childs citing Reilly et al. (2007) Int J Parasitol
-   37:1599-1607, which has not been read here either. All three need
-   sourcing before anything is reported.
+4. **BOTH burst sizes** (Lucas, 2026-11-30, "do 3"). Two sets:
+   - **plausible**, `beta` = 16, true PMR in {2, 4, 6, 8}. This is the
+     headline: every value is reachable with a burst size Reilly et al.
+     measured, and 16 and 32 are NOT, which is the point.
+   - **raised**, `beta` = 34, true PMR in {2, 4, 8, 16, 32}, matching
+     Greischar and Childs's Figure S3 sweep exactly so our numbers can be
+     put beside theirs. 34 exceeds anything Reilly measured (their maximum
+     single schizont was 26) and must be labelled as such wherever it
+     appears.
+   Both at cycle lengths 40 and 48 h. `p` solved for each combination:
+
+   | `beta` | cycle | max attainable PMR | p for PMR 2 / 4 / 6 / 8 / 16 / 32 |
+   |---|---|---|---|
+   | 16 | 40 h | 15.8 | 3.62e-6 / 8.47e-6 / 1.53e-5 / 2.57e-5 / -- / -- |
+   | 16 | 48 h | 15.7 | 3.63e-6 / 8.51e-6 / 1.54e-5 / 2.58e-5 / -- / -- |
+   | 34 | 40 h | 33.5 | 1.58e-6 / 3.38e-6 / 5.44e-6 / 7.82e-6 / 2.28e-5 / 5.22e-4 |
+   | 34 | 48 h | 33.4 | 1.59e-6 / 3.39e-6 / 5.46e-6 / 7.85e-6 / 2.29e-5 / 5.55e-4 |
+
+   (per uL per merozoite per day; "--" means unreachable because it needs an
+   invasion fraction above 1.)
+
+## Two anchors Reilly et al. 2007 supplies that we did not have
+
+Read 2026-11-30 for the burst size; it also measured, in vitro, for Dd2 and
+HB3 (NOT 3D7):
+
+- **Erythrocytic cycle duration** (their Table 2): Dd2 mean 44.1 h (SEM
+  1.06), median 43 h, range 39-48 h; HB3 mean 49.7 h (SEM 1.20), median
+  51 h, range 42-54 h. **Every in vivo estimate we have is SHORTER than
+  both**: our converged fits 39.97-41.82 h, Wockner's sine-wave 38.8 h.
+- **Fold change per erythrocytic cycle** (their Table 1, from blood smear
+  parasitaemias): Dd2 6.48, 6.84, 3.04, 20.81 over four cycles; HB3 8.73,
+  3.03, 3.08, 9.33. So **in vitro per-cycle multiplication is mostly 3-9**,
+  against the IBSM estimates of 30 (Wockner log-linear PMR48, median over
+  subjects) and 52 (Greischar and Childs's PMRobs). That is independent
+  support for their argument, from a culture system with no sequestration
+  and no host.
+
+Neither is a 3D7 measurement and in vitro is not in vivo, so neither settles
+anything; both belong in the comparison.
