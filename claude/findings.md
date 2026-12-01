@@ -5853,3 +5853,69 @@ evidence base, not of any one result, and they still hold.
   priors' share of the bias from below, attributes it to `b_shape`, and shows
   `n_c` moves the estimate by more than the bias being chased. It does not
   yet deliver a defensible period.
+
+## The window-width ladder: entries 64-68, and why the shape cap moves with it
+
+**Submitted 2026-12-01, SLURM 35508, array 64-68 two at a time. Not yet read.**
+Written by `_scripts/start-width-ladder.R`, output
+`_data/start-width-ladder-2026-12-01.txt`.
+
+Lucas's collaborator ruled out a post-inoculation developmental delay
+(`CLAUDE.md`, settled 2026-12-01), so entries 59, 61 and 62 are diagnostics
+about the sampler rather than candidate models. What survives that thread is
+the finding that the 13 h ring-only window cannot fit these data: entries
+55-57 all failed the gate, the ring-only start costs 29.8 log-likelihood
+units against a free start, and entry 63 put 13 of 14 units past 13 h. The
+ladder widens the support instead, keeping the whole inoculum circulating at
+t = 0.
+
+**`start_shape_cap` cannot stay at 3 as the window widens.** The cap bounds
+the Beta shapes, so with the window it sets how NARROW the start can be, not
+only how wide. On `[0, w]` hours, Beta(a, b) has
+
+    sd = w sqrt( a b / ( (a + b)^2 (a + b + 1) ) ),
+
+which at a = b = cap is w / (2 sqrt(2 cap + 1)). The table below gives the sd
+of the STARTING AGES in hours implied by the shapes; the mean and the
+probability are over 200,000 draws of the flat prior a, b ~ Uniform(1, cap)
+that `start_dist` 1 uses, narrowest is a = b = cap, widest is the uniform
+start a = b = 1. The 5.9 h ceiling is firm: it is the sd of the ages of a
+fully asynchronous donor's circulating iRBCs.
+
+| rung | window | cap | prior mean sd | P(sd > 5.9 h) | narrowest | widest |
+|---|---|---|---|---|---|---|
+| 64 | 13 h | 3 | 2.87 h | 0.000 | 2.46 h | 3.75 h |
+| 65 | 18 h | 7 | 2.84 h | 0.000 | 2.32 h | 5.20 h |
+| 66 | 24 h | 14 | 2.87 h | 0.003 | 2.23 h | 6.93 h |
+| 67 | 27 h | 18 | 2.88 h | 0.006 | 2.22 h | 7.79 h |
+| 68 | 34 h | 30 | 2.87 h | 0.012 | 2.18 h | 9.81 h |
+
+Holding the cap at 3 instead, same cells:
+
+| rung | window | cap | prior mean sd | P(sd > 5.9 h) | narrowest | widest |
+|---|---|---|---|---|---|---|
+| 64 | 13 h | 3 | 2.87 h | 0.000 | 2.46 h | 3.75 h |
+| 65 | 18 h | 3 | 3.97 h | 0.000 | 3.40 h | 5.20 h |
+| 66 | 24 h | 3 | 5.30 h | 0.126 | 4.54 h | 6.93 h |
+| 67 | 27 h | 3 | 5.96 h | 0.453 | 5.10 h | 7.79 h |
+| 68 | 34 h | 3 | 7.51 h | 1.000 | 6.43 h | 9.81 h |
+
+At 34 h with cap 3 the start **cannot be narrower than 6.43 h**, above the
+ceiling, and the entire prior sits above it. That rung would be misspecified
+rather than wider, and the ladder would confound support with width. The
+chosen caps hold the prior mean sd at the 13 h rung's 2.87 h, so the support
+is the only thing that changes. The cost is that the prior on the shapes is
+flat over a wider range at the wide rungs, which puts less prior mass near
+the uniform start: at cap 30 the probability that both shapes fall below 2 is
+about 0.001. That is intended — biology bounds the width from above — but it
+means the ladder's prior is informative about width, and a rung that wins
+should be checked against its own prior.
+
+**All five rungs have 73 parameters**, the same as `start_dist` 1 at any
+window, so elpd compares like with like. 34 h is the ceiling:
+`archer_stan_data()` requires `start_window` < `min_cl` = 35 h.
+
+**Rung 64 is not a repeat of entry 55.** Entry 55 ran 4 centred chains at
+adapt_delta 0.95 and failed the gate; every rung here runs entry 63's
+settings (8 chains, non-centred `cycle_length`, adapt_delta 0.99), so a
+change along the ladder is attributable to the window and not to the sampler.

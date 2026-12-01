@@ -241,6 +241,18 @@ claude/references.md, not as authorship. -->
   (2026-10-14): two through second regions ~3 h away in the MMV048 trials,
   one marginally (1.050), one through a chain at lower density. Neither
   number is final.
+- **2026-12-01 — There is no post-inoculation developmental delay, and the
+  delay models are not the way forward** (Lucas, after a collaborator). No
+  evidence supports development pausing after injection, which matches the
+  literature search of 2026-11-21 (`claude/references.md`). Entries 59, 61
+  and 62 (`start_dist` 1 plus a per-unit `delay`) are therefore **diagnostics
+  about the sampler, not candidate models**, and 61's 39.97 h is not a
+  candidate estimate. What remains from that thread is the finding that the
+  13 h ring-only window cannot fit these data. **The move is to widen the
+  window**, with the whole inoculum still CIRCULATING at t = 0 — which every
+  `start_dist >= 1` start does by construction. Entries 64-68 are that
+  ladder (13, 18, 24, 27, 34 h); see "The window-width ladder" in
+  `claude/findings.md` for why `start_shape_cap` has to move with the window.
 
 ## Working notes
 

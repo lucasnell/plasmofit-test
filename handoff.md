@@ -2,6 +2,18 @@
 
 ## State of play right now — read this first
 
+**2026-12-01 (later): the DELAY THREAD IS CLOSED and the window-width
+ladder is running.** Lucas's collaborator found no evidence that development
+pauses after inoculation, so entries 59, 61 and 62 are diagnostics about the
+sampler, not candidate models, and 61's 39.97 h is not a candidate estimate.
+The move instead is to widen the window, inoculum still all circulating at
+t = 0. **SLURM 35508, entries 64-68**: `start_dist` 1 at windows 13, 18, 24,
+27 and 34 h, with `start_shape_cap` 3, 7, 14, 18 and 30 -- the cap has to
+move with the window or the wide rungs cannot represent a start narrower
+than the firm 5.9 h ceiling (`findings.md`, "The window-width ladder"). Eight
+chains, non-centred `cycle_length`, adapt_delta 0.99, two at a time; 1.5 to 4
+days. All five rungs have 73 parameters. Nothing to do until the email.
+
 **2026-12-01: 54c230d is installed in the LIVE library and verified there.**
 The live library (`/home/lan68/R/x86_64-pc-linux-gnu-library/4.6`) had been
 two commits behind the pushed source since 2026-11-18, so anything run

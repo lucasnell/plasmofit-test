@@ -704,7 +704,70 @@ CONFIGS <- list(
                                                         start_dist = 4L, start_window = 13,
                                                         start_shape_cap = 3, center_cl = 0L),
                                             control = list(adapt_delta = 0.99,
-                                                           max_treedepth = 12))
+                                                           max_treedepth = 12)),
+    ## ---- 64-68: the WINDOW WIDTH ladder -----------------------------------
+    ## (Lucas, 2026-12-01, after a collaborator.) THE DELAY THREAD IS CLOSED:
+    ## there is no evidence that development pauses after inoculation, so
+    ## entries 59, 61 and 62 are not the way forward. What stays is that the
+    ## 13 h ring-only window cannot fit these data (entries 55-57 all failed
+    ## the gate; the ring-only start costs 29.8 log-likelihood units against
+    ## a free start, of which a free sequestration midpoint recovers 5.1 and
+    ## a free slope 0.58; entry 63 put 13 of 14 units past 13 h). So widen
+    ## the support instead. The whole inoculum is still CIRCULATING at t = 0,
+    ## which every start_dist >= 1 start does by construction
+    ## (generate_starts_win; validated, _data/start-dist-validate-live-2026-12-01.txt).
+    ##
+    ## THE CAP MOVES WITH THE WINDOW, and it has to. start_shape_cap bounds
+    ## the Beta shapes, so with the window it sets how NARROW the start can
+    ## be: Beta(c, c) on [0, w] has sd w / (2 sqrt(2c + 1)). Holding cap 3
+    ## while widening to 34 h would make the narrowest attainable start
+    ## 6.43 h and put ALL the prior above the firm 5.9 h ceiling (the ages
+    ## of a fully asynchronous donor's circulating iRBCs), so the rung would
+    ## be misspecified rather than wider. Each cap below is instead chosen
+    ## so the PRIOR MEAN sd of the starting ages stays at the 13 h rung's
+    ## 2.87 h, making the support the only thing that changes along the
+    ## ladder. Cells of that calculation and the alternative are in
+    ## claude/findings.md, "The window-width ladder".
+    ##
+    ##   rung   w (h)   cap    prior mean sd   P(sd > 5.9 h)   narrowest
+    ##     64      13     3         2.87 h         0.000         2.46 h
+    ##     65      18     7         2.84 h         0.000         2.28 h
+    ##     66      24    14         2.87 h         0.003         2.22 h
+    ##     67      27    18         2.88 h         0.006         2.21 h
+    ##     68      34    30         2.87 h         0.012         2.19 h
+    ##
+    ## 34 h is the ceiling: archer_stan_data() requires start_window < min_cl
+    ## (35 h). Rung 64 is NOT a repeat of entry 55: 55 ran 4 centred chains
+    ## at adapt_delta 0.95 and failed the gate, and these run entry 63's
+    ## settings (8 chains, non-centred cycle_length, adapt_delta 0.99), so
+    ## the ladder attributes any change to the window and not to the sampler.
+    ## MUST be run with WOCKFIT_CHAINS=8 and --cpus-per-task=64, two at a
+    ## time (--array=64-68%2) to stay inside the half-node budget.
+    np_startw13_ncp_ad99_nc384_t = list(model = "no_pool", chains = 8L,
+                                        data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                    start_dist = 1L, start_window = 13,
+                                                    start_shape_cap = 3, center_cl = 0L),
+                                        control = list(adapt_delta = 0.99, max_treedepth = 12)),
+    np_startw18_ncp_ad99_nc384_t = list(model = "no_pool", chains = 8L,
+                                        data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                    start_dist = 1L, start_window = 18,
+                                                    start_shape_cap = 7, center_cl = 0L),
+                                        control = list(adapt_delta = 0.99, max_treedepth = 12)),
+    np_startw24_ncp_ad99_nc384_t = list(model = "no_pool", chains = 8L,
+                                        data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                    start_dist = 1L, start_window = 24,
+                                                    start_shape_cap = 14, center_cl = 0L),
+                                        control = list(adapt_delta = 0.99, max_treedepth = 12)),
+    np_startw27_ncp_ad99_nc384_t = list(model = "no_pool", chains = 8L,
+                                        data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                    start_dist = 1L, start_window = 27,
+                                                    start_shape_cap = 18, center_cl = 0L),
+                                        control = list(adapt_delta = 0.99, max_treedepth = 12)),
+    np_startw34_ncp_ad99_nc384_t = list(model = "no_pool", chains = 8L,
+                                        data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                    start_dist = 1L, start_window = 34,
+                                                    start_shape_cap = 30, center_cl = 0L),
+                                        control = list(adapt_delta = 0.99, max_treedepth = 12))
 )
 
 # log_lik is needed for loo/waic but roughly triples the size of a stored fit.

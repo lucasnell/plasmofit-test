@@ -7,6 +7,20 @@
 <!-- Long-form reasoning for each item lives in claude/threads.md, numbered to
 match where a thread exists. This file is the actionable layer. -->
 
+## Running now
+
+- [ ] **SLURM 35508, the WINDOW-WIDTH ladder, entries 64-68** (submitted
+      2026-12-01). `start_dist` 1, windows 13, 18, 24, 27 and 34 h with
+      `start_shape_cap` 3, 7, 14, 18 and 30, all 8 chains with the
+      non-centred `cycle_length` hierarchy at adapt_delta 0.99, `n_c` 384,
+      two tasks at a time. All five rungs have 73 parameters, so elpd
+      compares like with like. Why the cap moves with the window:
+      `claude/findings.md`, "The window-width ladder". Expect **5 h to 1.5
+      days per rung** (entries 62 and 63 at the same settings took 5.3 h and
+      35.3 h), so **roughly 1.5 to 4 days for the array**. Reading: does any
+      rung pass max R-hat < 1.05, where does elpd stop improving, and what
+      does `cycle_length` do along the way. Lucas gets the email.
+
 ## Age structure and `n_c` (threads 5, 15)
 
 ### In progress
@@ -181,7 +195,13 @@ match where a thread exists. This file is the actionable layer. -->
       --vanilla _data/unitsim/unitsim-run-8.R`, then `_scripts/unitsim-read.R`
       (adds wide - production prior).
 - [ ] **Decide the initial age distribution for the simulation recovery
-      test** (Lucas, 2026-11-30, deferring it). The generator is settled --
+      test** (Lucas, 2026-11-30, deferring it). **2026-12-01: half of this
+      is now settled** -- no post-inoculation delay, and the inoculum is all
+      circulating at t = 0 (`CLAUDE.md`, settled 2026-12-01). What is left
+      is the window width and the mode, which entries 64-68 are measuring on
+      the real data; the generator's own choice need not match the fitted
+      model's, and sweeping it would make it part of the test rather than a
+      blocker. The generator is settled --
       Pak et al. 2024's structure with Kriek/Archer sequestration added,
       `claude/simulation-design.md` -- and so are the true cycle lengths
       (40 and 48 h) and the true PMR values (Greischar and Childs's own:
