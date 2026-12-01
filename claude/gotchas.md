@@ -515,8 +515,7 @@ is what this explanation predicts and a single negative would refute it.
 
 ## `pgrep -f` and `pkill -f` match their own command line
 
-Three instances in one session, in three disguises, so this is a rule and not
-an anecdote.
+Four instances now, in four disguises, so this is a rule and not an anecdote.
 
 1. A watcher built on `pgrep -f "R CMD INSTALL"` reported an install as
    running for **two hours after it had failed**: the pattern appears in the
@@ -537,8 +536,20 @@ an anecdote.
    matched itself through its own payload, 12,000 times, waiting for a job
    that had finished two days earlier.
 
+4. **2026-12-01, with this entry already written.** The install itself was
+   waited on correctly, by grepping the log for `^\* DONE`. The validation
+   run after it was not: `until ! pgrep -f "start-dist-validate.R"; do sleep
+   30; done`. The script finished in about four minutes; the waiter was still
+   looping twenty minutes later, matching its own command line, and had to be
+   stopped by hand. Knowing the rule is not the same as applying it to the
+   second command in the same turn.
+
 **The bracket trick protects the pattern, not the command.** It is not a
 general fix, and treating it as one is what produced the third failure.
+
+**Make the R script print a terminal line, then grep for it**, the same way
+the install log is polled. A script that ends with `cat("ALL CHECKS
+PASSED\n")` can be waited on safely; one that merely stops running cannot.
 
 **Poll the artefact, not the process list.** For a build, wait on a terminal
 line in the log:

@@ -26,6 +26,9 @@
 ##        start_dist values: max_rel_diff compares the fast Erlang-window
 ##        likelihood path with an independent matrix exponential of the
 ##        same starting state.
+##     5-8. the production data lists and helpers (5), start_dist 2 and 3 (6),
+##        start_below and start_delay (7), and start_dist 4, the per-unit
+##        wrapped phase (8).
 ##
 ##   ref1, ref23  references for start_dist 1 and for 2-3 from earlier
 ##         builds; see their blocks below.
@@ -544,3 +547,169 @@ for (bad in list(list(start_dist = 0L, start_below = 6), list(start_dist = 1L, s
     cat("   refused:", paste(names(bad), unlist(bad), sep = " = ", collapse = ", "), "->",
         tryCatch({ do.call(mk, bad); "NOT REFUSED" }, error = conditionMessage), "\n")
 }
+
+
+## ---- 8. start_dist 4, the per-unit phase (added 2026-12-01) -------------------
+## For wockner-fit.R entry 63: the fixed-width window sits at a phase of the
+## cycle that is free per grp_init unit and wraps, with the Beta shape shared.
+## It is the null for entry 59's delay -- a phase moves the window round the
+## cycle, a delay shifts the whole trajectory in time -- and it has no
+## start_below and no delay. Written when 54c230d was installed into the live
+## library; the checks mirror sections 1, 7b, 7e, 7f and 7g.
+if (exists("windowed_beta_starts_phase", envir = asNamespace("plasmofit")) &&
+    exists("bounds")) {
+nU <- d0$n_grp_init
+withP <- function(d, window = WINDOW, cap = CAP) {
+    d <- withS(d, 4L, window, cap); d$start_below <- 0
+    d$start_delay <- 0L; d$delay_max <- 0; d
+}
+
+cat("\n8a. windowed_beta_starts_phase() against exact pbeta differences over each\n",
+    "    compartment's overlap with [phase, phase + w], wrapped. Cells: max\n",
+    "    |difference| in compartment weight (weights sum to 1).\n\n", sep = "")
+exact_phase <- function(n_c, phase, w, a, b) {
+    h <- 1 / n_c; out <- numeric(n_c); top <- phase + w
+    for (i in seq_len(n_c)) {
+        lo <- (i - 1) * h; hi <- i * h; m <- 0
+        alo <- max(lo, phase); ahi <- min(hi, min(top, 1))
+        if (ahi > alo) m <- m + pbeta((ahi - phase) / w, a, b) - pbeta((alo - phase) / w, a, b)
+        if (top > 1) {
+            bhi <- min(hi, top - 1)
+            if (bhi > lo) m <- m + pbeta((bhi + 1 - phase) / w, a, b) -
+                                   pbeta((lo + 1 - phase) / w, a, b)
+        }
+        out[i] <- m
+    }
+    out / sum(out)
+}
+worst8 <- 0; worst8w <- 0
+for (nc in c(96L, 384L, 512L)) for (cl in c(39.4, 42.84, 45.6))
+    for (ph in c(0, 0.1, 1/3, 0.5, 0.75, 0.95, 0.99))
+        for (ab in list(c(1, 1), c(1.2, 1.2), c(1.5, 3), c(2, 2), c(3, 1), c(3, 3))) {
+            w <- WINDOW / cl
+            g <- plasmofit:::windowed_beta_starts_phase(nc, ph, w, ab[1], ab[2], 1)
+            e <- exact_phase(nc, ph, w, ab[1], ab[2])
+            dd <- max(abs(g - e)); worst8 <- max(worst8, dd)
+            if (ph + w > 1) worst8w <- max(worst8w, dd)
+            stopifnot(abs(sum(g) - 1) < 1e-12, all(g >= 0))
+            if (nc == 384L && cl == 42.84 && identical(ab, c(1.5, 3)))
+                cat(sprintf("   n_c %d, cycle %.2f h (w %.3f cycles), phase %.2f, a 1.5 b 3: max |diff| %.2e%s\n",
+                            nc, cl, w, ph, dd, if (ph + w > 1) "  (window wraps)" else ""))
+        }
+cat(sprintf("   worst over n_c {96, 384, 512} x 3 cycle lengths x 7 phases x 6 shapes: %.2e\n", worst8))
+cat(sprintf("   worst among the cases where the window wraps past age 0: %.2e\n", worst8w))
+## phase 0 must reproduce the unwrapped windowed start to rounding
+m0 <- max(sapply(c(96L, 384L), \(nc) sapply(list(c(1, 1), c(1.5, 3), c(3, 3)), \(ab)
+    max(abs(plasmofit:::windowed_beta_starts_phase(nc, 0, WINDOW / 42.84, ab[1], ab[2], 1) -
+            plasmofit:::windowed_beta_starts(nc, WINDOW / 42.84, ab[1], ab[2], 1))))))
+cat(sprintf("   phase 0 against windowed_beta_starts(), n_c {96, 384} x 3 shapes: max |diff| %.2e\n", m0))
+## 1e-4: section 1 reaches 3.86e-05 with the same non-integer Beta shapes,
+## where 5-point Gauss-Legendre is least accurate at the window edge.
+stopifnot(worst8 < 1e-4, m0 < 1e-12)
+## the whole inoculum circulating at t = 0, as in every windowed start here
+s0p <- plasmofit:::generate_starts_phase(42.84, 384L, 0.7, WINDOW, 2, 2, log10(1800))
+cat(sprintf("   generate_starts_phase() at phase 0.7: circulating %.6g, sequestered %.3g, of total0 %.6g\n",
+            sum(s0p[1:384]), sum(s0p[385:768]), 1800))
+stopifnot(abs(sum(s0p[1:384]) - 1800) < 1e-9, sum(s0p[385:768]) == 0)
+
+cat("\n8b. Entry 63's layout: start_dist 4, window 13 h, cap 3, no start_below,\n",
+    "    no delay.\n", sep = "")
+f4 <- handle(withP(d0)); np4 <- rstan::get_num_upars(f4)
+f1p <- handle(withS(d0, 1L)); np1 <- rstan::get_num_upars(f1p)
+cat(sprintf("   parameters: %d (start_dist 1: %d, plus 2 per unit_vector[2] x %d units = %d)\n",
+            np4, np1, nU, np1 + 2 * nU))
+stopifnot(np4 == np1 + 2 * nU)
+set.seed(63)
+U4 <- matrix(rnorm(K * np4, 0, 0.3), K, np4)
+lp4 <- apply(U4, 1, \(u) rstan::log_prob(f4, u))
+gr4 <- t(apply(U4, 1, \(u) rstan::grad_log_prob(f4, u)))
+cat(sprintf("   log_prob finite at %d of %d points; gradient finite in %d of %d entries\n",
+            sum(is.finite(lp4)), K, sum(is.finite(gr4)), length(gr4)))
+stopifnot(all(is.finite(lp4)), all(is.finite(gr4)))
+cp4 <- rstan::constrain_pars(f4, U4[1, ])
+## THE BUG THIS CATCHES: start_mode was sized `start_dist >= 2`, which gave
+## start_dist 4 fourteen unused parameters (115 against 101). Nothing else
+## fails when it happens.
+cat(sprintf("   phase_vec dims %s; start_mode length %d, start_conc length %d (both must be 0)\n",
+            paste(dim(cp4$phase_vec), collapse = "x"), length(cp4$start_mode), length(cp4$start_conc)))
+stopifnot(identical(dim(cp4$phase_vec), c(nU, 2L)), length(cp4$start_mode) == 0,
+          length(cp4$start_conc) == 0, length(cp4$delay) == 0)
+cat(sprintf("   at point 1, start_phase (cycles): %s\n",
+            paste(sprintf("%.3f", cp4$start_phase), collapse = " ")))
+stopifnot(all(cp4$start_phase >= 0), all(cp4$start_phase <= 1),
+          max(abs(cp4$start_phase -
+                  (atan2(cp4$phase_vec[, 2], cp4$phase_vec[, 1]) / (2 * pi) + 0.5))) < 1e-12)
+err <- c()
+for (p in c(1, 3, 17, 30)) for (q in 1:2) {
+    u <- U4[q, ]; e <- 1e-5; up <- u; up[p] <- up[p] + e; dn <- u; dn[p] <- dn[p] - e
+    fdv <- (rstan::log_prob(f4, up) - rstan::log_prob(f4, dn)) / (2 * e)
+    err <- c(err, abs(fdv - gr4[q, p]) / max(1, abs(gr4[q, p])))
+}
+cat(sprintf("   start_alpha and phase_vec gradient against central differences (coordinates 1, 3, 17, 30; 2 points): max relative error %.2e\n",
+            max(err)))
+stopifnot(max(err) < 1e-4)
+
+cat("\n8c. log_lik in generated quantities against the model block: two points\n",
+    "    differing only in the phases, where every prior is flat in what\n",
+    "    changed, so the change in log density (Jacobian off) must equal the\n",
+    "    change in sum(log_lik).\n", sep = "")
+d4x <- withP(d0)
+pA <- rstan::constrain_pars(f4, U4[1, ]); pB <- pA
+pB$phase_vec <- pA$phase_vec[rev(seq_len(nU)), , drop = FALSE]
+ll4 <- sapply(list(pA, pB), \(pp) sum(as.matrix(handle(d4x, init = list(pp)), pars = "log_lik")[1, ]))
+lpd4 <- sapply(list(pA, pB), \(pp)
+    rstan::log_prob(f4, rstan::unconstrain_pars(f4, pp), adjust_transform = FALSE))
+cat(sprintf("   change in sum(log_lik) %.6f against change in log density %.6f (difference %.1e)\n",
+            diff(ll4), diff(lpd4), diff(ll4) - diff(lpd4)))
+stopifnot(abs(diff(ll4) - diff(lpd4)) < 1e-6, abs(diff(ll4)) > 1)
+
+cat("\n8d. Erlang-window path against matrix exponential, per series in R:\n",
+    "    max over 7 read times (72-216 h by 24 h) of |fast - matrix_exp| / fast,\n",
+    "    log10_total0 1, R 12, mu 0, 13 h window. Phases 0.90 and 0.99 wrap at\n",
+    "    every cycle length here (w is 0.26-0.37 cycles).\n\n", sep = "")
+tsv <- seq(72, 216, by = 24); worst8d <- 0
+for (lay in list(list("phase 0.00", 0, 2, 2), list("phase 0.25", 0.25, 2, 2),
+                 list("phase 0.60", 0.60, 1.5, 3), list("phase 0.90 (wraps)", 0.90, 1.5, 3),
+                 list("phase 0.99 (wraps)", 0.99, 3, 1.2)))
+    for (nc in c(96L, 384L)) {
+        bb <- bounds(tsv, nc, 0)
+        m <- sapply(c(35.2, 42.84, 49.8), \(cl) {
+            fast <- plasmofit:::ew_poly_series_phase(cl, nc, lay[[2]], WINDOW, lay[[3]], lay[[4]],
+                        1, 12, 0, length(tsv), tsv, bb$M, bb$r_max, bb$lgam, bb$r_less1,
+                        bb$r_lo, bb$r_hi, bb$m_lo, bb$m_hi)
+            y0 <- plasmofit:::generate_starts_phase(cl, nc, lay[[2]], WINDOW, lay[[3]], lay[[4]], 1)
+            mx <- plasmofit:::mat_exp_series(y0, cl, nc, 12, 0, tsv, 0.5)
+            max(abs(fast - mx) / fast)
+        })
+        worst8d <- max(worst8d, m)
+        cat(sprintf("   %-20s n_c %3d, cycle 35.2 / 42.84 / 49.8 h: %s\n", lay[[1]], nc,
+                    paste(sprintf("%.2e", m), collapse = " / ")))
+    }
+cat(sprintf("   worst: %.2e\n", worst8d))
+stopifnot(worst8d < 1e-8)   # section 7f reaches 2.54e-12
+
+cat("\n8e. wockner-fit.R entry 63 through archer_stan_data(), and refusals.\n")
+d63 <- archer_stan_data(paras_df, series = "id", time = "time", abundance = "para",
+                        grp_init = "inoc", grp_R = "trial", grp_cl = "trial",
+                        grp_sd = "obs_error", calc_log_lik = 1L, sd_log10_total0 = 1,
+                        n_c = 384L, start_window = 13, start_shape_cap = 3, start_dist = 4L)
+same <- vapply(names(d0), \(n) isTRUE(all.equal(d0[[n]], d63[[n]])), logical(1))
+H$d <- d63; fh <- handle(d63)
+init63 <- H$draw_as_list(fh, H$par_block_for("no_pool", fh, d63), 1L)
+u63 <- rstan::unconstrain_pars(fh, init63)
+cat(sprintf("   entry 63: fields differing from entry 54's saved data: %s; helper round trip %d coordinates (expected %d)\n",
+            paste(names(d0)[!same], collapse = ", "), length(u63), np4))
+stopifnot(all(names(d0)[!same] %in% c("start_dist", "start_window")), length(u63) == np4,
+          identical(dim(init63$phase_vec), c(nU, 2L)))
+for (bad in list(list(start_dist = 4L, start_below = 6),
+                 list(start_dist = 4L, start_delay = TRUE, delay_max = 12),
+                 list(start_dist = 5L)))
+    cat("   refused:", paste(names(bad), unlist(bad), sep = " = ", collapse = ", "), "->",
+        tryCatch({ do.call(mk, bad); "NOT REFUSED" }, error = conditionMessage), "\n")
+}
+
+## A terminal line, so a waiter can grep the output instead of the process
+## list (claude/gotchas.md, "`pgrep -f` and `pkill -f` match their own
+## command line"). Every section above stops on a failed check, so reaching
+## here means they all passed.
+cat("\nALL CHECKS PASSED\n")

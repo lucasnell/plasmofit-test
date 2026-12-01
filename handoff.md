@@ -2,6 +2,22 @@
 
 ## State of play right now — read this first
 
+**2026-12-01: 54c230d is installed in the LIVE library and verified there.**
+The live library (`/home/lan68/R/x86_64-pc-linux-gnu-library/4.6`) had been
+two commits behind the pushed source since 2026-11-18, so anything run
+without `WOCKFIT_LIB` lacked `start_below`, `start_delay` and `start_dist` 4.
+`squeue` was clear, so the install went to the live library directly
+(`rm src/*.o src/*.so`, `R CMD INSTALL --preclean`, 20 min,
+`_data/install-2026-12-01.log`). The three scratch libraries are now
+redundant: `.Rlib-dev` holds cda47a0 and `.Rlib-dev2` holds 54c230d.
+`start_dist` 4 had never been written into `start-dist-validate.R` -- its
+checks last session were ad hoc at the prompt -- so **section 8 was added**
+and the whole script run against the live binary
+(`_data/start-dist-validate-live-2026-12-01.txt`): every section passes,
+`start_dist` 0 reproduces the pre-install build to 0.00e+00 on log_prob and
+gradient at 8 points, and 101 parameters for `start_dist` 4 confirms the
+sizing bug stays fixed. Nothing else changed; no jobs running.
+
 **2026-11-30: GOAL RESTATED by Lucas, correcting my framing.** The goal is an
 analysis that **works better than current methods**, Wockner et al.'s
 sine-wave fit above all -- not a catalogue of how much the answer moves
