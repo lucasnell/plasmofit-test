@@ -6022,3 +6022,60 @@ independent matrix exponential of the same all-circulating start, worst
 relative error 2.17e-12 over six configurations; every start sums to
 10^`log10_total0` in the circulating compartments with exactly zero
 sequestered; family A's mean ages and family B's sds asserted to 1e-6.
+
+## The window-width ladder, rungs 64 and 65 read 2026-12-01: BOTH FAIL THE GATE
+
+`_scripts/read-ladder.R`, output `_data/read-ladder-2026-12-01.txt`. Rungs 66,
+67 and 68 were still running. Everything from 64 and 65 below is a
+DIAGNOSTIC about the sampler; neither is a posterior and no number from
+either may be quoted as a result.
+
+| entry | start | window | max R-hat | ESS min | div of 8000 | good mode | longest chain |
+|---|---|---|---|---|---|---|---|
+| 64 | `start_dist` 1, shared | 13 h | **21.752 FAIL** | 4 | 33 | 3 of 8 | 5.92 h |
+| 65 | `start_dist` 1, shared | 18 h | **19.540 FAIL** | 4 | 125 | 5 of 8 | 5.02 h |
+| 54 | per-unit wrapped Beta | whole cycle | 1.024 PASS | 112 | 10 of 4000 | 0 of 4 | 62.79 h |
+| 63 | `start_dist` 4, shared shape + per-unit phase | 13 h | 1.023 PASS | 314 | 11 | 8 of 8 | 35.24 h |
+
+**THE RESULT IS THE 63-AGAINST-64 COMPARISON, AND IT IS CLEAN.** Entry 64 was
+built as the ladder's base rung precisely so the ladder could not be confounded
+with the sampler: it is entry 63's settings exactly -- 8 chains, non-centred
+`cycle_length`, adapt_delta 0.99, `n_c` 384, 13 h window, cap 3. The ONLY
+difference is `start_dist` 1 against `start_dist` 4, i.e. whether each
+`grp_init` unit gets its own PHASE. Entry 63 passes with 8 of 8 chains in the
+good mode; entry 64 fails at max R-hat 21.8 with 3 of 8.
+
+**So what makes the shared-window model sample is the per-unit phase, not the
+sampler.** This retires the standing hypothesis that entries 55-57 failed for
+want of chains or a better parameterisation (`findings.md`, "Entries 56 and
+57"); they failed because a start with no per-unit freedom cannot fit these
+14 units at once. It also means the ladder as submitted varies the window in
+a model that does not sample, so its upper rungs cannot answer the question
+they were built for.
+
+**Widening does move things in the right direction, but not far enough.**
+Diagnostic only: good-mode chains go 3 of 8 to 5 of 8 from 13 to 18 h,
+`sigma_logit_cl` falls 1.085 to 0.816, and the shared shapes come off the
+window's ceiling -- the implied sd of the starting ages is 86.0% of the
+widest that window allows at 13 h and 69.2% at 18 h (against entry 63's
+88.4%). Cells: posterior mean of the per-draw sd of starting ages, over the
+uniform-start value w/sqrt(12).
+
+| entry | window | cap | `start_alpha` | `start_beta` | sd of ages | widest | % of widest |
+|---|---|---|---|---|---|---|---|
+| 64 | 13 h | 3 | 1.036 +/- 0.041 | 1.759 +/- 0.271 | 3.23 h | 3.75 h | 86.0% |
+| 65 | 18 h | 7 | 1.091 +/- 0.110 | 2.915 +/- 0.448 | 3.60 h | 5.20 h | 69.2% |
+| 63 | 13 h | 3 | 1.531 +/- 0.376 | 1.253 +/- 0.216 | 3.32 h | 3.75 h | 88.4% |
+
+**Prediction, among the two fits that pass only.** PSIS-LOO over the same
+1130 observations, paired; elpd_diff relative to the better, more positive is
+worse.
+
+| entry | elpd_diff | se_diff | elpd_loo | se | p_loo |
+|---|---|---|---|---|---|
+| 63 | 0.0 | 0.0 | -852.5 | 28.6 | 80.0 |
+| 54 | -2.1 | 5.9 | -854.7 | 28.4 | 84.9 |
+
+Entries 64 and 65 have elpd_loo -1150.1 (se 25.7, p_loo 270.1) and -1043.4
+(se 26.5, p_loo 204.5), shown for information only: a p_loo of 270 against 73
+actual parameters is itself a statement that the fit is not a posterior.

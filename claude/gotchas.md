@@ -830,3 +830,26 @@ loop running at 0.65 s per subject looked identical to a hang when sampled
 at 90 s and 115 s. **Print progress per iteration when diagnosing a
 suspected hang**, and check the process's CPU time before concluding
 anything -- a stalled process at 99% CPU is computing, one at 0% is not.
+
+## `sprintf()` of a NULL prints NOTHING, so a wrong index gives a blank table
+
+`_scripts/read-ladder.R` printed its PSIS-LOO comparison as a header with no
+rows under it, and raised no error. The cause: this `loo` returns
+`loo_compare()` as a **data.frame whose rownames are "1", "2", ...**, with
+the model names in a `model` COLUMN. Indexing the saved LOO list by those
+rownames gives `NULL`, `sprintf()` of a zero-length argument returns
+`character(0)`, and `cat(character(0))` prints nothing at all.
+
+So the failure mode of a mis-indexed table here is **an empty table, not a
+crash**. Two rules follow.
+
+- Take `loo_compare()`'s model names from the `model` column when it exists,
+  and assert they are all names of the list that was compared.
+- Any loop that prints a table should assert its row count, or print a count
+  afterwards, so "nothing matched" cannot read as "nothing to say".
+
+The same `loo` object has a second trap already in use here: the saved
+`wock-fit-LOO-*.rds` is **a list of two groupings**, `observation` and
+`trial`, not a `loo` object. Passing the list straight to `loo_compare()`
+gives "All inputs should have class 'loo'"; `$observation` is the
+leave-one-observation-out one that is comparable across fits.
