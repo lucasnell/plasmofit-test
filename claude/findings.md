@@ -5919,3 +5919,44 @@ window, so elpd compares like with like. 34 h is the ceiling:
 adapt_delta 0.95 and failed the gate; every rung here runs entry 63's
 settings (8 chains, non-centred `cycle_length`, adapt_delta 0.99), so a
 change along the ladder is attributable to the window and not to the sampler.
+
+## The shared starting-age shapes, across every fit that has them
+
+`_scripts/start-shape-posterior.R`, outputs
+`_data/start-shape-posterior-2026-12-01.txt` and `.json`; figures in
+`reports/start-shape-posterior-2026-12-01.html` (artifact published
+2026-12-01). `start_dist` 1 and 4 put ONE Beta(`start_alpha`, `start_beta`)
+on all 177 series, rescaled to [0, 13] h. Four fits have that pair.
+
+Cells: posterior mean +/- sd over the draws of that fit, then the 2.5th and
+97.5th percentiles in brackets. The age quantities are computed per draw from
+that draw's shapes and then summarised over draws, NOT from the mean shapes.
+Max R-hat is over all parameters. The gate is max R-hat < 1.05.
+
+| fit | chains | max R-hat | `start_alpha` | `start_beta` | mean age (h) | sd of ages (h) | mode age (h) |
+|---|---|---|---|---|---|---|---|
+| 63, shared shape + per-unit phase | 8 | **1.023** | 1.53 +/- 0.38 [1.02, 2.41] | 1.25 +/- 0.22 [1.01, 1.80] | 7.09 +/- 0.85 [5.47, 8.74] | 3.32 +/- 0.22 [2.83, 3.67] | 8.38 +/- 3.17 [1.22, 12.76] |
+| 61, shared shape + delay, ML-started | 4 | **1.017** | 1.15 +/- 0.15 [1.00, 1.54] | 1.57 +/- 0.36 [1.04, 2.41] | 5.58 +/- 0.70 [4.21, 6.87] | 3.33 +/- 0.22 [2.84, 3.69] | 3.04 +/- 2.46 [0.13, 9.47] |
+| 55, one identical start, 14 units | 4 | 18.318 | 1.05 +/- 0.05 | 1.74 +/- 0.33 | 4.96 +/- 0.55 | 3.24 +/- 0.21 | 0.87 +/- 0.84 |
+| 62, shared shape + delay, dispersed | 8 | 14.830 | 1.10 +/- 0.13 | 1.67 +/- 0.33 | 5.23 +/- 0.73 | 3.27 +/- 0.20 | 2.00 +/- 2.30 |
+| prior, both shapes Uniform(1, 3) | -- | -- | 2.00 | 2.00 | 6.50 +/- 1.36 | 2.87 +/- 0.25 | 6.49 +/- 3.10 |
+
+**Only entries 61 and 63 pass the gate, and 61's chains were all started at
+the maximum-likelihood point**, so it is a diagnostic twice over now that the
+delay thread is closed. Entry 63 is the only converged, dispersed-start fit
+here, and its shape is shared while the PHASE is per unit.
+
+**THE RESULT THAT BEARS ON THE LADDER: both shapes rest near their lower
+bound of 1 in all four fits** -- `start_alpha` 1.05 to 1.53 and `start_beta`
+1.25 to 1.74, against a prior mean of 2 for each -- so the fitted start is
+close to uniform across the whole 13 h window. Entry 63's implied spread is
+sd 3.32 h against the 3.75 h a uniform start on 13 h would give, i.e. 88% of
+the widest the window permits. A parameter resting on its constraint reports
+the constraint, not a measurement, which is the argument for entries 64-68.
+
+**Why the two failures are not reportable, in per-chain terms.** Entry 62's
+eight chains split into two groups that never mixed, five with mean
+(`start_alpha`, `start_beta`) near (1.15, 1.55) and three near (1.02, 1.86);
+its pooled marginal is a blend of two regions. Entry 55's four chains are
+closer together but n_eff for `start_beta` is 13 of 4000 draws. Both pooled
+means would have read as plausible biological numbers.
