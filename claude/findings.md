@@ -5960,3 +5960,65 @@ eight chains split into two groups that never mixed, five with mean
 its pooled marginal is a blend of two regions. Entry 55's four chains are
 closer together but n_eff for `start_beta` is 13 of 4000 draws. Both pooled
 means would have read as plausible biological numbers.
+
+## What widening the inoculum window does to the trajectory
+
+`_scripts/window-trajectory.R`, outputs
+`_data/window-trajectory-2026-12-01.txt` and `.json`; figures in
+`reports/window-trajectory-2026-12-01.html` (artifact published 2026-12-01).
+Deterministic and noiseless -- no priors, no sampler, no estimation -- so
+everything here is built into the forward map. Fixed at entry 63's posterior:
+`cycle_length` 40.839 h and `R` 13.980 (means over its 13 trials),
+`log10_total0` -1.016 (median over its 14 units), `n_c` 384, `mu` 0.
+
+**The design avoids a confound.** A uniform start on [0, w] has mean w/2, so
+widening the window moves the inoculum's CENTRE later at the same time as it
+widens its SPREAD. Three families each change one thing, and all three share
+the uniform start on [0, 13] h:
+
+- **A, wider start at a fixed centre**: mean age pinned at 6.5 h, widest
+  start with that mean (a = 1, b = w/6.5 - 1); sd 3.75 -> 5.36 h.
+- **B, same width at a later centre**: sd pinned at 3.753 h with symmetric
+  shapes; centre 6.5 -> 17 h.
+- **C, both**: shapes left uniform on each window; sd 3.75 -> 9.81 h and
+  centre 6.5 -> 17 h. This is where a fit would drift if `start_shape_cap`
+  were left at 3, which is why entries 64-68 raise it in step.
+
+Every (a, b) is inside the matching rung's cap, asserted, so each simulated
+start is one its fit could reach.
+
+Cells: `amp` is the sd of the detrended log10 circulating trajectory in log10
+units, over 72-216 h with the trend refitted on that stretch; `period` is the
+mean peak-to-peak interval whose MIDPOINT falls inside 72-216 h, in hours, and
+`- cl` is that minus the 40.839 h that generated it, so negative means the
+observable period runs short of the parameter. Detrending and peak finding
+start at 48 h: before the first burst the signal is the injected cohort
+sequestering, not an oscillation, and a line fitted through that transient
+tilts the residuals by ~2 log10 units.
+
+| family | 13 h | 18 h | 24 h | 27 h | 34 h | change |
+|---|---|---|---|---|---|---|
+| A amp | 0.4185 | 0.3476 | 0.2939 | 0.2759 | 0.2478 | **-40.8%** |
+| B amp | 0.4185 | 0.4155 | 0.4161 | 0.4181 | 0.4221 | **+0.9%** |
+| C amp | 0.4185 | 0.3354 | 0.2527 | 0.2177 | 0.1602 | **-61.7%** |
+| A period - cl | -0.12 | -0.21 | -0.23 | -0.23 | -0.23 | -0.11 h |
+| B period - cl | -0.12 | -0.06 | -0.04 | -0.06 | -0.06 | +0.06 h |
+| C period - cl | -0.12 | -0.17 | +0.02 | +0.07 | +0.15 | +0.27 h |
+
+**THE RESULT: the window is identified through AMPLITUDE, not period.**
+Spread sets how flat the oscillation is -- family A loses 40.8% of it and
+family C 61.7% -- while moving the inoculum later at constant width changes
+it by under 1%. The observable period moves by at most 0.23 h across all 15
+configurations, which is consistent with the settled finding that the period
+deficit closes as `n_c` rises: at `n_c` 384 there is almost none of it left
+(`findings.md`, "Why `cycle_length` shifts with `n_c`"). **So a wider window
+is not a route to a different cycle-length estimate directly; it changes how
+much oscillation there is to fit.** Family B is the control that makes this
+attributable: if a wide rung of entries 64-68 fits better, it is buying the
+extra spread, not the later reach.
+
+Verification in the same output: the `ew_poly_series_win` path against an
+independent matrix exponential of the same all-circulating start, worst
+relative error 2.17e-12 over six configurations; every start sums to
+10^`log10_total0` in the circulating compartments with exactly zero
+sequestered; family A's mean ages and family B's sds asserted to 1e-6.

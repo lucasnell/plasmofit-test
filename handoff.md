@@ -2,6 +2,16 @@
 
 ## State of play right now — read this first
 
+**2026-12-01 (later still): what widening the window does, simulated.**
+`_scripts/window-trajectory.R`, artifact published. Noiseless forward map at
+entry 63's posterior, three families that each change one thing. **The window
+is identified through AMPLITUDE, not period**: a wider start at a fixed
+centre loses 40.8% of the oscillation over 72-216 h and leaving the shapes
+uniform loses 61.7%, while moving the inoculum later at constant width
+changes it by under 1%, and the observable period moves by at most 0.23 h
+across all 15 configurations. `findings.md`, "What widening the inoculum
+window does to the trajectory".
+
 **2026-12-01 (later): the DELAY THREAD IS CLOSED and the window-width
 ladder is running.** Lucas's collaborator found no evidence that development
 pauses after inoculation, so entries 59, 61 and 62 are diagnostics about the
