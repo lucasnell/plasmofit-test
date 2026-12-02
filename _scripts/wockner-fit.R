@@ -810,7 +810,42 @@ CONFIGS <- list(
                                      data = list(sd_log10_total0 = 1, n_c = 384L,
                                                  start_dist = 1L, start_window = 27,
                                                  start_shape_cap = 18, center_cl = 0L),
-                                     control = list(adapt_delta = 0.99, max_treedepth = 12))
+                                     control = list(adapt_delta = 0.99, max_treedepth = 12)),
+    ## ---- 73-74: pooled cycle_length WITH a per-unit start ------------------
+    ## (Lucas, 2026-12-02.) Entries 69-72 all PASS the gate -- the first
+    ## shared windowed start to do so, with zero divergences -- but predict
+    ## 43.2 to 52.7 elpd worse than entry 63 (se 11.8), which is 3.7 se and a
+    ## real separation. That deficit CANNOT be attributed, because 69-72
+    ## differ from entry 63 in two ways at once: the cycle length is pooled
+    ## AND the start is one shared shape instead of a per-unit one. The clean
+    ## contrast for pooling alone would be 69 against 64, and 64 is not a
+    ## posterior.
+    ##
+    ## These two are each a converged model with ONLY the cycle-length model
+    ## changed, so the pooling cost is isolated against both:
+    ##   73 = entry 63 (start_dist 4, per-unit wrapped phase, 13 h window)
+    ##   74 = entry 54 (start_dist 0, per-unit wrapped Beta, whole cycle)
+    ## Each data list is identical to its no_pool twin's, as the reader
+    ## asserts. 74 keeps entry 54's adapt_delta 0.95; 73 keeps entry 63's
+    ## 0.99. 74 runs 8 chains where entry 54 ran 4, which changes the gate's
+    ## strictness and the draw count but not the posterior.
+    ##
+    ## RUN TIME IS NOT KNOWN. As no_pool these took 35.3 h (63) and 67.5 h
+    ## (54) for the longest chain, both at huge leapfrog counts. If pooling
+    ## fixes the geometry the way it did for the shared start they will be
+    ## quick; if the bad geometry is in the per-unit start parameters instead
+    ## they will not. Submit with a generous --time.
+    ## MUST be run with WOCKFIT_CHAINS=8 and --cpus-per-task=64.
+    pcl_start13phase_ad99_nc384_t = list(model = "pooled_cl", chains = 8L,
+                                         data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                     start_dist = 4L, start_window = 13,
+                                                     start_shape_cap = 3, center_cl = 0L),
+                                         control = list(adapt_delta = 0.99,
+                                                        max_treedepth = 12)),
+    pcl_wide_total0_nc384_t = list(model = "pooled_cl", chains = 8L,
+                                   data = list(sd_log10_total0 = 1, n_c = 384L),
+                                   control = list(adapt_delta = 0.95,
+                                                  max_treedepth = 12))
 )
 
 # log_lik is needed for loo/waic but roughly triples the size of a stored fit.
