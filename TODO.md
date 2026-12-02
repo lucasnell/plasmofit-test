@@ -23,8 +23,9 @@ match where a thread exists. This file is the actionable layer. -->
       18, 24 and 27 h, data lists byte-identical to their counterparts, so
       the only difference in each pair is the model. Motivated by the
       failures being entirely in per-trial `cycle_length`. Run one at a time
-      so the reseed never waits; 64 CPUs each, 128 with the reseed, the whole
-      half-node budget. Expect 4-7 h per fit, so roughly a day for the four.
+      **two at a time** (`ArrayTaskThrottle` raised from 1 to 2 at 2026-12-02
+      after the reseed had started, under a one-time 75% exception Lucas
+      granted; `CLAUDE.md`). 64 CPUs each, so 192 with the reseed. Expect 4-7 h per fit, so roughly a day for the four.
       Reading: does pooling the cycle length let a shared windowed start
       pass the gate, and at which window.
 - [x] **SLURM 35508, the WINDOW-WIDTH ladder, entries 64-68** (submitted

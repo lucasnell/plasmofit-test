@@ -100,7 +100,11 @@ claude/references.md, not as authorship. -->
   *A temporary 75% exception for the simulation study (2026-10-15) ended
   with the study on 2026-10-20. A second, for the single-unit fixed-pin
   grid (Lucas, 2026-10-29; SLURM 32439), ended with that job on
-  2026-10-31. The half-node rule applies to everything.*
+  2026-10-31. A third, granted "this one time" (Lucas, 2026-12-02) so the
+  pooled-cycle-length array SLURM 35535 could run two tasks at once
+  alongside the reseed SLURM 35534: 3 x 64 = 192 CPUs, 75% of the node.
+  It ends when 35535 does. The half-node rule applies to everything else,
+  and returns in full afterwards.*
 
   No script in `_scripts/` currently needs a throttle — the largest array is
   `wockner-schedule-sim-batch.sh` at 16 tasks × 4 CPUs × 16G = 64 CPUs and
