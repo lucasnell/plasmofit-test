@@ -6237,3 +6237,64 @@ elpd differences among these subsets span 11.5 units with standard errors of
 cannot rank models. What it says is that a 27 h shared window has a single
 coherent mode that seven of eight dispersed chains found, and that a fit
 which reached it from all chains would be a posterior worth comparing.
+
+## Where the wall time actually goes, and why a GPU would not help
+
+Asked 2026-12-02. Cells below are post-warmup unless stated: `leapfrog/iter`
+is the mean number of gradient evaluations per iteration, `treedepth` its
+mean with the share of iterations hitting the maximum of 12, `stepsize` the
+adapted step, `warmup`/`sample` the slowest chain's two phases in hours, and
+`ms/grad` that chain's sampling seconds over its own post-warmup leapfrog
+count, i.e. the real per-gradient cost.
+
+| entry | leapfrog/iter | treedepth | at max | stepsize | warmup | sample | ms/grad |
+|---|---|---|---|---|---|---|---|
+| 67, 27 h, failed | 217 | 7.4 | 0.0% | 0.0300 | 5.20 h | 2.99 h | 20.5 |
+| 68, 34 h, failed | 388 | 7.1 | 0.2% | 0.0227 | 2.53 h | 4.86 h | 11.7 |
+| 63, 13 h phase, passed | 3926 | 11.9 | 89.2% | 0.0009 | 15.39 h | 20.84 h | 18.3 |
+| 54, whole cycle, passed | 1631 | 10.5 | 0.1% | 0.0030 | 31.49 h | 35.99 h | 63.5 |
+
+**The per-gradient cost is nearly constant across the windowed fits at 12 to
+21 ms; the leapfrog count varies 18-fold.** Entry 63's 35 h came from needing
+3926 gradients per iteration at a step size of 0.0009, with 89% of iterations
+hitting the treedepth cap -- a geometry problem, not a throughput one. Entry
+54's 63.5 ms/grad is the one real per-gradient outlier, and it has 113
+parameters against the windowed models' 73.
+
+**Why a GPU is not the lever.** Four reasons, in increasing order of how
+fundamental they are.
+
+1. `cbsugreischar` has no GPU: `sinfo` reports GRES `(null)` and there is no
+   `/dev/nvidia*` or `nvidia-smi`. This would be new hardware, not spare
+   capacity.
+2. `rstan` has no OpenCL path. It would mean porting the whole driver to
+   `cmdstanr`.
+3. Stan's GPU support accelerates a FIXED LIST of functions --
+   `cholesky_decompose`, matrix multiply, `mdivide_*`, the GLM likelihoods,
+   `gp_exp_quad_cov`. **This likelihood uses none of them.** `ew_poly_eval`
+   is `lgamma`, `exp` and many short dot products over variable-length
+   slices, inside loops over observations and burst generations; the
+   matrix-exponential path exists only as a verification cross-check and is
+   not what the sampler calls.
+4. Even if it were offloadable, the reverse-mode autodiff tape stays on the
+   host, so a kernel launch per small dot product is latency-bound. GPUs win
+   on a few large dense operations, and this model has none.
+
+**What would actually give a multiplier**, in order of expected return:
+
+- **Fix the geometry.** The 18-fold leapfrog range is the whole story, and
+  the pooled-`cycle_length` entries 69-72 are an attempt at exactly that. If
+  pooling lands in entry 67's regime (217 leapfrogs/iter) AND converges, that
+  is a bigger speed-up than any hardware change.
+- **Tighten the Erlang truncation.** `archer_fit.stan`'s transformed data
+  uses `k_erlang = 10`, i.e. the Poisson window runs to 10 standard
+  deviations either side; the tail mass beyond 6 is about 1e-9. Narrowing it
+  shortens every dot product in the inner loop and is a direct per-gradient
+  saving in our own code. Untested; `_scripts/forward-map-scaling.R` and
+  `high-nc-accuracy.R` are the machinery for measuring both the speed and the
+  accuracy cost.
+- **More threads per chain.** `reduce_sum` currently gets 4 threads, one
+  whole L3 group. Eight threads per chain would mean two groups per chain and
+  one fit at a time on the node; whether it scales depends on the grainsize
+  and the combo count, and the existing thread-layout benchmark would settle
+  it.
