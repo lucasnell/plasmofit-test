@@ -6175,3 +6175,65 @@ on a mean of 1.8.
 not the start.** Rungs 67 and 68 are a small number of stuck chains away from
 converging. The pre-registered next move for that is a reseed, which the
 project has used before, not more per-unit freedom.
+
+## The ladder restricted to its good-mode chains (DIAGNOSTIC, not reportable)
+
+`_scripts/read-ladder-goodmode.R`, output
+`_data/read-ladder-goodmode-2026-12-02.txt`. Lucas asked what the ladder's
+elpd and p_loo do once the stuck chains are dropped.
+
+**What this is and is not.** Dropping chains by a criterion and scoring what
+is left is not the model's elpd; it is one mode's elpd, conditional on having
+found it. p_loo falls mechanically, because much of what inflated it was the
+two-mode mixture rather than the model's flexibility. **The one thing that
+makes this defensible even as a diagnostic is that the criterion was fixed
+before these fits existed** -- `read-entry6263.R`, 2026-11-26: mean
+`sigma_logit_cl` below 0.5 and no trial within 0.5 h of the 35 or 50 h bound.
+It was not tuned to this ladder. Entry 54 is excluded from the subsetting
+because that criterion was built for the `start_dist` 1 and 4 family and
+calls all four of entry 54's chains bad although the fit passes outright.
+
+Cells: `chains` retained of run; `R-hat` the maximum over `cycle_length`,
+`sigma_logit_cl`, `mu_logit_cl`, the start shapes and `log10_total0` AMONG
+THE RETAINED CHAINS, so it asks whether those chains agree with each other,
+not whether the fit converged; `elpd_loo`, its se and `p_loo` from `loo()`
+on the retained draws with `relative_eff` computed from them; `k>0.7` the
+count of observations whose Pareto k exceeds 0.7; `cycle_length` the
+posterior mean over 13 trials on those chains. The models have 73 actual
+parameters (windowed) or 113 (entry 54).
+
+| entry | window | chains | R-hat (kept) | elpd_loo | se | p_loo | k>0.7 | `cycle_length` | `sigma_logit_cl` |
+|---|---|---|---|---|---|---|---|---|---|
+| 64 | 13 h | 3 of 8 | 1.110 fail | -858.1 | 28.6 | 69.7 | 2 | 41.11 h | 0.245 |
+| 65 | 18 h | 5 of 8 | 1.143 fail | -848.7 | 28.4 | 65.7 | 0 | 41.19 h | 0.254 |
+| 66 | 24 h | 5 of 8 | 1.064 fail | -848.1 | 28.5 | 65.6 | 1 | 41.05 h | 0.250 |
+| 67 | 27 h | 7 of 8 | **1.037 pass** | -848.0 | 28.5 | 65.9 | 1 | 41.01 h | 0.251 |
+| 68 | 34 h | 6 of 8 | 1.427 fail | -846.6 | 28.3 | 62.9 | 27 | 40.98 h | 0.229 |
+| 63 | 13 h, phase | 8 of 8 | 1.048 pass | -852.5 | 28.6 | 80.0 | 3 | 40.84 h | 0.385 |
+| 54 | whole cycle | 4 of 4 | 1.032 pass | -854.7 | 28.4 | 84.9 | 2 | 41.82 h | 0.776 |
+
+Three things follow, none of them a result.
+
+**1. p_loo collapses to about the true parameter count.** From 270, 205, 205,
+113 and 115 on all chains to 69.7, 65.7, 65.6, 65.9 and 62.9 on the good-mode
+ones, against 73 actual parameters. So the inflated p_loo WAS the mode
+mixture, not model flexibility, and the retained draws behave like a single
+posterior.
+
+**2. Every rung's good mode agrees about the cycle length.** 41.11, 41.19,
+41.05, 41.01 and 40.98 h, means over 13 trials, with `sigma_logit_cl`
+0.23-0.25 throughout -- against 40.84 h for entry 63 and 41.82 h for entry
+54. The window moves this by 0.2 h across a 21 h range of widths.
+
+**3. Rung 67's retained chains agree among themselves**, max R-hat 1.037
+over the model's own parameters. Rung 66 is close at 1.064. Rung 68's six do
+NOT, at 1.427, so its "good mode" is not one mode, and its 27 observations
+with Pareto k above 0.7 come from the same 13.8% divergence problem.
+
+**This is the case for reseeding rung 67, and it is as far as the evidence
+goes.** It does not say the 27 h window is better than entry 63: the paired
+elpd differences among these subsets span 11.5 units with standard errors of
+1.3 to 7.7, and each column has been conditioned on its own mode, so they
+cannot rank models. What it says is that a 27 h shared window has a single
+coherent mode that seven of eight dispersed chains found, and that a fit
+which reached it from all chains would be a posterior worth comparing.
