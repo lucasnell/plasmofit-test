@@ -33,18 +33,34 @@ match where a thread exists. This file is the actionable layer. -->
       `_scripts/read-pooled-cl.R`, `_data/read-pooled-cl-2026-12-02.txt`;
       `claude/findings.md`, "Pooling `cycle_length` fixes the sampler and
       costs prediction". The one-time 75% node exception ended with the job.
-- [ ] **Entries 73 and 74: pooled `cycle_length` with a PER-UNIT start.**
-      Not yet submitted; `_scripts/wockner-fit.R` is now free to edit (no
-      job is reading it). 73 = entry 63 with `model = "pooled_cl"`
-      (`start_dist` 4, per-unit phase, 13 h window, 8 chains, ad99, n_c 384);
-      74 = entry 54 with `model = "pooled_cl"` (`start_dist` 0, per-unit
-      wrapped Beta over the whole cycle). **Why:** entries 69-72 differ from
-      entry 63 in two ways at once -- pooled cycle length AND a shared rather
-      than per-unit start -- so their 43.2 elpd deficit cannot be attributed
-      to either. This pair isolates it against both converged models, and the
-      pooled fits run in under 2 h, so it is the cheapest open question in
-      the project. 2 x 64 = 128 CPUs, exactly the half-node budget, so
-      `--array=1-2%2` with no exception needed.
+- [ ] **SLURM 35541, entries 73 and 74: pooled `cycle_length` with a
+      PER-UNIT start** (submitted 2026-12-02, Lucas: "do it"). 73 =
+      `pcl_start13phase_ad99_nc384_t`, entry 63 with `model = "pooled_cl"`
+      and nothing else changed (`start_dist` 4, per-unit wrapped phase, 13 h
+      window, cap 3, adapt_delta 0.99). 74 = `pcl_wide_total0_nc384_t`,
+      entry 54 with `model = "pooled_cl"` (`start_dist` 0, per-unit wrapped
+      Beta over the whole cycle, adapt_delta 0.95); entry 54 ran 4 chains
+      and this runs 8, which changes the gate's strictness and the draw
+      count but not the posterior. **Why:** entries 69-72 differ from entry
+      63 in two ways at once -- pooled cycle length AND a shared rather than
+      per-unit start -- so their 43.2 elpd deficit (se 11.8) cannot be
+      attributed to either. This pair isolates it against both converged
+      models.
+      8 pinned chains each, `--cpus-per-task=64`, `--array=73-74%2`, so
+      128 CPUs: exactly the half-node budget, no exception needed. Dry run
+      35539 confirmed 8 whole L3 groups per task with no sibling sharing.
+      **`--time=7-00:00:00`, because the run time is NOT known**: as
+      `no_pool` these took 35.3 h (63) and 67.5 h (54) for the longest
+      chain. If pooling fixes the geometry as it did for the shared start
+      they will be quick; if the bad geometry lives in the per-unit start
+      parameters they will not, and the 3-day default in
+      `wockner-fit-pinned.sh` would have killed 74.
+      Reading: write a reader pairing 73 with 63 and 74 with 54, asserting
+      the data lists are `identical()`, on the model of
+      `_scripts/read-pooled-cl.R`. Lucas gets the email.
+- [x] **No reseed of entries 69-72** (Lucas, 2026-12-02: "I agree not to do
+      this"). Max R-hat 1.001-1.002 with zero divergences leaves nothing for
+      a reseed to find. Recorded so it is not picked up again later.
 - [x] **SLURM 35508, the WINDOW-WIDTH ladder, entries 64-68** (submitted
       2026-12-01, all five read 2026-12-02; all five FAIL the gate -- see
       `claude/findings.md`, "The window-width ladder, all five rungs read
