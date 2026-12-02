@@ -6138,15 +6138,26 @@ several.** That is two stuck chains, not a general failure -- the case
 
 ### The failure mode changes along the ladder
 
-| entry | window | max R-hat | good mode | div of 8000 | `sigma_logit_cl` | `cycle_length` (mean over 13 trials) | elpd_loo | p_loo |
-|---|---|---|---|---|---|---|---|---|
-| 64 | 13 h | 21.752 | 3 of 8 | 33 | 1.085 | 42.951 h | -1150.1 | 270.1 |
-| 65 | 18 h | 19.540 | 5 of 8 | 125 | 0.816 | 42.454 h | -1043.4 | 204.5 |
-| 66 | 24 h | 20.375 | 5 of 8 | 11 | 0.837 | 42.457 h | -1045.0 | 204.8 |
-| 67 | 27 h | 14.422 | 7 of 8 | 23 | 0.447 | 41.370 h | -908.5 | 113.1 |
-| 68 | 34 h | 14.125 | 6 of 8 | 1101 | 0.575 | 41.229 h | -908.7 | 114.6 |
-| 54 | whole cycle, per-unit | 1.024 PASS | 0 of 4 | 10 of 4000 | 0.776 | 41.815 h | -854.7 | 84.9 |
-| 63 | 13 h, per-unit phase | 1.023 PASS | 8 of 8 | 11 | 0.385 | 40.839 h | -852.5 | 80.0 |
+Added columns: `cl fail` is how many of the 13 trials have a
+`cycle_length` R-hat above 1.05; `at bound` is how many chains have any trial
+within 0.5 h of 35 or 50 h; `lp__ gap` is the largest difference between a
+chain's mean `lp__` and the best chain's, in log density units, so 0 would
+mean every chain sits at the same height.
+
+| entry | window | max R-hat | cl fail | good mode | at bound | `lp__` gap | div of 8000 | `sigma_logit_cl` | `cycle_length` | elpd_loo | p_loo |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 64 | 13 h | 21.752 | 13 of 13 | 3 of 8 | 4 of 8 | 514.1 | 33 | 1.085 | 42.951 h | -1150.1 | 270.1 |
+| 65 | 18 h | 19.540 | 12 of 13 | 5 of 8 | 3 of 8 | 470.0 | 125 | 0.816 | 42.454 h | -1043.4 | 204.5 |
+| 66 | 24 h | 20.375 | 12 of 13 | 5 of 8 | 3 of 8 | 466.8 | 11 | 0.837 | 42.457 h | -1045.0 | 204.8 |
+| 67 | 27 h | 14.422 | 5 of 13 | 7 of 8 | 1 of 8 | 267.1 | 23 | 0.447 | 41.370 h | -908.5 | 113.1 |
+| 68 | 34 h | 14.125 | 13 of 13 | 6 of 8 | 1 of 8 | 218.5 | 1101 | 0.575 | 41.229 h | -908.7 | 114.6 |
+| 54 | whole cycle, per-unit | 1.024 PASS | 0 of 13 | 0 of 4 | 0 of 4 | 4.7 | 10 of 4000 | 0.776 | 41.815 h | -854.7 | 84.9 |
+| 63 | 13 h, per-unit phase | 1.023 PASS | 0 of 13 | 8 of 8 | 0 of 8 | 5.3 | 11 | 0.385 | 40.839 h | -852.5 | 80.0 |
+
+**Rung 67 is the closest to converging**, with 5 of 13 trials flagged against
+12 or 13 everywhere else, and rung 68 has the smallest `lp__` gap but all 13
+trials flagged, because R-hat is a cross-chain statistic and its one
+bound-stuck chain contaminates every trial at once.
 
 elpd_loo and p_loo for the failing rungs are shown for information only and
 are not comparable; a p_loo of 270 against 73 actual parameters is itself a
