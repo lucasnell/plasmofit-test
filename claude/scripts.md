@@ -430,3 +430,4 @@ numbers, and their saved outputs in `_data/` are tracked.
   across step sizes (dt 12 against dt 24, both dividing the observation
   times): the exact answer is dt-free, so any movement is its own error. It
   moves by 3e-16, flat in `n_c`, so `conv_series` is what drifts.
+| `read-pooled-cl.R` | login | reads whichever of the pooled-`cycle_length` entries 69-72 have finished and pairs each with its `no_pool` counterpart among 64-67, asserting first that the two Stan data lists are `identical()`. Gate, worst-R-hat names, per-chain `lp__`, cycle length, window binding, PSIS-LOO against every other PASSING fit, and sampler cost. Rerunnable as the array drains; output `_data/read-pooled-cl-<date>.txt` |

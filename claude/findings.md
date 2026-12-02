@@ -6298,3 +6298,97 @@ fundamental they are.
   one fit at a time on the node; whether it scales depends on the grainsize
   and the combo count, and the existing thread-layout benchmark would settle
   it.
+
+## Pooling `cycle_length` fixes the sampler and costs prediction
+
+Entries 69 and 70 (`archer_fit_pooled_cl.stan`, one `logit_cl` broadcast to
+all 13 trials, shared windowed Beta start, `n_c` 384, `b_shape` 400,
+`adapt_delta` 0.99, `max_treedepth` 12, 8 pinned chains, SLURM 35535) read
+2026-12-02 by `_scripts/read-pooled-cl.R`, output
+`_data/read-pooled-cl-2026-12-02.txt`. Entries 71 (24 h) and 72 (27 h) were
+still running. Each is paired with its `no_pool` counterpart; the script
+asserts the two Stan data lists are `identical()` element by element over all
+51 elements, so the model is the only difference.
+
+**The gate.** Cells: max R-hat over all monitored quantities (gate is < 1.05),
+smallest effective sample size over the same, divergent transitions out of
+8 chains x 1000 post-warmup draws, and the longest chain's warmup plus
+sampling in hours.
+
+| window | model | entry | max R-hat | ESS min | divergent | wall (h) |
+|---|---|---|---|---|---|---|
+| 13 h | pooled | 69 | **1.001 PASS** | 2759 | 0 | 2.01 |
+| 13 h | per-trial | 64 | 21.752 FAIL | 4 | 33 | 5.92 |
+| 18 h | pooled | 70 | **1.002 PASS** | 2852 | 0 | 1.41 |
+| 18 h | per-trial | 65 | 19.540 FAIL | 4 | 125 | 5.02 |
+
+The diagnosis of the window-width ladder was right. All five `no_pool` rungs
+failed with their six worst R-hat values on `cycle_length[j]`; with one
+pooled cycle length the worst R-hat in both fits is on a `log_lik[i]` at
+1.001-1.002, the per-chain `lp__` gap is 0.7 and 0.4 log units over 8 chains,
+there are **zero** divergences, and the fits run in a third of the time at
+130-139 leapfrogs per iteration with no iteration at the treedepth cap. These
+are the first fits with a **shared** windowed start to pass the gate.
+
+**Prediction among the passing fits.** Leave-one-observation-out PSIS-LOO
+over the same 1130 observations, paired. `elpd_diff` is relative to the best
+row and more negative is worse; a gap inside about two `se_diff` is not a
+separation. `n_par` is the real parameter count, for reading `p_loo` against.
+
+| fit | n_par | elpd_diff | se_diff | elpd_loo | se | p_loo |
+|---|---|---|---|---|---|---|
+| 63, per-unit phase, 13 h window | 73 | 0.0 | 0.0 | -852.5 | 28.6 | 80.0 |
+| 54, per-unit wrapped Beta, whole cycle | 113 | -2.1 | 5.9 | -854.7 | 28.4 | 84.9 |
+| 70, pooled cl, 18 h window | 61 | **-44.1** | 11.9 | -896.7 | 29.0 | 57.9 |
+| 69, pooled cl, 13 h window | 61 | **-52.7** | 12.5 | -905.2 | 29.0 | 57.9 |
+
+`p_loo` is 57.9 against 61 real parameters in both pooled fits, exactly what
+a well-behaved posterior gives, against 204.5 and 270.1 in their failed
+counterparts. That is independent confirmation that the inflated `p_loo` of
+the ladder was multimodality and not model complexity.
+
+**The pooled fits predict worse by 44.1 (se 11.9) at best, 3.7 standard
+errors.** That is a separation, not a tie.
+
+**What it does NOT establish.** Entries 69 and 70 differ from entry 63 in
+*two* ways at once: the cycle length is pooled rather than per-trial, AND the
+start is a single shared shape rather than a per-unit phase. The clean
+contrast for the pooling question alone would be 69 against 64, but 64 is not
+a posterior, so it cannot be used. **The 44.1 cannot be attributed to pooling
+rather than to the loss of per-unit start freedom.** A pooled-`cycle_length`
+version of entry 63 (per-unit phase, 13 h window) would isolate it, and is
+the obvious next entry.
+
+**Cycle length, hours.** Posterior mean over draws and over whatever grouping
+the model has for `cycle_length` (1 trial for pooled, 13 otherwise), with the
+2.5-97.5% quantiles of the draw-wise mean. Passing fits only. Wockner et
+al.'s sine-wave fit on these data gives 38.8 h (95% CI 38.3-39.2).
+
+| fit | mean | 2.5% | 97.5% |
+|---|---|---|---|
+| 69, pooled cl, 13 h | 41.037 | 40.751 | 41.334 |
+| 70, pooled cl, 18 h | 41.179 | 40.823 | 41.586 |
+| 54, per-unit wrapped Beta, whole cycle | 41.815 | 40.639 | 42.882 |
+| 63, per-unit phase, 13 h | 40.839 | 40.169 | 41.457 |
+
+Pooling buys a much tighter interval -- 0.58 h wide against 2.24 h for entry
+54 -- but that narrowness is the pooling assumption, not new information, and
+it is bought at 44.1 elpd. Every converged model remains 2.0-3.0 h above
+Wockner et al.'s 38.8 h.
+
+**The window is still close to binding.** Cells: posterior mean +/- sd of the
+two shared Beta shapes; the sd of the starting ages they imply, computed per
+draw as w*sqrt(ab/((a+b)^2(a+b+1))) and averaged over draws; `widest` is
+w/sqrt(12), what a uniform start on that window gives.
+
+| window | model | entry | start_alpha | start_beta | sd of ages | widest | % of widest |
+|---|---|---|---|---|---|---|---|
+| 13 h | pooled 69 | 69 | 1.048 +/- 0.048 | 1.785 +/- 0.317 | 3.21 h | 3.75 h | 85.6% |
+| 13 h | per-trial 64 | 64 | 1.036 +/- 0.041 | 1.759 +/- 0.271 | 3.23 h | 3.75 h | 86.0% |
+| 18 h | pooled 70 | 70 | 1.090 +/- 0.084 | 2.708 +/- 0.426 | 3.73 h | 5.20 h | 71.8% |
+| 18 h | per-trial 65 | 65 | 1.091 +/- 0.110 | 2.915 +/- 0.448 | 3.60 h | 5.20 h | 69.2% |
+
+The shapes are nearly unchanged by pooling, and the implied spread stays in
+the 3.2-3.7 h band every other windowed fit has reported. `start_alpha` still
+rests on its lower bound of 1. Whatever is wrong with the shared start is not
+the window width.
