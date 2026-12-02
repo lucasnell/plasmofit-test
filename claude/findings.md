@@ -6045,13 +6045,17 @@ difference is `start_dist` 1 against `start_dist` 4, i.e. whether each
 `grp_init` unit gets its own PHASE. Entry 63 passes with 8 of 8 chains in the
 good mode; entry 64 fails at max R-hat 21.8 with 3 of 8.
 
-**So what makes the shared-window model sample is the per-unit phase, not the
-sampler.** This retires the standing hypothesis that entries 55-57 failed for
-want of chains or a better parameterisation (`findings.md`, "Entries 56 and
-57"); they failed because a start with no per-unit freedom cannot fit these
-14 units at once. It also means the ladder as submitted varies the window in
-a model that does not sample, so its upper rungs cannot answer the question
-they were built for.
+**At 13 h, then, the per-unit phase is what makes the model sample.** This
+retires the standing hypothesis that entries 55-57 failed for want of chains
+or a better parameterisation (`findings.md`, "Entries 56 and 57").
+
+**AMENDED 2026-12-02, when rungs 66-68 finished.** I wrote here that a start
+with no per-unit freedom "cannot fit these 14 units at once" and that the
+ladder's upper rungs therefore could not answer their question. The full
+ladder does not support the first claim and contradicts the second: at 27 and
+34 h the shared start gets 7 of 8 and 6 of 8 chains into the good mode, and
+the failure is a small number of chains stuck at the `cycle_length` bounds.
+See the next section.
 
 **Widening does move things in the right direction, but not far enough.**
 Diagnostic only: good-mode chains go 3 of 8 to 5 of 8 from 13 to 18 h,
@@ -6079,3 +6083,84 @@ worse.
 Entries 64 and 65 have elpd_loo -1150.1 (se 25.7, p_loo 270.1) and -1043.4
 (se 26.5, p_loo 204.5), shown for information only: a p_loo of 270 against 73
 actual parameters is itself a statement that the fit is not a posterior.
+
+## The window-width ladder, all five rungs read 2026-12-02
+
+`_scripts/read-ladder.R`, output `_data/read-ladder-2026-12-02.txt`; the
+per-trial breakdown is from the same fits. SLURM 35508 completed, 4.4 to
+7.4 h per rung. **All five rungs fail the gate**, so nothing below is a
+posterior and no number from a rung is quotable as a result.
+
+### Widening does release the window, and the spread it releases is constant
+
+Cells: posterior mean of the two shared Beta shapes +/- posterior sd; then
+the sd of the STARTING AGES in hours, computed per draw from that draw's
+shapes and summarised over draws. `widest` is the uniform-start value
+w/sqrt(12) for that window, and `% of widest` is the posterior mean over it.
+
+| entry | window | cap | `start_alpha` | `start_beta` | mean age | sd of ages | widest | % of widest |
+|---|---|---|---|---|---|---|---|---|
+| 64 | 13 h | 3 | 1.036 +/- 0.041 | 1.759 +/- 0.271 | 4.86 h | 3.23 h | 3.75 h | 86.0% |
+| 65 | 18 h | 7 | 1.091 +/- 0.110 | 2.915 +/- 0.448 | 4.94 h | 3.60 h | 5.20 h | 69.2% |
+| 66 | 24 h | 14 | 1.152 +/- 0.184 | 5.038 +/- 0.763 | 4.49 h | 3.50 h | 6.93 h | 50.6% |
+| 67 | 27 h | 18 | 1.234 +/- 0.224 | 6.523 +/- 0.830 | 4.30 h | 3.35 h | 7.79 h | 42.9% |
+| 68 | 34 h | 30 | 1.809 +/- 1.319 | 8.750 +/- 2.170 | 6.13 h | 3.52 h | 9.81 h | 35.9% |
+| 63 | 13 h | 3 | 1.531 +/- 0.376 | 1.253 +/- 0.216 | 7.09 h | 3.32 h | 3.75 h | 88.4% |
+
+**The sd of the starting ages is 3.23 to 3.60 h at EVERY window from 13 to
+34 h, while the window's own ceiling triples.** The 13 h window was binding --
+86% of the widest it allows -- and once the ceiling is lifted to 9.81 h the
+data still choose about 3.4 h. This is the settled 2026-10-09 result, that
+the data constrain the TOTAL stage spread and not how it is composed, now
+shown for the window as well as for `b_shape` and `n_c`. It also says what
+the inoculum's spread is, to the extent these data say anything: **sd about
+3.4 h**, with a mean age of 4.3 to 4.9 h in the shared fits.
+
+### The non-convergence is in `cycle_length`, never in the start
+
+The six worst R-hat values in every failing rung are `cycle_length[j]` for
+particular trials; `start_alpha` and `start_beta` are never among them. At
+rung 68 the per-chain means make the mechanism plain. Cells: each chain's
+posterior mean `cycle_length` for that trial, in hours; the bounds are 35
+and 50.
+
+| trial | chain means at the 34 h rung | R-hat |
+|---|---|---|
+| DSM265 | 41.0 41.3 41.0 **49.7** 41.0 41.0 **36.1** 41.0 | 12.95 |
+| SJ733IBSMCS | 40.8 40.8 40.8 **49.7** 40.8 40.8 **35.8** 40.8 | 14.12 |
+| OZ439/DSM265 | 40.6 40.9 40.6 **49.8** 40.6 40.7 **45.0** 40.6 | 9.68 |
+| Piperaquine | 40.4 40.7 40.4 40.5 40.4 40.4 **35.6** 40.4 | 6.65 |
+
+**Six of the eight chains agree closely; chain 4 sits at the upper bound of
+50 h on three trials and chain 7 at or near the lower bound of 35 h on
+several.** That is two stuck chains, not a general failure -- the case
+`CLAUDE.md` says to distinguish before diagnosing.
+
+### The failure mode changes along the ladder
+
+| entry | window | max R-hat | good mode | div of 8000 | `sigma_logit_cl` | `cycle_length` (mean over 13 trials) | elpd_loo | p_loo |
+|---|---|---|---|---|---|---|---|---|
+| 64 | 13 h | 21.752 | 3 of 8 | 33 | 1.085 | 42.951 h | -1150.1 | 270.1 |
+| 65 | 18 h | 19.540 | 5 of 8 | 125 | 0.816 | 42.454 h | -1043.4 | 204.5 |
+| 66 | 24 h | 20.375 | 5 of 8 | 11 | 0.837 | 42.457 h | -1045.0 | 204.8 |
+| 67 | 27 h | 14.422 | 7 of 8 | 23 | 0.447 | 41.370 h | -908.5 | 113.1 |
+| 68 | 34 h | 14.125 | 6 of 8 | 1101 | 0.575 | 41.229 h | -908.7 | 114.6 |
+| 54 | whole cycle, per-unit | 1.024 PASS | 0 of 4 | 10 of 4000 | 0.776 | 41.815 h | -854.7 | 84.9 |
+| 63 | 13 h, per-unit phase | 1.023 PASS | 8 of 8 | 11 | 0.385 | 40.839 h | -852.5 | 80.0 |
+
+elpd_loo and p_loo for the failing rungs are shown for information only and
+are not comparable; a p_loo of 270 against 73 actual parameters is itself a
+statement that the fit is not a posterior. Among the two fits that pass,
+entry 63 leads entry 54 by 2.1 elpd (se 5.9), which is not a separation.
+
+**Everything improves monotonically with the window and then plateaus**:
+good-mode chains 3 -> 7 of 8, `sigma_logit_cl` 1.085 -> 0.447, p_loo 270 ->
+113, elpd_loo -1150 -> -909. Rung 68's 1101 divergences, 13.8% against 0.1 to
+1.6% elsewhere, are the one thing that worsens; the cap of 30 gives the
+shapes a hard geometry, and at that rung `start_alpha` has posterior sd 1.3
+on a mean of 1.8.
+
+**So the shared start is not hopeless at a wide window, and the obstacle is
+not the start.** Rungs 67 and 68 are a small number of stuck chains away from
+converging. The pre-registered next move for that is a reseed, which the
+project has used before, not more per-unit freedom.
