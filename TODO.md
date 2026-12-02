@@ -9,37 +9,42 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-- [ ] **SLURM 35534, RESEED of entry 67** (27 h window, seed 20261202,
-      suffix `-pinned-s20261202`, submitted 2026-12-02). The original failed
-      the gate with 7 of 8 chains in the good mode, and those 7 agree among
-      themselves at max R-hat 1.037 over the model's own parameters. This
-      asks whether all 8 arrive from dispersed starts. **Pre-registered: ONE
-      reseed, reported either way.** If the same chain sticks at a
-      `cycle_length` bound again, that is the posterior's geometry and the
-      shared-start family is exhausted at this window.
-- [ ] **SLURM 35535, entries 69-72: ONE cycle length for all 13 trials**
-      (submitted 2026-12-02, Lucas: "I have no reason to expect different
-      cycle lengths"). Entries 64-67 with `model = "pooled_cl"`, windows 13,
-      18, 24 and 27 h, data lists byte-identical to their counterparts, so
-      the only difference in each pair is the model. Motivated by the
-      failures being entirely in per-trial `cycle_length`. Run one at a time
-      **two at a time** (`ArrayTaskThrottle` raised from 1 to 2 at 2026-12-02
-      after the reseed had started, under a one-time 75% exception Lucas
-      granted; `CLAUDE.md`). 64 CPUs each, so 192 with the reseed. Expect 4-7 h per fit, so roughly a day for the four.
-      Reading: does pooling the cycle length let a shared windowed start
-      pass the gate, and at which window. **Entries 69 (13 h) and 70 (18 h)
-      read 2026-12-02** (`_scripts/read-pooled-cl.R`,
-      `_data/read-pooled-cl-2026-12-02.txt`): both PASS at max R-hat 1.001
-      and 1.002 with zero divergences in 1.4-2.0 h, and both predict worse
-      than entries 54 and 63 by 44.1 elpd (se 11.9) at best. 71 and 72 still
-      running.
-- [ ] **Entry 73: pooled `cycle_length` WITH the per-unit phase start**
-      (`start_dist` 4, 13 h window, `model = "pooled_cl"`), i.e. entry 63
-      with one cycle length. Not yet submitted. Entries 69 and 70 differ
-      from entry 63 in two ways at once -- pooled cycle length AND a shared
-      rather than per-unit start -- so their 44.1 elpd deficit cannot be
-      attributed to either. This entry isolates it, and is cheap: the pooled
-      fits run in under 2 h.
+- [x] **SLURM 35534, RESEED of entry 67** (27 h window, seed 20261202,
+      submitted and read 2026-12-02). **The pre-registered verdict fired:
+      the reseed FAILS at max R-hat 7.777 with 7 of 8 chains good and one
+      chain again at a `cycle_length` bound** -- chain 5 at 35.40 h, the
+      lower bound, where the original's chain 4 was at 49.85 h, the upper.
+      The second mode is reachable from dispersed inits at roughly 1 chain
+      in 8 and exists at both bounds. The shared-start family with a
+      per-trial `cycle_length` is exhausted at this window and NO FURTHER
+      RESEEDS of it are warranted. `_scripts/read-reseed67.R`,
+      `_data/read-reseed67-2026-12-02.txt`.
+- [x] **SLURM 35535, entries 69-72: ONE cycle length for all 13 trials**
+      (submitted and all four read 2026-12-02, Lucas: "I have no reason to
+      expect different cycle lengths"). Entries 64-67 with
+      `model = "pooled_cl"`, windows 13, 18, 24 and 27 h, data lists asserted
+      byte-identical to their counterparts. **All four PASS**, max R-hat
+      1.001-1.002, zero divergences, 1.4-2.0 h each -- the first shared
+      windowed start to converge, and the first fits of any kind here with no
+      divergences. The window question is CLOSED: 18 h buys 9.5 elpd
+      (se 4.4) over 13 h and nothing is bought past 18 h. All four agree on
+      cycle_length at 40.97-41.18 h. **But all four predict 43.2-52.7 elpd
+      worse than entry 63** (se 11.8), which is 3.7 se and a real separation.
+      `_scripts/read-pooled-cl.R`, `_data/read-pooled-cl-2026-12-02.txt`;
+      `claude/findings.md`, "Pooling `cycle_length` fixes the sampler and
+      costs prediction". The one-time 75% node exception ended with the job.
+- [ ] **Entries 73 and 74: pooled `cycle_length` with a PER-UNIT start.**
+      Not yet submitted; `_scripts/wockner-fit.R` is now free to edit (no
+      job is reading it). 73 = entry 63 with `model = "pooled_cl"`
+      (`start_dist` 4, per-unit phase, 13 h window, 8 chains, ad99, n_c 384);
+      74 = entry 54 with `model = "pooled_cl"` (`start_dist` 0, per-unit
+      wrapped Beta over the whole cycle). **Why:** entries 69-72 differ from
+      entry 63 in two ways at once -- pooled cycle length AND a shared rather
+      than per-unit start -- so their 43.2 elpd deficit cannot be attributed
+      to either. This pair isolates it against both converged models, and the
+      pooled fits run in under 2 h, so it is the cheapest open question in
+      the project. 2 x 64 = 128 CPUs, exactly the half-node budget, so
+      `--array=1-2%2` with no exception needed.
 - [x] **SLURM 35508, the WINDOW-WIDTH ladder, entries 64-68** (submitted
       2026-12-01, all five read 2026-12-02; all five FAIL the gate -- see
       `claude/findings.md`, "The window-width ladder, all five rungs read

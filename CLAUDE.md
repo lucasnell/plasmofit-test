@@ -103,7 +103,7 @@ claude/references.md, not as authorship. -->
   2026-10-31. A third, granted "this one time" (Lucas, 2026-12-02) so the
   pooled-cycle-length array SLURM 35535 could run two tasks at once
   alongside the reseed SLURM 35534: 3 x 64 = 192 CPUs, 75% of the node.
-  It ends when 35535 does. The half-node rule applies to everything else,
+  It ENDED 2026-12-02 when 35535 and 35534 both finished. The half-node rule applies to everything else,
   and returns in full afterwards.*
 
   No script in `_scripts/` currently needs a throttle — the largest array is
