@@ -27,7 +27,19 @@ match where a thread exists. This file is the actionable layer. -->
       after the reseed had started, under a one-time 75% exception Lucas
       granted; `CLAUDE.md`). 64 CPUs each, so 192 with the reseed. Expect 4-7 h per fit, so roughly a day for the four.
       Reading: does pooling the cycle length let a shared windowed start
-      pass the gate, and at which window.
+      pass the gate, and at which window. **Entries 69 (13 h) and 70 (18 h)
+      read 2026-12-02** (`_scripts/read-pooled-cl.R`,
+      `_data/read-pooled-cl-2026-12-02.txt`): both PASS at max R-hat 1.001
+      and 1.002 with zero divergences in 1.4-2.0 h, and both predict worse
+      than entries 54 and 63 by 44.1 elpd (se 11.9) at best. 71 and 72 still
+      running.
+- [ ] **Entry 73: pooled `cycle_length` WITH the per-unit phase start**
+      (`start_dist` 4, 13 h window, `model = "pooled_cl"`), i.e. entry 63
+      with one cycle length. Not yet submitted. Entries 69 and 70 differ
+      from entry 63 in two ways at once -- pooled cycle length AND a shared
+      rather than per-unit start -- so their 44.1 elpd deficit cannot be
+      attributed to either. This entry isolates it, and is cheap: the pooled
+      fits run in under 2 h.
 - [x] **SLURM 35508, the WINDOW-WIDTH ladder, entries 64-68** (submitted
       2026-12-01, all five read 2026-12-02; all five FAIL the gate -- see
       `claude/findings.md`, "The window-width ladder, all five rungs read
