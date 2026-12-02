@@ -2,6 +2,21 @@
 
 ## State of play right now — read this first
 
+**2026-12-02: the ladder is read and two jobs are running.** All five rungs
+of the window-width ladder FAIL the gate, but the obstacle is per-trial
+`cycle_length`, never the start: the six worst R-hat values in every rung are
+`cycle_length[j]`, and at 34 h six of eight chains agree while one sits at
+the 50 h bound and one near 35 h. Widening does release the window -- the
+implied sd of the starting ages is 3.23-3.60 h at EVERY window from 13 to
+34 h while the ceiling triples -- so the data want a spread of about 3.4 h
+and the 13 h window was binding at 86% of its maximum. Restricted to their
+good-mode chains (criterion fixed 2026-11-26, before these fits existed) all
+five rungs agree on 40.98-41.19 h and p_loo falls from 270/205/205/113/115 to
+63-70 against 73 real parameters. Running now: **SLURM 35534**, a
+pre-registered single reseed of entry 67, and **SLURM 35535**, entries 69-72,
+which are 64-67 with one pooled `cycle_length` for all 13 trials. `TODO.md`
+has the reading instructions for both.
+
 **2026-12-01 (later still): what widening the window does, simulated.**
 `_scripts/window-trajectory.R`, artifact published. Noiseless forward map at
 entry 63's posterior, three families that each change one thing. **The window

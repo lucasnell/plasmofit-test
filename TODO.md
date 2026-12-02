@@ -9,8 +9,28 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-- [ ] **SLURM 35508, the WINDOW-WIDTH ladder, entries 64-68** (submitted
-      2026-12-01). `start_dist` 1, windows 13, 18, 24, 27 and 34 h with
+- [ ] **SLURM 35534, RESEED of entry 67** (27 h window, seed 20261202,
+      suffix `-pinned-s20261202`, submitted 2026-12-02). The original failed
+      the gate with 7 of 8 chains in the good mode, and those 7 agree among
+      themselves at max R-hat 1.037 over the model's own parameters. This
+      asks whether all 8 arrive from dispersed starts. **Pre-registered: ONE
+      reseed, reported either way.** If the same chain sticks at a
+      `cycle_length` bound again, that is the posterior's geometry and the
+      shared-start family is exhausted at this window.
+- [ ] **SLURM 35535, entries 69-72: ONE cycle length for all 13 trials**
+      (submitted 2026-12-02, Lucas: "I have no reason to expect different
+      cycle lengths"). Entries 64-67 with `model = "pooled_cl"`, windows 13,
+      18, 24 and 27 h, data lists byte-identical to their counterparts, so
+      the only difference in each pair is the model. Motivated by the
+      failures being entirely in per-trial `cycle_length`. Run one at a time
+      so the reseed never waits; 64 CPUs each, 128 with the reseed, the whole
+      half-node budget. Expect 4-7 h per fit, so roughly a day for the four.
+      Reading: does pooling the cycle length let a shared windowed start
+      pass the gate, and at which window.
+- [x] **SLURM 35508, the WINDOW-WIDTH ladder, entries 64-68** (submitted
+      2026-12-01, all five read 2026-12-02; all five FAIL the gate -- see
+      `claude/findings.md`, "The window-width ladder, all five rungs read
+      2026-12-02"). `start_dist` 1, windows 13, 18, 24, 27 and 34 h with
       `start_shape_cap` 3, 7, 14, 18 and 30, all 8 chains with the
       non-centred `cycle_length` hierarchy at adapt_delta 0.99, `n_c` 384,
       two tasks at a time. All five rungs have 73 parameters, so elpd

@@ -767,7 +767,50 @@ CONFIGS <- list(
                                         data = list(sd_log10_total0 = 1, n_c = 384L,
                                                     start_dist = 1L, start_window = 34,
                                                     start_shape_cap = 30, center_cl = 0L),
-                                        control = list(adapt_delta = 0.99, max_treedepth = 12))
+                                        control = list(adapt_delta = 0.99, max_treedepth = 12)),
+    ## ---- 69-72: ONE cycle length for all 13 trials ------------------------
+    ## (Lucas, 2026-12-02.) "I have no reason to expect different cycle
+    ## lengths." Entries 64-68 all failed the gate and the non-convergence was
+    ## ENTIRELY in the per-trial `cycle_length`: the six worst R-hat values in
+    ## every rung are cycle_length[j], the start shapes never appear, and at
+    ## the 34 h rung six of eight chains agree while one sits at the 50 h
+    ## bound and one near 35 h (claude/findings.md, "The window-width ladder,
+    ## all five rungs read 2026-12-02"). Restricted to their good-mode chains
+    ## the five rungs agree on 40.98-41.19 h with sigma_logit_cl 0.23-0.25.
+    ## So the free parameter that is failing is the one the biology does not
+    ## ask for. These are entries 64-67 with `model = "pooled_cl"`: a single
+    ## logit_cl shared by all 13 trials, normal(mean_logit_cl, sd_logit_cl),
+    ## the same prior archer_fit.stan puts on the across-trial mean.
+    ##
+    ## The data lists are BYTE-IDENTICAL to 64-67's -- `center_cl` is accepted
+    ## and ignored by archer_fit_pooled_cl.stan, and is kept at 0 so the only
+    ## difference between the pairs is the model. Each pair is therefore a
+    ## clean test of whether pooling the cycle length is what lets a shared
+    ## windowed start sample.
+    ##
+    ## 68 (34 h) is deliberately NOT included: Lucas asked for 64-67, and that
+    ## rung also has 1101 divergences of 8000 against 11-125 elsewhere.
+    ## MUST be run with WOCKFIT_CHAINS=8 and --cpus-per-task=64.
+    pcl_startw13_ad99_nc384_t = list(model = "pooled_cl", chains = 8L,
+                                     data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                 start_dist = 1L, start_window = 13,
+                                                 start_shape_cap = 3, center_cl = 0L),
+                                     control = list(adapt_delta = 0.99, max_treedepth = 12)),
+    pcl_startw18_ad99_nc384_t = list(model = "pooled_cl", chains = 8L,
+                                     data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                 start_dist = 1L, start_window = 18,
+                                                 start_shape_cap = 7, center_cl = 0L),
+                                     control = list(adapt_delta = 0.99, max_treedepth = 12)),
+    pcl_startw24_ad99_nc384_t = list(model = "pooled_cl", chains = 8L,
+                                     data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                 start_dist = 1L, start_window = 24,
+                                                 start_shape_cap = 14, center_cl = 0L),
+                                     control = list(adapt_delta = 0.99, max_treedepth = 12)),
+    pcl_startw27_ad99_nc384_t = list(model = "pooled_cl", chains = 8L,
+                                     data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                 start_dist = 1L, start_window = 27,
+                                                 start_shape_cap = 18, center_cl = 0L),
+                                     control = list(adapt_delta = 0.99, max_treedepth = 12))
 )
 
 # log_lik is needed for loo/waic but roughly triples the size of a stored fit.
