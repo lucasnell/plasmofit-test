@@ -80,6 +80,13 @@ claude/references.md, not as authorship. -->
 - **Cluster, SLURM.** R is at `/programs/R-4.6.1/bin/Rscript`; the user library
   is only on the login-shell path, so run `bash -lc 'Rscript ...'` or the full
   path. Jobs are array scripts in `_scripts/*.sh`, output to `_data/`.
+- **SUSPENDED UNTIL 2026-12-10 (Lucas, 2026-12-03).** The half-node rule
+  below does not apply until then: use whatever the node has. It returns in
+  full on 10 December, so any array submitted before that and still running
+  afterwards should be throttled back. The three earlier one-off exceptions
+  (2026-10-15, 2026-10-29, 2026-12-02, all expired) are superseded by this
+  blanket one. **The rule still binds on other people's work**: check
+  `squeue` before taking the whole node, and shrink if someone else queues.
 - **Never take more than half the node.** `cbsugreischar` is a single shared
   node: **256 CPUs and 1,031,340 MB**, so the budget is **128 CPUs and 515,670
   MB**. It is shared with other people's work — at the time of writing 250 of
