@@ -186,9 +186,11 @@ cat("   leave-one-observation-out one, which is what is comparable here.\n")
 cat("   Cells: elpd_diff relative to the best fit shown, with its standard\n")
 cat("   error; 0.0 marks the best, and more negative is worse. A difference\n")
 cat("   inside about two standard errors is not a separation. p_loo is the\n")
-cat("   effective number of parameters: the pooled models have 61 real ones\n")
+cat("   effective number of parameters: the pooled models have 59 free ones\n")
 cat("   and the per-trial 73, so a p_loo far above that is a diagnostic of\n")
-cat("   multimodality, not a count.\n")
+cat("   multimodality, not a count. Counts are DEGREES OF FREEDOM in the\n")
+cat("   Stan parameters block, with a unit_vector[2] counted once; they are\n")
+cat("   re-derived from each fit by _scripts/par-count.R, not asserted.\n")
 cat("   EVERY fit here is listed, passing or not; the gate column says which\n")
 cat("   are posteriors. A comparison involving a FAIL is NOT reportable.\n\n")
 getL <- function(c) { p <- sprintf("%swock-fit-LOO-%s.rds", D, c)
@@ -252,15 +254,16 @@ cat("   comparison among posteriors only and IS reportable. Same 1130\n")
 cat("   observations, same leave-one-observation-out PSIS-LOO, paired.\n")
 cat("   elpd_diff is relative to the best row and more negative is worse;\n")
 cat("   a gap inside about two se_diff is not a separation. n_par is the\n")
-cat("   model's real parameter count, for reading p_loo against.\n\n")
+cat("   model's free parameter count -- degrees of freedom in the Stan\n")
+cat("   parameters block, a unit_vector[2] counted once -- for reading p_loo\n")
+cat("   against; re-derived by _scripts/par-count.R.\n\n")
 OTHER <- data.frame(
     cfg  = c("np_wide_total0_nc384_t", "np_start13phase_ncp_ad99_nc384_t"),
     nm   = c("54_percycle_wholecycle", "63_perunit_phase_13h"),
-    npar = c(113, 73), stringsAsFactors = FALSE)
+    npar = c(99, 87), stringsAsFactors = FALSE)
 PASSL <- LL[GATE == "PASS"]
-PASSN <- c(rep(61, sum(grepl("_pooled_", names(PASSL)))))
 NPAR  <- setNames(rep(NA_real_, length(PASSL)), names(PASSL))
-NPAR[grepl("_pooled_", names(PASSL))]   <- 61
+NPAR[grepl("_pooled_", names(PASSL))]   <- 59
 NPAR[grepl("_pertrial_", names(PASSL))] <- 73
 for (i in seq_len(nrow(OTHER))) {
     if (!have(OTHER$cfg[i])) next

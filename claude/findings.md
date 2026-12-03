@@ -6303,7 +6303,7 @@ fundamental they are.
 
 Entries 69-72 (`archer_fit_pooled_cl.stan`, one `logit_cl` broadcast to all
 13 trials, shared windowed Beta start `start_dist` 1, windows 13, 18, 24 and
-27 h with `start_shape_cap` 3, 7, 14 and 18, `n_c` 384, `b_shape` 400,
+27 h with `start_shape_cap` 3, 7, 14 and 18, `n_c` 384,
 `adapt_delta` 0.99, `max_treedepth` 12, 8 pinned chains, SLURM 35535), all
 four read 2026-12-02 by `_scripts/read-pooled-cl.R`, output
 `_data/read-pooled-cl-2026-12-02.txt`. Each is paired with its `no_pool`
@@ -6359,22 +6359,29 @@ window imposes goes from 3.75 to 7.79 h. **The data want a starting-age sd of
 about 3.5 h, the 13 h window was mildly binding, and 18 h is wide enough.**
 That closes the window question: it is answered, and the answer is 18 h.
 
-`p_loo` is 57.8-58.1 against 61 real parameters in all four pooled fits,
+`p_loo` is 57.8-58.1 against **59** free parameters in all four pooled fits,
 against 113.1-270.1 in their failed counterparts. Independent confirmation
 that the inflated `p_loo` of the `no_pool` ladder was multimodality, not
 model complexity.
 
 **Prediction against the converged field.** Same LOO, paired, posteriors
-only. `n_par` is the real parameter count, for reading `p_loo` against.
+only. `n_par` is the model's FREE parameter count: degrees of freedom in the
+Stan `parameters` block, with a `unit_vector[2]` counted once since it has
+one degree of freedom on the circle. Re-derived from each fit by
+`_scripts/par-count.R`, output `_data/par-count-2026-12-03.txt`, not
+asserted. (Earlier notes quoted 113 for entry 54 and 73 for entry 63; 113 is
+that model's count of STORED values, which double-counts each of its 14
+`unit_vector[2]`, and the 73 was carried over from the shared-window rungs
+and is wrong for entry 63, which also has 14 phase angles.)
 
 | fit | n_par | elpd_diff | se_diff | elpd_loo | se | p_loo |
 |---|---|---|---|---|---|---|
-| 63, per-unit phase, 13 h window | 73 | 0.0 | 0.0 | -852.5 | 28.6 | 80.0 |
-| 54, per-unit wrapped Beta, whole cycle | 113 | -2.1 | 5.9 | -854.7 | 28.4 | 84.9 |
-| 72, pooled cl, 27 h window | 61 | **-43.2** | 11.8 | -895.7 | 28.8 | 57.8 |
-| 71, pooled cl, 24 h window | 61 | -43.4 | 11.8 | -895.9 | 28.8 | 58.1 |
-| 70, pooled cl, 18 h window | 61 | -44.1 | 11.9 | -896.7 | 29.0 | 57.9 |
-| 69, pooled cl, 13 h window | 61 | -52.7 | 12.5 | -905.2 | 29.0 | 57.9 |
+| 63, per-unit phase, 13 h window | 87 | 0.0 | 0.0 | -852.5 | 28.6 | 80.0 |
+| 54, per-unit wrapped Beta, whole cycle | 99 | -2.1 | 5.9 | -854.7 | 28.4 | 84.9 |
+| 72, pooled cl, 27 h window | 59 | **-43.2** | 11.8 | -895.7 | 28.8 | 57.8 |
+| 71, pooled cl, 24 h window | 59 | -43.4 | 11.8 | -895.9 | 28.8 | 58.1 |
+| 70, pooled cl, 18 h window | 59 | -44.1 | 11.9 | -896.7 | 29.0 | 57.9 |
+| 69, pooled cl, 13 h window | 59 | -52.7 | 12.5 | -905.2 | 29.0 | 57.9 |
 
 **The best pooled fit predicts worse than entry 63 by 43.2 (se 11.8), 3.7
 standard errors.** That is a separation, not a tie, and it does not shrink
@@ -6420,7 +6427,7 @@ SLURM 35534, seed 20261202, read 2026-12-02 by `_scripts/read-reseed67.R`,
 output `_data/read-reseed67-2026-12-02.txt`. The model is entry 67:
 `archer_fit.stan`, shared Beta start on a 27 h window (`start_dist` 1,
 `start_shape_cap` 18), per-trial `cycle_length` through the non-centred logit
-hierarchy, `n_c` 384, `b_shape` 400, `adapt_delta` 0.99, `max_treedepth` 12,
+hierarchy, `n_c` 384, `adapt_delta` 0.99, `max_treedepth` 12,
 8 pinned chains. **One reseed, reported either way, was written down before
 the job was submitted.**
 

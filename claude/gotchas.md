@@ -853,3 +853,25 @@ The same `loo` object has a second trap already in use here: the saved
 `trial`, not a `loo` object. Passing the list straight to `loo_compare()`
 gives "All inputs should have class 'loo'"; `$observation` is the
 leave-one-observation-out one that is comparable across fits.
+
+## `@par_dims` is NOT the parameter count, twice over
+
+`rstan`'s `fit@par_dims` lists the `parameters` block AND the
+`transformed parameters` block together, with no marker saying which is
+which. Summing it therefore double-counts anything assembled downstream: in
+`archer_fit.stan` the transformed `logit_cl[13]` sits right beside the
+`mu_logit_cl`, `sigma_logit_cl` and `eta_cl[13]` that build it, so a naive
+sum adds 13 phantom parameters. `archer_fit_pooled_cl.stan` makes it worse,
+because there `logit_cl` IS a parameter and IS a scalar -- the same name
+means different things in the two models. Tell them apart by whether
+`mu_logit_cl` exists; only the hierarchy declares it.
+
+Second: a `unit_vector[2]` stores two numbers and has ONE degree of freedom,
+an angle on the circle. Entry 54's 14 `b_off_vec` and entry 63's 14
+`phase_vec` are each 14 parameters, not 28.
+
+Both errors were live in `claude/findings.md` until 2026-12-03: entry 54 was
+quoted at 113 (its stored-value count; the dof is 99) and entry 63 at 73
+(carried over from the shared-window rungs, which really are 73; entry 63 is
+87). `_scripts/par-count.R` re-derives all of them from the saved fits and
+is what any `n_par` column should cite.
