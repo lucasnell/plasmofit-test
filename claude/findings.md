@@ -6369,10 +6369,13 @@ only. `n_par` is the model's FREE parameter count: degrees of freedom in the
 Stan `parameters` block, with a `unit_vector[2]` counted once since it has
 one degree of freedom on the circle. Re-derived from each fit by
 `_scripts/par-count.R`, output `_data/par-count-2026-12-03.txt`, not
-asserted. (Earlier notes quoted 113 for entry 54 and 73 for entry 63; 113 is
-that model's count of STORED values, which double-counts each of its 14
-`unit_vector[2]`, and the 73 was carried over from the shared-window rungs
-and is wrong for entry 63, which also has 14 phase angles.)
+asserted. (Earlier notes quoted 113 for entry 54 and 73 for entry 63. 113 is
+that model's count of STORED values, which counts each of its 14
+`unit_vector[2]` twice; it is also what `rstan::get_num_upars` reports, so it
+is the dimension HMC actually explores, while 99 is the manifold's degrees of
+freedom and the right number to read `p_loo` against. The 73 was carried over
+from the shared-window rungs and is simply wrong for entry 63, which also has
+14 phase angles.)
 
 | fit | n_par | elpd_diff | se_diff | elpd_loo | se | p_loo |
 |---|---|---|---|---|---|---|
