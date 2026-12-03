@@ -6712,3 +6712,101 @@ a longer run would firm it up.
 **Cost.** 78.4 ms per gradient against entry 71's 16.7, but only 84
 leapfrogs per iteration against 149, so the wall time is 4.94 h against
 1.47 h -- 3.4x, for 210 parameters at twice the `n_c`.
+
+## Is R = 17.5 possible? The high R is in the data, not in the model
+
+Raised by Lucas 2026-12-03 against entry 75. `_scripts/R-plausibility.R`,
+output `_data/R-plausibility-2026-12-03.txt`. `R` here is the per-cycle
+multiplication factor of the whole population -- merozoites per schizont
+times the fraction that invade and survive -- so **R cannot exceed the burst
+size**, and the gap is the invasion efficiency it implies.
+
+**It is not the prior.** `logit_R ~ normal(-2, 1)` with `max_R` 50 gives a
+prior median R of **5.96** and a 95% range of 0.94 to 24.50. The posterior
+sits at 17.5, far above the prior's centre, and `max_R` is nowhere near
+binding. The data are pushing R up against the prior, not following it.
+
+**It is not an artefact of the forward model either.** A linear regression
+of log10(parasites/uL) on time with a free intercept per series -- the same
+per-series freedom entry 75 added -- gives a common slope of **0.029722
++/- 0.000690 log10 per hour** over all 1130 observations. That slope fixes
+what R must be for ANY model that explains these data by multiplication:
+
+| cycle length (h) | implied R | 95% from the slope |
+|---|---|---|
+| 38.800, Wockner et al. | 14.23 | 12.61-16.06 |
+| 41.022, entry 71 | 16.57 | 14.58-18.83 |
+| 41.242, entry 75 | **16.82** | 14.79-19.12 |
+| 45.000 | 21.75 | 18.91-25.03 |
+
+Entry 75's fitted R of 17.51 is essentially the regression's 16.82 at the
+same cycle length. **The model is reporting the data's own growth rate.**
+
+### The anchor, and the comparison that matters
+
+Greischar & Childs (2023), `pdfs/mmcm.pdf`, doi 10.1016/j.pt.2023.05.006 --
+a published critique of this exact quantity on this exact dataset:
+
+- median burst size for *P. falciparum* is **15 to 18**, strain-dependent;
+- "under ideal conditions, where all daughter parasites emerging from RBCs
+  are successful, the PMR should fall close to the median burst size";
+- in vitro PMRs typically fall **below 15**;
+- **3D7, the strain in these data, has a reported in vitro PMR of ~8**;
+- and **Wockner et al. estimate in vivo PMRs of 28.7 to 35.4** on these same
+  infections, which that paper calls extraordinary and holds to be
+  unexplainable by in vitro-to-in vivo differences.
+
+Invasion efficiency each candidate R requires. 100% or more is impossible.
+
+| candidate | R | bs=15 | bs=16 | bs=18 | bs=24 | bs=32 |
+|---|---|---|---|---|---|---|
+| entry 75 | 17.51 | 117% | 109% | **97%** | 73% | 55% |
+| entry 71 | 15.01 | 100% | 94% | 83% | 63% | 47% |
+| entry 63 | 13.98 | 93% | 87% | 78% | 58% | 44% |
+| Wockner, low | 28.70 | 191% | 179% | 159% | 120% | 90% |
+| Wockner, high | 35.40 | 236% | 221% | 197% | 148% | 111% |
+
+**Lucas's concern is right: entry 75's R needs 97% invasion at the top of
+the plausible burst-size range, and is flatly impossible below 18.** But it
+is roughly HALF what Wockner et al.'s method returns on the same data, and
+Wockner's high end is impossible at every burst size including 32. On this
+axis our model is already closer to biology than the method the project
+GOAL names.
+
+### Turned round, this bounds the cycle length
+
+The data's growth is fixed, so a ceiling on R is a ceiling on cycle length:
+`cl_max = log10(R_max) / slope`. This assumes only that the observed net
+growth IS per-cycle multiplication, so it is nearly free of the model.
+
+| ceiling on R | where it comes from | cl_max (h) |
+|---|---|---|
+| 18.0 | median burst size, 100% invasion | **42.2** |
+| 15.0 | median burst size low end, 100% invasion | **39.6** |
+| 14.4 | 18 merozoites at 80% invasion | 39.0 |
+| 9.0 | 18 merozoites at 50% invasion | 32.1 |
+| 8.0 | 3D7's reported in vitro PMR | 30.4 |
+
+**Every converged fit here (40.8-41.8 h) survives only the most generous
+reading**: burst size 18 at near-perfect invasion. Wockner et al.'s 38.8 h
+needs R = 14.2, which is 79% invasion at 18 merozoites -- high but possible.
+**This is an independent line of evidence that our cycle length is biased
+long**, and it agrees in direction with the only other external anchor we
+have. It is also a new constraint the project has not been using.
+
+### What it does not resolve
+
+If 3D7's in vitro PMR of ~8 is the right ceiling, NO cycle length above
+30.4 h is compatible with the observed growth, and nobody believes a 30 h
+cycle. So something in the chain is wrong for everyone: either the observed
+net growth over 72-216 h is not pure per-cycle multiplication -- which is
+precisely Greischar & Childs's thesis, that stage structure and sampling
+inflate apparent PMR -- or in vivo burst sizes genuinely exceed in vitro
+ones by a lot. **The honest statement is that R and `cycle_length` are tied
+by a nearly model-free constraint, that our pair is less implausible than
+Wockner's, and that neither pair is comfortable.**
+
+The test that would settle how much of our R is bias: generate data at a
+known R and cycle length and see what the model returns. The machinery
+exists (`_scripts/unitsim*`), and R has never been the quantity it was
+pointed at.
