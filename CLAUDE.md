@@ -106,7 +106,7 @@ claude/references.md, not as authorship. -->
   It ENDED 2026-12-02 when 35535 and 35534 both finished. A fourth
   (Lucas, 2026-12-03), scoped to **jobs 75 and 76 only**, so they can run
   alongside 73 and 74: 4 x 64 = 256 CPUs, the WHOLE node. It ends when
-  SLURM 35544 does. Nobody else was on the node when it was taken
+  SLURM 35545 does. Nobody else was on the node when it was taken
   (`sinfo` showed 128 allocated, all ours, and 128 idle); if that changes
   while these run, shrink our footprint rather than waiting to be asked. The half-node rule applies to everything else,
   and returns in full afterwards.*

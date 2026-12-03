@@ -33,6 +33,40 @@ match where a thread exists. This file is the actionable layer. -->
       `_scripts/read-pooled-cl.R`, `_data/read-pooled-cl-2026-12-02.txt`;
       `claude/findings.md`, "Pooling `cycle_length` fixes the sampler and
       costs prediction". The one-time 75% node exception ended with the job.
+- [ ] **SLURM 35545, entries 75 and 76: one R, one cycle length, per-SERIES
+      inoculum** (submitted 2026-12-03, Lucas). `pooled_both`, shared Beta
+      start on [0, 24 h] cap 14, `grp_t0 = "id"` so all 177 series have
+      their own `log10_total0` drawn from one distribution with both mean
+      and sd estimated (`anchor_log10_total0 = rep(0, 177)`,
+      `sd_bs_total0 = 1`), `n_c` 768. 75 keeps the 27 trial x cohort error
+      groups (210 parameters); 76 estimates ONE `sd_iRBC` (184). Run against
+      the scratch library `/home2/lan68/plasmofit/.Rlib-t0` holding the
+      `grp_t0` build, via `_scripts/wockner-fit-t0.R` and
+      `wockner-fit-pinned-t0.sh`, because `wockner-fit.R` is still being
+      read by 35541. Both exact data lists validated first (section I of
+      `_scripts/grp-t0-validate.R`). 2 x 64 CPUs on top of 35541's 128 =
+      the whole node, under the fourth temporary exception in `CLAUDE.md`,
+      which ends when this job does. Expect ~7-8 h from the startup
+      estimate, longer if 210 parameters make the geometry harder.
+- [ ] **FOLD BACK AND DELETE the temporary driver.** When SLURM 35541 ends,
+      move three changes from `_scripts/wockner-fit-t0.R` into
+      `_scripts/wockner-fit.R` -- the constant `one` column, `modifyList()`
+      in the `archer_stan_data()` call, and configs 75-76 -- then confirm
+      the only remaining diff is the t0 header and delete
+      `wockner-fit-t0.R` and `wockner-fit-pinned-t0.sh`. While folding, fix
+      the cosmetic bug the run exposed: the "data overrides" echo
+      `sprintf`s over a 177-long `anchor_log10_total0` and recycles the
+      names, printing a page of garbage. The data list itself is correct
+      (the groups line reads 14/13/13/27 and 14/13/13/1 as intended).
+- [ ] **Install the `grp_t0` build into the LIVE library** once 35541 AND
+      35545 are both done -- overwriting a mapped `.so` can crash a running
+      chain. Then re-verify the installed binary against the saved
+      reference: `T0_VALIDATE=new T0_VALIDATE_LIB=<live>
+      Rscript --vanilla _scripts/grp-t0-validate.R`. Also fix the latent
+      bug it exposed: `archer_stan_data()` emits dim-less length-1 vectors
+      when a grouping has one level, which Stan rejects
+      (`claude/gotchas.md`); `rep_init`/`rep_t0` should return `as.array(x)`
+      at length 1.
 - [ ] **SLURM 35541, entries 73 and 74: pooled `cycle_length` with a
       PER-UNIT start** (submitted 2026-12-02, Lucas: "do it"). 73 =
       `pcl_start13phase_ad99_nc384_t`, entry 63 with `model = "pooled_cl"`
