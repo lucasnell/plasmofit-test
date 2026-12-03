@@ -6766,7 +6766,11 @@ at 216 h -- a 2.6% change across the whole window.**
 
 **The circulating-only view costs 1.24% of the slope**, and correcting for it
 moves the data-implied R from 16.82 to **17.43**, against entry 75's fitted
-**17.51**. So the fitted R and the raw growth of the data are the same fact,
+**17.51**. Note the 1.24% is NOT just the 2.6% drift in cycle-averaged f --
+it is the net of that drift and of which cycle phases the real observation
+times happen to land on, since f swings from 0.04 to 0.78 within a cycle and
+the regression is run on those times, not a uniform grid. That is the right
+quantity to correct by, because it is the error the actual sampling makes. So the fitted R and the raw growth of the data are the same fact,
 and the distortion this project has been right to worry about is, for this
 quantity, negligible.
 
