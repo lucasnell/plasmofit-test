@@ -17,6 +17,7 @@ Moved there 2026-12-03 from the repository root and from
 | `boyle-et-al-2010.pdf` | Boyle et al. (2010), "Isolation of viable *Plasmodium falciparum* merozoites to define erythrocyte invasion events", *PNAS* | [10.1073/pnas.1009198107](https://doi.org/10.1073/pnas.1009198107) |
 | `Franco-2012.pdf` | Franco (2012), "Measurement of red cell lifespan and aging" | [10.1159/000342232](https://doi.org/10.1159/000342232) |
 | `Franco-2013.pdf` | Franco et al. (2013), "Changes in the properties of normal human red blood cells during in vivo aging", *Am J Hematol* | [10.1002/ajh.23344](https://doi.org/10.1002/ajh.23344) |
+| `Garg-2015.pdf` | Garg, Agarwal, Dabral, Kumar, Sehrawat & Singh (2015), "Visualization and quantification of *Plasmodium falciparum* intraerythrocytic merozoites", *Syst Synth Biol* 9(S1):S23-S26. **3D7**, in vitro, 100 schizonts counted by each method | [10.1007/s11693-015-9167-9](https://doi.org/10.1007/s11693-015-9167-9) |
 | `Fulgoni-2019.pdf` | Fulgoni, Agarwal, Kellogg & Lieberman (2018), "Establishing pediatric and adult RBC reference intervals with NHANES data using piecewise regression", *Am J Clin Pathol* 151(2):128-142 | [10.1093/ajcp/aqy116](https://doi.org/10.1093/ajcp/aqy116) |
 | `Hillman-1969.pdf` | Hillman (1969), "Characteristics of marrow production and reticulocyte maturation in normal man in response to anemia", *J Clin Invest* 48(3):443-453 | [10.1172/JCI106001](https://doi.org/10.1172/JCI106001) |
 | `Kriek-2003.pdf` | Kriek et al. (2003), "Characterization of the pathway for transport of the cytoadherence-mediating protein PfEMP1 to the host cell surface", *Mol Microbiol* | [10.1046/j.1365-2958.2003.03784.x](https://doi.org/10.1046/j.1365-2958.2003.03784.x) |
@@ -253,6 +254,38 @@ cycle fixed at 42 h, sequestration age fixed at 25 h. Posteriors only in
 figure supplements. Prior art for the same free initial age distribution
 this project uses, equally unconstrained.
 
+
+## Garg et al. (2015), "Visualization and quantification of Plasmodium
+## falciparum intraerythrocytic merozoites", Syst Synth Biol 9:S23-S26,
+## doi 10.1007/s11693-015-9167-9
+
+Sent by Lucas 2026-12-03. **The strain is 3D7**, the one in these data, in
+vitro, sorbitol-synchronised. A methods paper: the same 100 schizonts were
+counted by classical 2-D light microscopy and by 3-D volumetric confocal
+reconstruction with Imaris.
+
+| method | mean merozoites per schizont |
+|---|---|
+| 2-D, one optical plane | **15** |
+| 3-D, whole schizont volume | **22** |
+
+"although few schizonts had more than 30". Their introduction gives the
+genus-wide range as **8 to 36**.
+
+**Why this matters more than another burst-size number.** It is a
+measurement of the BIAS in every 2-D count, not an alternative count. Reilly
+et al. (2007) -- our burst-size source, and cited by Garg -- counted
+"using light microscopy (1000x)" on Giemsa-stained smears, selecting
+schizonts with "clearly separated merozoites with limited overlaps", which
+is exactly the 2-D procedure Garg says misses merozoites outside the focal
+plane. Garg's own 2-D figure of 15 sits inside Reilly's range (Dd2 17.52,
+HB3 14.83), so the 3-D/2-D ratio of **1.47** plausibly applies to them:
+Dd2 would be ~25.7 and HB3 ~21.8.
+
+**Caveats.** One strain, one lab, 100 schizonts, a four-page supplement
+article; no uncertainty is given on either mean; and in vitro burst size is
+not in vivo burst size. It should raise the burst size we use and widen the
+uncertainty on it, not replace one point estimate with another.
 
 ## Reilly, Wang, Steuter, Marx & Ferdig (2007), "Quantitative dissection of
 ## clone-specific growth rates in cultured malaria parasites",
