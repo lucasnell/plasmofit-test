@@ -1,6 +1,30 @@
 # plasmofit — malaria within-host dynamics — index
 
-**Status as of 2026-11-19.** No jobs running. All three windowed starts (55 shared, 56 per-unit mode, 57 per-unit mode and spread) fail the convergence gate; the 13 h window, not sharing, is the suspect (`findings.md`). No `cycle_length` number is final.
+**Status as of 2026-12-03.** Four jobs running, the whole node under a
+temporary exception: **SLURM 35541** entries 73-74 (pooled `cycle_length`
+with a per-unit start, 17 h in) and **SLURM 35545** entries 75-76 (one `R`,
+one `cycle_length`, per-series inoculum, `n_c` 768).
+
+**What is settled since 2026-11-19.** The window question is closed: among
+converged fits, widening the shared start from 13 h to 18 h buys 9.5 elpd
+(se 4.4) and nothing is bought past 18 h, while the implied sd of the
+starting ages holds at 3.2-3.7 h however wide the window gets. The
+shared-start family with a PER-TRIAL `cycle_length` is exhausted -- all five
+ladder rungs (64-68) fail the gate, always on `cycle_length[j]`, and the
+pre-registered reseed of entry 67 reproduced the failure exactly (7 of 8
+chains good, one at a bound). Pooling `cycle_length` removes that mode by
+construction: entries 69-72 all PASS at max R-hat 1.001-1.002 with ZERO
+divergences in 1.4-2.0 h, the first shared windowed start to converge.
+
+**But pooling costs prediction.** The best pooled fit is 43.2 elpd (se 11.8)
+worse than entry 63, which is 3.7 standard errors and a real separation.
+That deficit is NOT yet attributable: entries 69-72 differ from entry 63 in
+two ways at once, pooled cycle length AND a shared rather than per-unit
+start. Entries 73-74 isolate it.
+
+**No `cycle_length` number is final**, and every converged model still sits
+2.0-3.0 h above Wockner et al.'s 38.8 h -- the comparison the project GOAL
+requires and the one still never done.
 
 **Age structure: answered.** The data constrain only the total stage spread at
 the end of the window, not its split between initial synchrony and accumulated

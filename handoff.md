@@ -2,6 +2,52 @@
 
 ## State of play right now — read this first
 
+**2026-12-03: the refactor, and four jobs on the whole node.** Everything
+below from 2026-12-02 is read and recorded. Today added three things.
+
+*The pooled arm is read, all four.* Entries 69-72 (one `logit_cl` for all 13
+trials, shared windowed start) ALL PASS the gate at max R-hat 1.001-1.002
+with ZERO divergences in 1.4-2.0 h -- the first shared windowed start to
+converge, and the first fits of any kind here with no divergences. `p_loo` is
+57.8-58.1 against 59 free parameters, which confirms the `no_pool` ladder's
+113-270 was multimodality, not complexity. **The window question is closed:**
+13 h to 18 h buys 9.5 elpd (se 4.4), nothing is bought past 18 h, and the
+implied starting-age sd settles at 3.46-3.73 h while the window's ceiling
+doubles. **But all four predict 43.2-52.7 elpd worse than entry 63** (se
+11.8), 3.7 standard errors, and the gap does not shrink with the window. It
+is NOT attributable yet, because 69-72 differ from entry 63 in two ways at
+once. `_scripts/read-pooled-cl.R`.
+
+*The pre-registered reseed of entry 67 reproduced its failure exactly.* 7 of
+8 chains good, one out: chain 5 at `sigma_logit_cl` 1.506 with a trial 0.40 h
+off the LOWER bound, where the original's chain 4 was 0.15 h off the upper.
+The second mode is reachable from dispersed inits at roughly 1 chain in 8 and
+exists at both bounds, so **the shared-start family with a per-trial
+`cycle_length` is exhausted** and no further reseeds of it are warranted.
+`_scripts/read-reseed67.R`.
+
+*`grp_t0` split from `grp_init`* (package `f3046ab`). `log10_total0` is a pure
+multiplicative scale on the trajectory, so it is now applied per observation
+AFTER the deduplicated trajectory and indexed by its own grouping, which
+`archer_stan_data()` defaults to the `grp_init` column. Validated in nine
+sections by `_scripts/grp-t0-validate.R` against a reference captured from
+the pre-change build; existing models reproduce to 9.3e-10 on log_prob and
+every gradient component. **I over-claimed its speed benefit by about 6x** --
+I argued a per-series inoculum would cost 12.6x the forward-map work and
+measured 1.9x, because per-gradient cost is not proportional to the combo
+count. The refactor's real value is that `grp_init` and `grp_t0` are now
+separable, so a model can have a per-unit start AND a per-series inoculum.
+The build is in `/home2/lan68/plasmofit/.Rlib-t0`, NOT yet live.
+
+*Running now.* **SLURM 35541**, entries 73-74 (entries 63 and 54 with
+`model = "pooled_cl"` and nothing else changed), 17 h in, which isolates whether the 43.2 belongs to pooling or to
+the per-unit start. **SLURM 35545**, entries 75-76 (one `R`, one
+`cycle_length`, per-series hierarchical `log10_total0`, `n_c` 768; 75 keeps
+the 27 error groups, 76 has one). Together 256 of 256 CPUs under a temporary
+exception scoped to 75-76. 75-76 run from `_scripts/wockner-fit-t0.R`, a
+TEMPORARY copy of the driver that must be folded back and deleted once 35541
+ends -- see `TODO.md`.
+
 **2026-12-02: the ladder is read and two jobs are running.** All five rungs
 of the window-width ladder FAIL the gate, but the obstacle is per-trial
 `cycle_length`, never the start: the six worst R-hat values in every rung are

@@ -898,3 +898,15 @@ from `_data/wockner-cleaned.csv` plus the config is.
 Subsetting an `n_grp_init`-sized field down to one element gives
 `dims declared=(1); dims found=()` at data initialization. `as.array(x[1])`
 keeps the dimension. Hits whenever a grouping is collapsed to a single level.
+
+## `do.call()` with a duplicated argument name silently takes the FIRST
+
+`_scripts/wockner-fit.R` built its data list as
+`do.call(archer_stan_data, c(list(grp_init = "inoc", ...), cfg$data))`, so a
+config that set `grp_init` or `grp_sd` in `cfg$data` was **ignored without a
+warning** -- the hardcoded value won and the fit ran with the wrong grouping.
+Nothing had exercised it until entry 76 needed `grp_sd = "one"`, so no result
+is affected, but the trap had been live since the driver was written.
+`modifyList(base, cfg$data)` is the fix: later values replace earlier ones,
+and with no overrides it returns the base list unchanged. Carried in
+`wockner-fit-t0.R` until that folds back (`TODO.md`).

@@ -250,6 +250,18 @@ claude/references.md, not as authorship. -->
   (2026-10-14): two through second regions ~3 h away in the MMV048 trials,
   one marginally (1.050), one through a chain at lower density. Neither
   number is final.
+- **2026-12-03 — `log10_total0` is indexed by its own grouping, `grp_t0`,
+  not by `grp_init`.** They answer different questions: `grp_init` says whose
+  STARTING AGE DISTRIBUTION a series uses, `grp_t0` whose INOCULUM SIZE.
+  `log10_total0` is a pure multiplicative scale on the trajectory (the chain
+  is linear; measured departure from exact proportionality 6.7e-16), so it is
+  applied per observation AFTER the deduplicated trajectory and no longer
+  enters the trajectory combo key. `archer_stan_data()` defaults `grp_t0` to
+  the `grp_init` column, so every earlier data list and fit is unchanged --
+  verified to 9.3e-10 on log_prob and every gradient component. Package
+  `f3046ab`; `_scripts/grp-t0-validate.R`. **A saved `wock-data-*.rds` from
+  before this date must be patched with
+  `d$n_grp_t0 <- d$n_grp_init; d$grp_t0 <- d$grp_init` before it will load.**
 - **2026-12-01 — There is no post-inoculation developmental delay, and the
   delay models are not the way forward** (Lucas, after a collaborator). No
   evidence supports development pausing after injection, which matches the
