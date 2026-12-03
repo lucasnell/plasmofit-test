@@ -6847,6 +6847,31 @@ needs R = 14.2, which is 79% invasion at 18 merozoites -- high but possible.
 long**, and it agrees in direction with the only other external anchor we
 have. It is also a new constraint the project has not been using.
 
+### Clearance tightens the bound, and the model has none
+
+`mu` is **0 in every fit here**, so the model removes no parasites: its R is
+the whole per-cycle change. The regression measures the same thing, the NET
+change in what is counted. But biologically R is merozoites times invasion
+success, and a real host also clears parasites, so
+
+    observed net per cycle  =  R_biological  x  s,   s = fraction surviving a cycle
+
+and the burst size caps `R_biological`, not the net. With clearance the
+ceiling on the net is `R_max * s`, so `cl_max = log10(R_max * s) / g`.
+At g = 0.030097 log10/h and a burst size of 18:
+
+| survival per cycle `s` | cl_max (h) |
+|---|---|
+| 1.00, no clearance | 41.7 |
+| 0.90 | 40.2 |
+| 0.80 | 38.5 |
+| 0.50 | 31.7 |
+
+**Roughly 1.5 h of allowable cycle length per 10% of clearance.** Clearance
+can only move the bound down, so 41.7 h is a ceiling on the ceiling, and any
+real removal makes the converged fits at 40.8-41.8 h harder to defend, not
+easier.
+
 ### What it does not resolve
 
 If 3D7's in vitro PMR of ~8 is the right ceiling, NO cycle length above
