@@ -160,3 +160,61 @@ PMR can reach 21.7, so Greischar & Childs's 16 becomes reachable and only
 their 32 needs the raised burst size. The generator still cannot produce a
 truth as large as the published estimates from these data (Wockner's PMR48
 median ~30, Greischar & Childs's PMRobs ~52), which remains the point.
+
+## Verified 2026-12-03, and two things the arithmetic forces on the grid
+
+`_scripts/simgen-pak.R`, output `_data/simgen-pak-verify-2026-12-03.txt`.
+Seven checks, all `stopifnot`-gated: the sequestration hazard reproduces
+`plasmofit:::make_q_vals` to **0.00e+00**; calibrating `p` hits the target
+per-cycle multiplication to **6.6e-06**; the integrator agrees with itself at
+a quarter step to **8e-10**.
+
+**`p` has to be calibrated, not computed.** At the naive
+`PMR = beta * [pR/(pR+muM)] * exp(-muR*alpha)` the generator realises 6.297
+against a target of 6 at a 48 h cycle -- 5% out, from the Erlang chain's
+generation-time dispersion and the inoculum transient. The truth is now the
+realised multiplication over 72-216 h and `p` is solved for it.
+
+**DENSITIES ARE PER MICROLITRE here and per MILLILITRE in the data.** Entry
+75's `delta_total0` of -1.225 log10 per mL is `total0` = 5.96e-5 per uL. A
+first run of the verification used 0.06 per uL, a thousandfold overdose,
+which is what produced a 1798 per uL peak against the data's 110.
+
+### 1. beta = 34 with PMR 32 must be dropped
+
+It is nominally reachable but produces a peak of **5.5e6 per uL and depletes
+99.8% of the red cells by 216 h**. That is a lethal hyperparasitaemia, not an
+IBSM infection, and the calibration root-find hits the broken region
+(`uniroot` warns). Exclude the cell; Greischar & Childs's PMR 32 has no
+counterpart in this design.
+
+### 2. THE GRID'S PMR VALUES DO NOT PRODUCE IBSM-LIKE INFECTIONS
+
+Peak circulating parasitaemia over 72-216 h from `total0` = 5.96e-5 per uL,
+against the data's maximum of **110 per uL**:
+
+| cycle | PMR 2 | PMR 8 | PMR 16 |
+|---|---|---|---|
+| 40 h | 0.00 | 1.79 | **57.6** |
+| 48 h | 0.00 | 0.17 | 2.57 |
+
+Only 40 h with PMR 16 lands anywhere near the data; everything else is one to
+three orders of magnitude below, and at 0.17 per uL the infection would be
+under the detection limit. The cause is simple: 216 h holds 5.4 cycles at
+40 h but 4.5 at 48 h, so the same PMR gives 17x less growth.
+
+**This is not a flaw in the generator, it is a statement about the grid.**
+Greischar & Childs's PMR values are right for comparability with their
+figures, but at IBSM inoculum sizes they describe infections no IBSM trial
+would have observed in this window. Scoring estimators on signal they would
+never see is not a fair test of them.
+
+**The fix, and it is a design decision.** A real trial samples once
+parasitaemia is detectable, so the window is a consequence of the growth
+rate, not a constant. Positioning the same 144 h span per cell so that peak
+parasitaemia matches the data's ~110 per uL keeps the signal-to-noise
+comparable across cells, which is what makes the comparison about the
+estimators rather than about detectability. The truth then moves with the
+window, which the operational definition already allows. The alternative --
+fix 72-216 h and let low-PMR cells be uninformative -- is defensible only if
+the write-up says the low-PMR results are detectability, not bias.
