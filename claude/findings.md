@@ -6584,3 +6584,131 @@ which `grp_init` alone cannot express.
 entry 71's per-gradient cost, so **3-4 h if the leapfrog count holds**, and
 more if 222 parameters against 59 makes the geometry harder. Entry 71 ran
 1.47 h.
+
+## A per-series inoculum is worth +154.7 elpd, and it is the first thing to beat entry 63
+
+Entries 75 and 76 (`archer_fit_pooled_both.stan`: ONE `R` and ONE
+`cycle_length` for all 177 series, shared Beta start on [0, 24 h] with
+`start_shape_cap` 14, `n_c` 768, `adapt_delta` 0.99, 8 pinned chains,
+SLURM 35545, 4.9-5.0 h each). Every series gets its own `log10_total0`,
+drawn from one distribution whose mean and sd are both estimated:
+`anchor_log10_total0 = 0` for every group turns the anchor branch into
+`log10_total0 ~ normal(delta_total0, sigma_total0)` with
+`sd_bs_total0 = 1`. 75 keeps the 27 trial x cohort error groups (210
+parameters); 76 estimates one `sd_iRBC` for all 177 (184). Read 2026-12-03
+by `_scripts/read-t0series.R`, output `_data/read-t0series-2026-12-03.txt`.
+
+**The gate.** Cells: max R-hat over all monitored quantities (gate < 1.05);
+smallest effective sample size over the same, out of 8000 post-warmup draws;
+divergences; longest chain's warmup plus sampling.
+
+| entry | n_par | max R-hat | ESS min | divergent | wall (h) |
+|---|---|---|---|---|---|
+| 75, 27 error groups | 210 | **1.026 PASS** | 288 | 0 | 4.94 |
+| 76, one error group | 184 | 15.474 FAIL | 4 | 0 | 5.04 |
+| 71, the nearest converged comparison | 59 | 1.002 PASS | 3166 | 0 | 1.47 |
+
+**Entry 76 fails on `logit_cl`**: chain 1 sits 146 log units below the other
+seven, which agree within 2.4. So the single-`sd_iRBC` question is NOT
+answered -- the model has a second mode and one chain in eight found it.
+
+**Prediction, among posteriors only.** Leave-one-observation-out PSIS-LOO
+over the same 1130 observations, paired. `elpd_diff` is relative to the best
+row, more negative is worse; `n_par` is degrees of freedom in the Stan
+parameters block (`_scripts/par-count.R`).
+
+| fit | n_par | elpd_diff | se_diff | elpd_loo | p_loo |
+|---|---|---|---|---|---|
+| **75, pooled R+cl, per-series t0, n_c 768** | 210 | **0.0** | 0.0 | **-697.8** | 186.8 |
+| 63, per-unit phase, 13 h window | 87 | -154.7 | 26.7 | -852.5 | 80.0 |
+| 54, per-unit wrapped Beta, whole cycle | 99 | -156.8 | 27.0 | -854.7 | 84.9 |
+| 72, pooled cl, 27 h window, n_c 384 | 59 | -197.9 | 22.9 | -895.7 | 57.8 |
+| 71, pooled cl, 24 h window, n_c 384 | 59 | -198.1 | 22.9 | -895.9 | 58.1 |
+| 70, pooled cl, 18 h window, n_c 384 | 59 | -198.8 | 22.9 | -896.7 | 57.9 |
+| 69, pooled cl, 13 h window, n_c 384 | 59 | -207.4 | 23.4 | -905.2 | 57.9 |
+
+**+154.7 elpd (se 26.7) over entry 63, 5.8 standard errors.** Every previous
+comparison in this project has been a tie or a loss; this is the first
+decisive gain, and it is large.
+
+**PSIS is trustworthy here**, which had to be checked before quoting any of
+it: with 177 intercepts over 4-8 observations per series, leaving one out is
+a big perturbation. Counts of the 1130 pointwise Pareto k: entry 75 has 1088
+at or below 0.5, 33 in 0.5-0.7, **9 in 0.7-1 and none above 1**, max 1.00.
+That is comparable to entry 63 (3 above 0.7) and will not move a 154.7
+difference, but those 9 points' contributions are unreliable.
+
+### Why it wins: 71.5% of the inoculum variation is WITHIN `grp_init` units
+
+Entry 75's 177 posterior mean `log10_total0`, split by the 14-unit grouping
+every earlier fit used for the same parameter. Cells: sd of the 14 unit
+means; pooled within-unit sd; the within share of total variance.
+
+| between-unit sd | within-unit sd | within share | series per unit |
+|---|---|---|---|
+| 0.210 | 0.333 | **71.5%** | 6 to 24 |
+
+**Most of the real variation in starting parasite load is between series
+inside a unit, and no `grp_init`-level parameter can represent any of it.**
+That is the mechanism, and it is independent of the elpd: the model was
+previously forcing every series in a unit onto one trajectory and charging
+the mismatch to measurement error.
+
+**And the measurement error duly shrinks.** `sd_iRBC` on log10(iRBC + 1),
+posterior mean per error group then summarised over groups. Entries 75 and
+71 have the same 27 trial x cohort groups, so these are directly comparable.
+
+| entry | groups | mean over groups | min | max |
+|---|---|---|---|---|
+| 75 | 27 | **0.424** | 0.247 | 0.820 |
+| 76 (failed) | 1 | 0.447 | -- | -- |
+| 71 | 27 | 0.522 | 0.277 | 0.792 |
+
+A 19% drop in the mean error scale, bought by letting series differ in level.
+
+### What it does NOT establish
+
+Entry 75 differs from entry 63 in **five** ways at once: pooled `R`, pooled
+`cycle_length`, per-series rather than per-unit `log10_total0`, `n_c` 768
+rather than 384, and a shared windowed start rather than a per-unit phase.
+The 154.7 cannot be attributed to the per-series inoculum alone, however
+strongly section 11 points that way. The clean contrast is entry 71 with
+`grp_t0 = "id"` and nothing else changed, which is now cheap.
+
+### The hierarchy's own parameters, and the other numbers
+
+`delta_total0` is the grand mean of the 177 log10 inoculum sizes (the anchor
+is 0, so it is the mean itself); `sigma_total0` is the between-series sd the
+hierarchy estimates, prior half-normal(0, 1). Posterior mean (sd)
+[2.5%, 97.5%] over 8000 draws.
+
+| entry | delta_total0 | sigma_total0 | sd of the 177 means |
+|---|---|---|---|
+| 75 | -1.225 (0.076) [-1.372, -1.077] | 0.419 (0.027) [0.369, 0.475] | 0.381 |
+| 76 (failed) | -1.317 (0.259) [-2.042, -1.060] | 0.421 (0.028) [0.369, 0.477] | 0.383 |
+
+`sigma_total0` is sharply identified and nowhere near its prior's bulk.
+
+**Cycle length 41.242 h [40.990, 41.523]** and a single **R of 17.5
+[16.0, 19.1]**, against entry 71's 41.022 h and 15.0. The best-predicting
+model in the project is still **2.4 h above Wockner et al.'s 38.8 h**
+(95% CI 38.3-39.2), and moving the elpd by 155 did not move the cycle
+length by more than 0.22 h.
+
+**Raising `n_c` widened the start exactly as predicted.** The implied sd of
+the starting ages is **4.42 h at `n_c` 768** against 3.54 h at 384 on the
+same 24 h window, 63.8% of what a uniform start allows against 51.1%. The
+settled 2026-10-09 finding is that the data constrain the TOTAL stage
+spread; `n_c` 768 supplies less per-cycle dispersion, and the start took up
+the slack. The 3.2-3.7 h band every earlier windowed fit reported was
+conditional on `n_c` 384, not a property of the data.
+
+**The weak point of entry 75 is the pooled `R`.** It is the slowest-mixing
+parameter by a wide margin -- `logit_R` has an effective sample size of 288
+out of 8000 and carries the fit's worst R-hat at 1.026, with every `R[j]`
+inheriting both. The fit passes the gate, but that one parameter is thin and
+a longer run would firm it up.
+
+**Cost.** 78.4 ms per gradient against entry 71's 16.7, but only 84
+leapfrogs per iteration against 149, so the wall time is 4.94 h against
+1.47 h -- 3.4x, for 210 parameters at twice the `n_c`.
