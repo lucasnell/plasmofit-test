@@ -164,7 +164,7 @@ outputs `schedsim-analyze-2026-10-05.txt` and `-2026-10-06.txt`.*
 |---|---|---|---|
 | synchrony (`b_shape`) fixed at its true value | 1 | **−0.92** | — |
 | synchrony prior widened (log-scale SD 0.5 → 1.5) | 6 | **−0.51** | −0.87 to −0.23 |
-| all nuisance priors widened | 6 | −0.46 | −1.08 to −0.07 |
+| `b_shape` and `log10_total0` priors widened together | 6 | −0.46 | −1.08 to −0.07 |
 | cycle-length prior centred on the truth | 3 | −0.44 | −0.51 to −0.29 |
 | cycle-length prior centred 2.9 h below the truth | 3 | −0.64 | −0.76 to −0.51 |
 | hierarchy on cycle length removed | 2 | −0.26 | −0.29 to −0.23 |
@@ -180,7 +180,7 @@ outputs `schedsim-analyze-2026-10-05.txt` and `-2026-10-06.txt`.*
 - **The well-converged corroboration is the widened synchrony prior**: six
   pairs, all negative. Loosening the prior buys about half of what fixing the
   value buys, a dose–response in the expected direction.
-- **No other nuisance moves cycle length.** Widening all nuisance priors does
+- **No other nuisance moves cycle length.** Widening the `b_shape` and `log10_total0` priors together does
   no better than widening the synchrony prior alone; the initial-density
   prior and the error SD have no effect.
 - **Prior location matters more than prior width.** The cycle-length prior
