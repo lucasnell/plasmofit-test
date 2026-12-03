@@ -35,8 +35,15 @@ claude/references.md, not as authorship. -->
 ## Where things live
 
 - **Data:** `_data/wockner-cleaned.csv` — derived, already cleaned. 1130
-  observations, 177 series, 13 trials. Everything else in `_data/` is output
-  and is **gitignored**.
+  observations, 177 series, 13 trials. Most of `_data/` is output and is not
+  committed, but **`_data/` is NOT wholesale gitignored** — 89 `.txt`, 10
+  `.csv` and 2 `.json` outputs are tracked deliberately. A bare `git add -A`
+  therefore sweeps in whatever else is sitting there, which is how 13 MB of
+  papers got committed on 2026-12-02. Stage deliberately.
+- **Source papers:** `./pdfs`, **gitignored** (`*.pdf` and `pdfs/`). Every
+  file in it is identified by DOI in `claude/references.md`, which is what
+  keeps the notes usable to someone who does not have the PDFs. Figure PDFs
+  this project PRODUCES are exempt (`!reports/*.pdf`) and stay tracked.
 - **Code, two separate git repos, both needing separate commits:**
   - `/home2/lan68/plasmofit/plasmofit` — the R/Stan package
     (`github.com/lucasnell/plasmofit`)

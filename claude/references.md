@@ -1,33 +1,44 @@
-## The PDFs and data files in the repository root, and what they are
+## Every source document in `./pdfs`, and what it is
 
-Lucas drops source documents in the repository root under the publisher's
-own filename, which carries no information. This is the key. Sizes and dates
-are as of 2026-12-03.
+Source PDFs and their supplements live in `./pdfs`, which is **gitignored**
+(`*.pdf`, plus `pdfs/` so the one spreadsheet goes too). Publishers name
+these files after their own internal IDs, which carry no information, so
+this table is the key. It is also what keeps these notes self-contained:
+the files are not in anyone's clone, and the DOI is.
 
-| file | what it is | DOI or link |
+Moved there 2026-12-03 from the repository root and from
+`_data/kriek-archer/` and `_data/param-papers/`.
+
+| file | what it is | DOI |
 |---|---|---|
+| `Archer-2018.pdf` | Archer et al. (2018), "Resistance to *Plasmodium falciparum* in sickle cell trait erythrocytes is driven by oxygen-dependent growth inhibition", *PNAS* | [10.1073/pnas.1804388115](https://doi.org/10.1073/pnas.1804388115) |
+| `archer-appendix.pdf` | its supplementary appendix | same DOI |
+| `aqy116_suppl_supplement_material.xlsx` | supplementary tables for `Fulgoni-2019.pdf`. Five sheets: notes, then actual and piecewise-regression values for children and adults by age band and sex, for RBC count, haemoglobin, haematocrit, MCV, MCH, MCHC and RDW | [10.1093/ajcp/aqy116](https://doi.org/10.1093/ajcp/aqy116) |
+| `boyle-et-al-2010.pdf` | Boyle et al. (2010), "Isolation of viable *Plasmodium falciparum* merozoites to define erythrocyte invasion events", *PNAS* | [10.1073/pnas.1009198107](https://doi.org/10.1073/pnas.1009198107) |
+| `Franco-2012.pdf` | Franco (2012), "Measurement of red cell lifespan and aging" | [10.1159/000342232](https://doi.org/10.1159/000342232) |
+| `Franco-2013.pdf` | Franco et al. (2013), "Changes in the properties of normal human red blood cells during in vivo aging", *Am J Hematol* | [10.1002/ajh.23344](https://doi.org/10.1002/ajh.23344) |
+| `Fulgoni-2019.pdf` | Fulgoni, Agarwal, Kellogg & Lieberman (2018), "Establishing pediatric and adult RBC reference intervals with NHANES data using piecewise regression", *Am J Clin Pathol* 151(2):128-142 | [10.1093/ajcp/aqy116](https://doi.org/10.1093/ajcp/aqy116) |
+| `Hillman-1969.pdf` | Hillman (1969), "Characteristics of marrow production and reticulocyte maturation in normal man in response to anemia", *J Clin Invest* 48(3):443-453 | [10.1172/JCI106001](https://doi.org/10.1172/JCI106001) |
+| `Kriek-2003.pdf` | Kriek et al. (2003), "Characterization of the pathway for transport of the cytoadherence-mediating protein PfEMP1 to the host cell surface", *Mol Microbiol* | [10.1046/j.1365-2958.2003.03784.x](https://doi.org/10.1046/j.1365-2958.2003.03784.x) |
+| `Kumar-2017.pdf` | Kumar et al. (2017), "Profiling invasive *Plasmodium falciparum* merozoites using an integrated omics approach", *Sci Rep* | [10.1038/s41598-017-17505-9](https://doi.org/10.1038/s41598-017-17505-9) |
+| `llinas-2006.pdf` | Llinas, Bozdech, Wong, Adai & DeRisi (2006), "Comparative whole genome transcriptome analysis of three *Plasmodium falciparum* strains", *Nucleic Acids Research* 34:1166-1173 | [10.1093/nar/gkj517](https://doi.org/10.1093/nar/gkj517) |
+| `mmcm.pdf` | Greischar & Childs (2023), "Extraordinary parasite multiplication rates in human malaria infections", *Trends in Parasitology* 39(8):626-637. The article, despite the filename | [10.1016/j.pt.2023.05.006](https://doi.org/10.1016/j.pt.2023.05.006) |
+| `mmc1.pdf` | its supplement, Box S1 and Figures S1-S8. Elsevier "multimedia component" naming | same DOI; code at [github.com/greischarlab/extraordinaryPMRs](https://github.com/greischarlab/extraordinaryPMRs) |
 | `Pak-2024.pdf` | Pak, Kamiya & Greischar (2024), "Proliferation in malaria parasites: how resource limitation can prevent evolution of greater virulence", *Evolution* 78(7):1287-1301 | [10.1093/evolut/qpae057](https://doi.org/10.1093/evolut/qpae057) |
 | `Park-2020.pdf` | Park, Huang, Walzer, You, Chi & Buchler, "Heterogeneous timing of asexual cycles in *Plasmodium falciparum* quantified by extended time-lapse microscopy". **bioRxiv PREPRINT**, posted 2018-06-12, this version 2020-04-24 | [10.1101/344812](https://doi.org/10.1101/344812); data [10.5061/dryad.7sqv9s4q0](https://doi.org/10.5061/dryad.7sqv9s4q0) |
 | `Reilly-2007.pdf` | Reilly, Wang, Steuter, Marx & Ferdig (2007), "Quantitative dissection of clone-specific growth rates in cultured malaria parasites", *Int J Parasitol* 37(13):1599-1607 | [10.1016/j.ijpara.2007.05.003](https://doi.org/10.1016/j.ijpara.2007.05.003) |
-| `mmcm.pdf` | Greischar & Childs (2023), "Extraordinary parasite multiplication rates in human malaria infections", *Trends in Parasitology* 39(8):626-637. The article itself, despite the filename | [10.1016/j.pt.2023.05.006](https://doi.org/10.1016/j.pt.2023.05.006) |
-| `mmc1.pdf` | Supplementary information for the same paper: Box S1 and Figures S1-S8. Elsevier's "multimedia component" naming | same DOI; code at [github.com/greischarlab/extraordinaryPMRs](https://github.com/greischarlab/extraordinaryPMRs) |
-| `aqy116_suppl_supplement_material.xlsx` | Supplementary tables for Fulgoni, Agarwal, Kellogg & Lieberman (2018), "Establishing pediatric and adult RBC reference intervals with NHANES data using piecewise regression", *Am J Clin Pathol* 151(2):128-142. Five sheets: notes, then actual and piecewise-regression values for children and adults, by age band and sex, for RBC count, haemoglobin, haematocrit, MCV, MCH, MCHC and RDW | [10.1093/ajcp/aqy116](https://doi.org/10.1093/ajcp/aqy116) |
-| `llinas-2006.pdf` | Llinas, Bozdech, Wong, Adai & DeRisi (2006), "Comparative whole genome transcriptome analysis of three *Plasmodium falciparum* strains", *Nucleic Acids Research* 34:1166-1173. The only one of these that is tracked in git | [10.1093/nar/gkj517](https://doi.org/10.1093/nar/gkj517) |
+| `Wu-2015.pdf` | Wu et al. (2015), "Complete blood count reference intervals for healthy Han Chinese adults", *PLoS ONE* | [10.1371/journal.pone.0119669](https://doi.org/10.1371/journal.pone.0119669) |
 
-**All but `llinas-2006.pdf` are UNTRACKED**, so they exist only on the
-cluster and are not in anyone's clone. That is a deliberate choice, not an
-oversight, but it means a reader of these notes cannot open them; the DOIs
-above are what makes the notes self-contained.
+Ten macOS AppleDouble files (`._*.pdf`, 163-881 bytes each) came across with
+the papers and are junk; `rm pdfs/._*` clears them.
 
 **`Park-2020.pdf` has no peer-reviewed version.** OpenAlex and a web search
 on 2026-12-03 found only the bioRxiv preprint, cited twice, with no journal
-version linked. This matters more than it used to: **the `n_c` = 768 choice
-for entries 75-76 rests on its Table 1**, whose two synchronized replicates
-give per-cycle CVs of 3.15% and 4.71% and so imply `n_c` of 1009 and 450.
-The preprint is the only measurement of that quantity we have, and it has
-not been refereed. Treat the `n_c` pin as conditional on it and report it
-that way.
-
+version linked. This matters: **the `n_c` = 768 choice for entries 75-76
+rests on its Table 1**, whose two synchronized replicates give per-cycle CVs
+of 3.15% and 4.71% and so imply `n_c` of 1009 and 450. It is the only
+measurement of that quantity we have and it has not been refereed. Report
+the `n_c` pin as conditional on it.
 
 ## Greischar & Childs (2023), "Extraordinary parasite multiplication rates in
 ## human malaria infections", Trends in Parasitology 39(8),

@@ -52,6 +52,13 @@ rsconnect/
 .claude/worktrees/
 new-info.tar.gz
 malaria-inoc.tar.gz
-llinas-2006.pdf
+# Source papers and their supplements live in ./pdfs, which is NOT tracked:
+# 13 MB of other people's copyrighted PDFs does not belong in this repo.
+# claude/references.md identifies every one of them by DOI, so the notes stay
+# self-contained without the files. (Added 2026-12-03, Lucas.)
+*.pdf
+pdfs/
+# ...but figure PDFs this project PRODUCES are deliverables and stay tracked.
+!reports/*.pdf
 _data/ext-burstsize/
 _data/ext-extraordinaryPMRs/
