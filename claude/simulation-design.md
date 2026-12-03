@@ -140,3 +140,23 @@ HB3 (NOT 3D7):
 
 Neither is a 3D7 measurement and in vitro is not in vivo, so neither settles
 anything; both belong in the comparison.
+
+
+## AMENDED 2026-12-03: the burst sizes, after Garg et al. (2015)
+
+`pdfs/Garg-2015.pdf` counted the same 100 **3D7** schizonts two ways: 2-D
+light microscopy gives 15 merozoites, 3-D volumetric confocal gives **22**
+(`claude/references.md`). Reilly et al., the source of the `beta` = 16 used
+above, counted in 2-D. So the grid's burst sizes change:
+
+| `beta` | status | max attainable PMR at 40 h | note |
+|---|---|---|---|
+| 16 | kept for continuity | 15.8 | Reilly's 2-D figure; now believed to be an undercount |
+| **22** | **the new default** | **21.7** | Garg's 3-D count for the right strain |
+| 34 | upper | 33.5 | was labelled "not biology"; it is now inside the genus-wide 8-36 range and only 1.5x Garg's 3-D mean, so that label is withdrawn |
+
+**Consequence 2 above is softened, not removed.** At `beta` = 22 the true
+PMR can reach 21.7, so Greischar & Childs's 16 becomes reachable and only
+their 32 needs the raised burst size. The generator still cannot produce a
+truth as large as the published estimates from these data (Wockner's PMR48
+median ~30, Greischar & Childs's PMRobs ~52), which remains the point.

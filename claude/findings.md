@@ -6872,6 +6872,53 @@ can only move the bound down, so 41.7 h is a ceiling on the ceiling, and any
 real removal makes the converged fits at 40.8-41.8 h harder to defend, not
 easier.
 
+### AMENDED 2026-12-03: Garg et al. weaken this argument substantially
+
+Lucas supplied `pdfs/Garg-2015.pdf` the same day. It counted the SAME 100
+3D7 schizonts by classical 2-D light microscopy and by 3-D volumetric
+confocal reconstruction: **2-D gives 15 merozoites per schizont, 3-D gives
+22.** That is not a competing count, it is a measurement of the bias in
+every 2-D count -- and Reilly et al. (2007), the source of the 15-18 band
+used above, counted by Giemsa smear under light microscopy at 1000x,
+selecting schizonts with "clearly separated merozoites with limited
+overlaps". Garg's own 2-D figure of 15 sits inside Reilly's range, so the
+3-D/2-D ratio of 1.47 plausibly applies: Reilly's Dd2 17.52 becomes ~25.7
+and HB3 14.83 becomes ~21.8.
+
+Redone at a burst size of 22, the 3-D measurement for the right strain:
+
+| candidate | R | invasion efficiency needed at bs 22 | at bs 36 (genus max) |
+|---|---|---|---|
+| entry 75 | 17.51 | **80%** | 49% |
+| entry 71 | 15.01 | 68% | 42% |
+| Wockner, low | 28.70 | 130%, impossible | 80% |
+| Wockner, high | 35.40 | 161%, impossible | 98% |
+
+and the ceiling on cycle length, at the bias-corrected slope:
+
+| ceiling on R | cl_max (h) |
+|---|---|
+| 22, Garg 3-D for 3D7, 100% invasion | **44.6** |
+| 25.7, Reilly's Dd2 scaled by Garg's ratio | 46.8 |
+| 18, the 2-D figure used above | 41.7 |
+
+**So the bound no longer binds on our fits.** At 40.8-41.8 h with R near
+17.5 the model needs about 80% invasion against a 22-merozoite burst, which
+is high but not impossible, where against 18 it needed 97% and against 16 it
+was flatly impossible. Lucas's original concern was right on the evidence
+then available, and the right conclusion now is weaker than the one above:
+**entry 75's R is uncomfortable rather than impossible**, and the
+cycle-length ceiling has moved from 41.7 h to about 44.6 h.
+
+What does NOT change: Wockner et al.'s 28.7-35.4 still needs 130-161%
+invasion at 22 merozoites and only becomes arguable at the very top of the
+genus-wide 8-36 range. Our R remains roughly half theirs. And clearance
+still only moves the ceiling down.
+
+One strain, one lab, 100 schizonts, no stated uncertainty, in vitro. The
+honest use is to RAISE the burst size and WIDEN its uncertainty, not to swap
+one point estimate for another.
+
 ### What it does not resolve
 
 If 3D7's in vitro PMR of ~8 is the right ceiling, NO cycle length above
