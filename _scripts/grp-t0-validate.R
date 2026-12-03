@@ -277,4 +277,43 @@ cat(sprintf("\n   per-series total0 at n_c 384 costs %.2fx entry 71 with the spl
 cat(sprintf("   %.2fx without it; at n_c 768, %.2fx and %.2fx.\n",
             tBF / t14, t768 / t14, tBF8 / t14))
 
+cat("\nI. THE EXACT DATA LISTS ENTRIES 75 AND 76 WILL FIT, built the way the\n")
+cat("   driver builds them. Both are pooled_both (one R, one cycle_length),\n")
+cat("   a shared Beta start on [0, 24 h] with cap 14, grp_t0 = series so\n")
+cat("   log10_total0 is per series and hierarchical (anchor 0 with a free\n")
+cat("   common mean delta_total0 and a free sd sigma_total0, half-normal(0,\n")
+cat("   1)), n_c 768. 75 keeps the 27 trial x cohort error groups; 76 has\n")
+cat("   one sd_iRBC for everything. Cells: the parameter count against what\n")
+cat("   the declarations imply; log_prob at a fixed point; the worst\n")
+cat("   relative gradient error against central differences over 12\n")
+cat("   coordinates; and max_rel_diff from the matrix-exponential\n")
+cat("   cross-check, run at n_c 96 so matrix_exp is affordable.\n\n")
+mk <- function(grp_sd_col, n_c) archer_stan_data(
+    paras_df, series = "id", time = "time", abundance = "para",
+    grp_init = "inoc", grp_R = "trial", grp_cl = "trial",
+    grp_sd = grp_sd_col, grp_t0 = "id",
+    sd_log10_total0 = 1, n_c = n_c, start_dist = 1L, start_window = 24,
+    start_shape_cap = 14, center_cl = 0L,
+    anchor_log10_total0 = rep(0, 177), sd_bs_total0 = 1, calc_log_lik = 0L)
+cat("   entry   grp_sd groups   n_par (expected)   log_prob      grad vs FD   max_rel_diff\n")
+for (cs in list(list(75, "obs_error", 210L), list(76, "one", 184L))) {
+    d <- mk(cs[[2]], 768L)
+    f <- handle(d, "archer_fit_pooled_both"); np <- rstan::get_num_upars(f)
+    set.seed(20261208); uu <- rnorm(np, 0, 0.3)
+    lp <- rstan::log_prob(f, uu); gg <- rstan::grad_log_prob(f, uu)
+    stopifnot(np == cs[[3]], is.finite(lp), all(is.finite(gg)))
+    set.seed(20261209); ii <- sort(sample(np, 12)); hh <- 1e-4; w <- 0
+    for (j in ii) {
+        up <- uu; up[j] <- up[j] + hh; um <- uu; um[j] <- um[j] - hh
+        fd <- (rstan::log_prob(f, up) - rstan::log_prob(f, um)) / (2 * hh)
+        w <- max(w, abs(fd - gg[j]) / max(1, abs(gg[j])))
+    }
+    dc <- mk(cs[[2]], 96L); dc$run_check <- 1L
+    fc <- handle(dc, "archer_fit_pooled_both")
+    m <- as.numeric(rstan::extract(fc, "max_rel_diff", permuted = FALSE)[1, 1, 1])
+    stopifnot(w < 1e-5, is.finite(m), m < 1e-8)
+    cat(sprintf("     %d        %3d          %3d (%3d)     %12.1f     %9.2e      %9.2e\n",
+                cs[[1]], d$n_grp_sd, np, cs[[3]], lp, w, m))
+}
+
 cat("\nALL CHECKS PASSED\n")
