@@ -226,6 +226,35 @@ Papers bearing on thread 2, kept here so a search is not repeated.
   sampler health across `n_c`.
 - `_scripts/nc-ladder-loo.R` — paired PSIS-LOO for the same ladder, from the
   saved LOO objects; output `_data/nc-ladder-loo-<date>.txt`.
+- `_scripts/bias-paired-levels.R` — the paired single-change contrasts of
+  `wockner-schedule-sim-analyze.R` as levels (variant and `default` mean
+  estimates over the same converged datasets), plus `no_hier`; output
+  `_data/bias-paired-levels-<date>.txt`.
+- `_scripts/nc-period-figure.R` — noiseless detrended trajectories (1 h grid)
+  and peak times at `n_c` 96/192/384, `b_shape` 15, same settings as
+  `nc-period-check.R`, for the shared doc's visible-period figure; outputs
+  `_data/nc-period-figure-{trajectory,peaks}-<date>.csv` and a summary
+  `_data/nc-period-figure-<date>.txt`.
+- `_scripts/nc-mechanism-window.R` — `nc-mechanism.R`'s whole-trajectory
+  least-squares test restricted to the observed window (72-216 h), both `n_c`
+  directions, with `b_shape` at the truth or fitted; output
+  `_data/nc-mechanism-window-<date>.txt`.
+- `_scripts/nc-period-markers.R` — times the noiseless trajectories by three
+  markers (detrended peaks, raw peaks, rising-edge crossings) to test whether
+  peak intervals measure the cycle; output `_data/nc-period-markers-<date>.txt`.
+- `_scripts/nc-period-figure-pdf.R` — PDF of the visible-period figure for one
+  `b_shape` (argument; default 400), same settings as `nc-period-check.R`:
+  detrended noiseless trajectories at `n_c` 96/192/384 and successive peak
+  intervals against `cycle_length`. Writes `reports/visible-period-bshape<b>.pdf`
+  (or a path given as the second argument) and
+  `_data/nc-period-figure-bs<b>-{trajectory,peaks}-<date>.csv`.
+- `_scripts/baseline-bias-reps.R` — every simulated dataset behind the
+  baseline bias rows (`default`, `sim192_fit192`, `wide_nuis` from the
+  `pl_wide_both` truth), with each run, its max R-hat, and its bias; output
+  `_data/baseline-bias-reps-<date>.txt`.
+- `_scripts/total0-prior-loo.R` — paired PSIS-LOO for widening the
+  `log10_total0` prior alone (`no_pool` against `np_wide_total0`); output
+  `_data/total0-prior-loo-<date>.txt`.
 - `_scripts/nc-numerical-check.R` — short probe fits with `run_check = 1`, to
   separate a numerical explanation from a structural one via `max_rel_diff`.
   Answered: structural.

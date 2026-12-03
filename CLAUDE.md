@@ -179,8 +179,8 @@ claude/references.md, not as authorship. -->
 ## Decisions that are settled
 
 - **2026-09-24 — The `normal(1, 0.25)` prior on `log10_total0` is
-  misspecified; it is relaxed to sd 1.** Relaxing gains 104.7 elpd (se 12.8)
-  and moves `R` into the range burst size implies. Corollary: **`R` is not
+  misspecified; it is relaxed to sd 1.** Relaxing gains 102.6 elpd (se 10.7;
+  the inoculum-anchored prior gains 104.7, se 12.8) and moves `R` into the range burst size implies. Corollary: **`R` is not
   identified by these data**, and the inoculum anchor adds nothing over simply
   widening the prior.
 - **2026-10-01 — `b_shape` is fixed rather than estimated.** Fixing beats

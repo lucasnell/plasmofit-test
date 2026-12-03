@@ -222,6 +222,11 @@ hours, with `(bias vs the true 45.012 h)` in brackets. The two columns are
 the same simulated dataset fitted under two cycle-length prior widths, so
 they are paired within a row.
 
+*2026-10-21: over all seven `default` datasets (reps 4-5 converged on reseeds,
+rep 6 never did), 6 converge and their mean bias is **+2.07 h** (+1.14 to
++2.58); the +1.97 h quoted throughout this file is reps 1-3 only
+(`_scripts/baseline-bias-reps.R`, `_data/baseline-bias-reps-2026-10-21.txt`).*
+
 | replicate | `sd_logit_cl` = 1 | `sd_logit_cl` = 2 |
 |---|---|---|
 | rep1 | 47.59 (+2.58) | did not converge |
@@ -2330,7 +2335,7 @@ priors (−0.46) is not the sum of widening each (−0.51 and +0.15).
 | both nuisance priors widened | 6 | −0.460 h | not additive |
 | prior located on the truth | 3 | **−0.436 h** | new; was recorded as 0.15 h |
 | prior located 2.9 h below truth | 3 | −0.637 h | saturating |
-| hierarchy removed (`no_hier`) | 2 | ~−0.25 h | from the earlier ladder |
+| hierarchy removed (`no_hier`) | 6 | **−0.128 h** | against the current `default` fits (2026-10-19, `_scripts/bias-paired-levels.R` → `_data/bias-paired-levels-2026-10-19.txt`); the ~−0.25 h on 2 pairs was against `default` fits since replaced |
 | `log10_total0` prior widened | 6 | +0.147 h | wrong sign |
 | `sd_iRBC` fixed at truth | 2 | +0.104 h | wrong sign |
 | bounds centred, same width | 4 | +0.033 h | nothing |
@@ -2433,7 +2438,7 @@ reduces the bias. `n_pair` counts replicates where both arms converged.
 |---|---|---|---|---|
 | **`fix_bshape`** | `b_shape` uncertainty entirely | **1** | **−0.919** | — |
 | `wide_bshape` | most of the `b_shape` prior's pull | 6 | **−0.513** | −0.865 to −0.228 |
-| `wide_nuis` | all five nuisance priors at once | 6 | −0.46 | −1.08 to −0.071 |
+| `wide_nuis` | the `b_shape` and `log10_total0` priors together | 6 | −0.46 | −1.08 to −0.071 |
 | `cl_center_low` | prior location on `cycle_length` | 3 | −0.637 | −0.757 to −0.508 |
 | `cl_center_truth` | prior location, set to truth | 3 | −0.436 | −0.51 to −0.289 |
 | `fix_sd` | `sd_iRBC` uncertainty entirely | 2 | +0.104 | +0.027 to +0.181 |
@@ -2452,7 +2457,7 @@ dose-response in the right direction, from well-converged fits, and it is
 why the conclusion stands despite `fix_bshape`'s n_pair of 1.
 
 **And `b_shape` carries essentially all of the nuisance-prior effect.**
-`wide_nuis` widens all five and gains −0.46 h, no more than `wide_bshape`
+`wide_nuis` widens the `b_shape` and `log10_total0` priors together (corrected 2026-10-19; this line said all five) and gains −0.46 h, no more than `wide_bshape`
 alone at −0.513 h. `fix_sd` and `wide_total0` are both nil and the wrong
 sign. Of the nuisances, only `b_shape` moves `cycle_length`.
 
@@ -2865,6 +2870,57 @@ steady state. Over a longer window the deficit would grow further.
 multiplication rate** -- some developmental ages are easier to sample than
 others, and the age distribution changes over the infection (see
 `references.md`). Their paper is prior art on the same interaction.
+
+#### Correction, 2026-10-28: the peak-interval "observable period" depends on the marker
+
+`_scripts/nc-period-markers.R`, output `_data/nc-period-markers-2026-10-28.txt`.
+Same noiseless trajectories, timed three ways. Cells: the third interval
+between successive markers, hours, generated at `cycle_length` 45.012 h.
+
+| `b_shape`, `n_c` | detrended peaks | raw log10 peaks | rising-edge crossings |
+|---|---|---|---|
+| 15, 96 | 44.24 | 45.22 | 44.38 |
+| 15, 384 | 44.96 | 45.10 | 44.50 |
+| 400, 96 | 44.27 | 45.17 | 44.44 |
+| 400, 384 | 45.25 | 45.28 | 44.16 |
+
+On one trajectory (`b_shape` 400, `n_c` 384) peaks run long and rising edges
+run short: the waveform changes shape from cycle to cycle as the cohort
+spreads (the leading edge moves earlier, the peak later), so any single
+feature's interval mixes the cycle with that change. The `n_c` 96-vs-384
+difference also depends on the marker (detrended peaks 0.7-1.0 h, raw peaks
+and rising edges under 0.3 h). **The "observable period runs ~0.75 h short at
+`n_c` 96" claim above is specific to detrended peaks and should not be quoted
+as a property of the data.** What stands: the whole-trajectory least-squares
+shift below, which is the quantity a fit uses, and the simulated and
+real-data `n_c` results.
+
+#### The whole-trajectory shift on the observed window, with `b_shape` free (2026-10-28)
+
+`_scripts/nc-mechanism-window.R`, output `_data/nc-mechanism-window-2026-10-28.txt`.
+`nc-mechanism.R` below fits from t = 0; this repeats it over 72-216 h only, both
+directions, with `R` and `log10_total0` re-fitted and `b_shape` either held
+at the truth or fitted too (`b_offset` at the truth). Cells: best-fitting
+cycle length (h) to a noiseless trajectory generated at 45.012 h; bracketed,
+the fitted `b_shape` (5000 = search limit).
+
+| `n_c` sim -> fit | true `b_shape` | `b_shape` at truth | `b_shape` fitted |
+|---|---|---|---|
+| 96 -> 192 | 15 | 44.48 | 44.60 (6.6) |
+| 96 -> 384 | 15 | 44.14 | 44.30 (5.2) |
+| 384 -> 192 | 15 | 45.31 | 45.04 (152) |
+| 384 -> 96 | 15 | 45.80 | 45.57 (5000) |
+| 96 -> 192 | 400 | 44.38 | 44.84 (8.9) |
+| 96 -> 384 | 400 | 43.82 | 44.56 (6.4) |
+| 384 -> 192 | 400 | 45.46 | 45.45 (5000) |
+| 384 -> 96 | 400 | 46.03 | 46.02 (5000) |
+
+Too many compartments shortens, too few lengthens. With `n_c` too high, a
+lower `b_shape` supplies the missing spread (rss falls to 0.2-0.7 from 10-57
+log10 units^2) and the shift shrinks to 0.2-0.7 h; with `n_c` too low,
+`b_shape` hits its limit and the shift stays 0.4-1.0 h. Nelder-Mead from the
+truth, one start; the 5000-limit rows are constrained optima. The shared doc's
+section 3 now rests on this table, not on peak intervals.
 
 #### How much of the real-data shift this accounts for
 

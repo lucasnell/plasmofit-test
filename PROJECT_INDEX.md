@@ -115,7 +115,13 @@ mask is appropriate. The convergence gate is max R-hat < 1.05.
 - Shareable account of the cycle-length bias (2026-10-18):
   `reports/cycle-length-bias-2026-10-18.md` (markdown for Google Docs
   import) and `.html`, published privately at
-  https://claude.ai/artifact/4z8jeubKob6e341xXayFcK (version 1)
+  https://claude.ai/artifact/4z8jeubKob6e341xXayFcK (version 2, rewritten
+  2026-10-19 for collaborators who know the model but not this project; the
+  markdown is the earlier internal-audience version). Editable version
+  (Claude Docs, private, same content plus a chart): "Why the model's
+  cycle-length estimates are biased",
+  https://claude.ai/artifact/7oqaSakURUpyJjDGjyjwg5 (2026-10-19). Edits
+  made there are not mirrored in the repo files
 - Simulation study report (2026-10-21, for Lucas, statistics explained):
   `reports/simstudy-2026-10-21.html`, published privately at
   https://claude.ai/artifact/7seQba92rjtufpQgHxWn3H
@@ -180,3 +186,4 @@ Append-only. Supersede a line with a new one rather than editing it.
 | 2026-10-22 | Keep one chain per L3 group for the single-unit study; submit it (SLURM 32423) | Two chains per group cut throughput 27% in the benchmark. Lucas |
 | 2026-10-23 | Single-unit follow-ups: refit all 480 datasets with the `cycle_length` prior centred at the truth (SLURM 32426); then a less synchronous truth (only `b_shape` lowered), production prior, all cells | The main study's 168 h / estimated posterior sat near the production prior (centred 48 h); these separate the prior's location from the likelihood, and test whether the `b_shape` and `n_c` costs depend on synchrony. Lucas |
 | 2026-10-18 | Correct the `n_c` elpd figure: 96 is 68.6 (se 9.7) behind 192 and 71.8 (se 13.2) behind 384 | The 2026-10-06 row and `CLAUDE.md` gave 71.8 against 192; recomputed from the saved LOO objects (`_scripts/nc-ladder-loo.R`, `_data/nc-ladder-loo-2026-10-18.txt`). The conclusion is unchanged |
+| 2026-10-19 | Correct the `log10_total0` elpd figure: widening the prior alone gains 102.6 (se 10.7) | The 2026-09-24 row and `CLAUDE.md` gave 104.7 (se 12.8), which is the inoculum-anchored prior's gain; recomputed from the saved LOO objects (`_scripts/total0-prior-loo.R`, `_data/total0-prior-loo-2026-10-19.txt`). The conclusion is unchanged |
