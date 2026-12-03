@@ -62,3 +62,6 @@ pdfs/
 !reports/*.pdf
 _data/ext-burstsize/
 _data/ext-extraordinaryPMRs/
+
+# Pre-rewrite safety bundles: durable, never committed
+_data/*.bundle
