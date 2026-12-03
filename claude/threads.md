@@ -1,3 +1,17 @@
+# RETIRED 2026-12-03 — read `claude/findings.md` instead
+
+This file stopped being maintained on 2026-10-18 and was formally retired on
+2026-12-03 (Lucas). Everything after 18 October lives in
+`claude/findings.md`, with the live work in `TODO.md` and the running
+narrative in `handoff.md`. Six weeks of threads are therefore NOT here: the
+starting-distribution design, the closure of the delay thread, the
+window-width ladder, the pooled-`cycle_length` arm, and the `grp_t0` split.
+
+What is below is kept as the record of threads 1-15 up to 18 October and is
+accurate for that period. Do not add to it.
+
+---
+
 # Open threads
 
 *Detail file. Orientation and settled decisions are in the repo-root

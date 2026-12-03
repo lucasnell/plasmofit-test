@@ -46,7 +46,8 @@ claude/references.md, not as authorship. -->
   - `claude/findings.md` — the modelling results, with every table's cells defined
   - `claude/gotchas.md` — **read before running or editing anything**
   - `claude/scripts.md` — what each script does, arm/config mechanics, `_data/` naming
-  - `claude/threads.md` — the long-form record behind `TODO.md`
+  - `claude/threads.md` — **RETIRED 2026-12-03**, and unmaintained since
+    2026-10-18. The long-form record is `claude/findings.md`; read that
   - `claude/references.md` — external papers that bear on the model
   - `claude/ipm-decision.md` — the age-structure design decision: chain plus
     a parameter, or an IPM, with the floor argument that settles it
