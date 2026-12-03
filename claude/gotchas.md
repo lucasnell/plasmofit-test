@@ -875,3 +875,26 @@ quoted at 113 (its stored-value count; the dof is 99) and entry 63 at 73
 (carried over from the shared-window rungs, which really are 73; entry 63 is
 87). `_scripts/par-count.R` re-derives all of them from the saved fits and
 is what any `n_par` column should cite.
+
+## Saved `wock-data-*.rds` files go stale as the data contract grows
+
+Two independent instances, both found on 2026-12-03 while validating the
+`grp_t0` refactor:
+
+- Every list saved before that day lacks `n_grp_t0` and `grp_t0`, which the
+  new Stan models require. Patch with
+  `d$n_grp_t0 <- d$n_grp_init; d$grp_t0 <- d$grp_init`, which is what those
+  lists meant (`add_t0()` in `_scripts/grp-t0-validate.R`).
+- `_data/wock-data-np_wide_total0_nc384_t.rds`, entry 54's list, predates
+  `start_dist` ENTIRELY and will not load into any current build:
+  `variable does not exist ... variable name=start_dist`. There is no
+  patching it sensibly; rebuild the configuration from the csv instead.
+
+So a saved data list is not a durable record of a fit's input. Rebuilding
+from `_data/wockner-cleaned.csv` plus the config is.
+
+## A length-1 R vector has no `dim`, and Stan rejects it for `vector[1]`
+
+Subsetting an `n_grp_init`-sized field down to one element gives
+`dims declared=(1); dims found=()` at data initialization. `as.array(x[1])`
+keeps the dimension. Hits whenever a grouping is collapsed to a single level.

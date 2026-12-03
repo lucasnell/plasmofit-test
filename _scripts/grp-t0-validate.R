@@ -44,7 +44,9 @@
 MODE <- Sys.getenv("T0_VALIDATE", "new")
 LIVE <- "/home/lan68/R/x86_64-pc-linux-gnu-library/4.6"
 DEV  <- Sys.getenv("T0_VALIDATE_LIB", "/home2/lan68/plasmofit/.Rlib-t0")
-.libPaths(if (MODE == "old") LIVE else DEV)
+## DEV holds only plasmofit, so LIVE stays on the path behind it for the
+## dependencies; DEV first means its plasmofit is the one that loads.
+.libPaths(if (MODE == "old") LIVE else c(DEV, LIVE))
 suppressPackageStartupMessages({library(plasmofit); library(rstan)})
 rstan_options(threads_per_chain = 1L)
 options(width = 150)
@@ -131,8 +133,10 @@ cat("   which must be equal.\n\n")
 d14 <- add_t0(d71)
 d1  <- d14
 d1$n_grp_init <- 1L; d1$grp_init <- rep(1L, d14$n_ts)
-d1$mean_log_b_shape <- d14$mean_log_b_shape[1]
-d1$sd_log_b_shape   <- d14$sd_log_b_shape[1]
+## as.array, not [1]: a length-1 R vector has no dim, and Stan rejects it
+## for a `vector[1]` declaration ("dims declared=(1); dims found=()")
+d1$mean_log_b_shape <- as.array(d14$mean_log_b_shape[1])
+d1$sd_log_b_shape   <- as.array(d14$sd_log_b_shape[1])
 p14 <- probe(d14, "archer_fit_pooled_cl", 20261205)
 p1  <- probe(d1,  "archer_fit_pooled_cl", 20261205)
 cat(sprintf("   grp_init 14 levels: %d parameters;  grp_init 1 level: %d parameters\n",
@@ -226,7 +230,9 @@ dG <- archer_stan_data(paras_df, series = "id", time = "time", abundance = "para
                        grp_sd = "obs_error", grp_t0 = "id",
                        sd_log10_total0 = 1, n_c = 384L, start_dist = 1L,
                        start_window = 24, start_shape_cap = 14, center_cl = 0L,
-                       calc_log_lik = 0L)
+                       ## match dS, which inherited this from entry 71's
+                       ## saved list; it is a switch, not part of the model
+                       calc_log_lik = as.integer(dS$calc_log_lik))
 shared <- intersect(names(dG), names(dS))
 bad <- shared[!vapply(shared, \(k) isTRUE(all.equal(unname(as.vector(dG[[k]])),
                                                     unname(as.vector(dS[[k]])),
@@ -236,5 +242,39 @@ cat(sprintf("   %d shared elements; differing: %s\n", length(shared),
 cat(sprintf("   n_grp_init %d, n_grp_t0 %d, n_grp_R %d, n_grp_cl %d, n_grp_sd %d\n",
             dG$n_grp_init, dG$n_grp_t0, dG$n_grp_R, dG$n_grp_cl, dG$n_grp_sd))
 stopifnot(length(bad) == 0, dG$n_grp_init == 1L, dG$n_grp_t0 == 177L)
+
+cat("\nH. WHAT THE REFACTOR BOUGHT. Milliseconds per grad_log_prob call,\n")
+cat("   median of 20, single-threaded, at a fixed unconstrained point. The\n")
+cat("   fitted entry 71 measured 16.7 ms per gradient in production\n")
+cat("   (claude/findings.md, \"Pooling cycle_length\"), which is the figure\n")
+cat("   the first row should land near. `combos` is the number of distinct\n")
+cat("   trajectories one gradient evaluates.\n\n")
+bench <- function(d, lab, combos) {
+    f <- handle(d, "archer_fit_pooled_cl"); np <- rstan::get_num_upars(f)
+    set.seed(1); uu <- rnorm(np, 0, 0.3)
+    rstan::grad_log_prob(f, uu)
+    tm <- median(replicate(20, system.time(rstan::grad_log_prob(f, uu))[["elapsed"]]))
+    cat(sprintf("   %-46s combos %3d   n_par %3d   %7.1f ms\n", lab, combos, np, 1000 * tm))
+    1000 * tm
+}
+dH <- dS; dH$calc_log_lik <- 0L
+dH768 <- dH; dH768$n_c <- 768L
+d14H <- d14; d14H$calc_log_lik <- 0L
+## The brute-force alternative the refactor was meant to avoid: grp_init =
+## series, so log10_total0 is per series WITHOUT the split and the combo key
+## carries all 177. Measured here rather than assumed, because the case for
+## the refactor rested on this being much slower.
+dBF <- dH; dBF$n_grp_init <- dH$n_ts; dBF$grp_init <- seq_len(dH$n_ts)
+dBF$mean_log_b_shape <- rep(d14$mean_log_b_shape[1], dH$n_ts)
+dBF$sd_log_b_shape   <- rep(d14$sd_log_b_shape[1],   dH$n_ts)
+dBF768 <- dBF; dBF768$n_c <- 768L
+t14  <- bench(d14H,   "entry 71 as run, n_c 384", 14)
+t1   <- bench(dH,     "grp_init 1, grp_t0 = series, n_c 384", 1)
+tBF  <- bench(dBF,    "grp_init = series (brute force), n_c 384", 177)
+t768 <- bench(dH768,  "grp_init 1, grp_t0 = series, n_c 768", 1)
+tBF8 <- bench(dBF768, "grp_init = series (brute force), n_c 768", 177)
+cat(sprintf("\n   per-series total0 at n_c 384 costs %.2fx entry 71 with the split and\n", t1 / t14))
+cat(sprintf("   %.2fx without it; at n_c 768, %.2fx and %.2fx.\n",
+            tBF / t14, t768 / t14, tBF8 / t14))
 
 cat("\nALL CHECKS PASSED\n")

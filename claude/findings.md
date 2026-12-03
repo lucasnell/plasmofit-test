@@ -6464,3 +6464,67 @@ that pooling the cycle length removes this mode by construction, which is
 what entries 69-72 show, so the two results are one finding: the second mode
 lives in the per-trial `cycle_length` hierarchy.
 
+
+## Splitting `grp_t0` from `grp_init`, and what it actually bought
+
+Package commit `f3046ab` (2026-12-03). `log10_total0` used to be built into
+the trajectory, which put it in the likelihood's deduplication key
+`(grp_init, grp_cl, grp_R)` and meant one trajectory evaluation per series
+as soon as the inoculum size varied by series. It is now applied per
+observation AFTER the deduplicated trajectory, indexed by a new grouping
+`grp_t0` that `archer_stan_data()` defaults to the `grp_init` column.
+
+The change rests on one measured fact, not an argument: the chain is linear
+and every start function returns `total0 * softmax(...)`, so the whole
+trajectory is proportional to `10^log10_total0`. Over `log10_total0` from
+−2 to 3 the worst departure from exact proportionality is **6.7e-16**
+(`_scripts/nc-choice-probe.R`, `_data/nc-choice-probe-2026-12-03.txt`).
+
+**Validation**, `_scripts/grp-t0-validate.R`,
+`_data/grp-t0-validate-2026-12-03.txt`, against a reference captured from
+the pre-change build in the live library before it was touched. Every row
+is a `stopifnot` gate, not a report.
+
+| check | what | result |
+|---|---|---|
+| A | `pooled_cl`, `start_dist` 1, 24 h, 59 par: log_prob and every gradient component at 8 fixed unconstrained points vs the pre-change build | 2.9e−11, 3.0e−10 |
+| B | `no_pool`, `start_dist` 0, whole cycle, 113 par: same | 2.9e−11, 9.3e−10 |
+| C | `grp_init` collapsed to 1 level vs 14, both 14 total0 groups, shared start — the same model | 5.8e−11, 3.5e−10 |
+| D | per-series total0: 222 parameters as declared; gradient vs central differences | 6.9e−09 relative |
+| E | Stan's `log_lik` vs an R-side reconstruction of all 1130 entries | 1.1e−09 |
+| F | matrix-exponential cross-check (`run_check`) at `n_c` 96 | 4.1e−13 |
+| G | `archer_stan_data(grp_init = "one", grp_t0 = "id")` vs the hand-patched list, 53 shared elements | identical |
+
+**The speed claim I made for it was wrong, by a factor of about six.** I
+argued the refactor was needed because a per-series `log10_total0` would
+multiply the forward-map work 12.6×, from 14 trajectory combos to 177.
+Measured, it does not. Cells: milliseconds per `grad_log_prob` call,
+median of 20, single-threaded, at one fixed unconstrained point; `combos`
+is the number of distinct trajectories one gradient evaluates.
+
+| grouping | combos | n_par | `n_c` 384 | `n_c` 768 |
+|---|---|---|---|---|
+| entry 71 as run | 14 | 59 | 31.5 ms | -- |
+| `grp_init` 1, `grp_t0` = series (the split) | 1 | 222 | 31.0 ms | 72.5 ms |
+| `grp_init` = series (brute force) | 177 | 222 | 60.0 ms | 158.5 ms |
+
+**The split is worth 1.9× at `n_c` 384 and 2.2× at 768, not 12.6×.** The
+error was assuming per-gradient cost is proportional to the combo count.
+It is not: `ew_poly_eval` costs per (combo, observation time) pair, not per
+combo, and a large part of each gradient — building the `3*n_c − 1` D/C
+vector, the `lgamma` arrays, the autodiff tape — does not scale with the
+combo count at all. Going from 14 combos to 177 roughly doubled the cost;
+going from 14 to 1 saved essentially nothing (0.98×).
+
+So the refactor was NOT required to make per-series inoculum sizes
+affordable: brute force at `n_c` 768 would be 5.0× entry 71's per-gradient
+cost, which is a few hours, not days. What it is still worth keeping for is
+that it separates two groupings that are not the same question — whose
+STARTING AGE DISTRIBUTION a series uses, and whose INOCULUM SIZE — so a
+later model can have a per-unit start and a per-series inoculum at once,
+which `grp_init` alone cannot express.
+
+**Cost projection for the two variants** at `n_c` 768 with the split: 2.3×
+entry 71's per-gradient cost, so **3-4 h if the leapfrog count holds**, and
+more if 222 parameters against 59 makes the geometry harder. Entry 71 ran
+1.47 h.
