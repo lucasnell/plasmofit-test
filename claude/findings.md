@@ -6726,11 +6726,13 @@ prior median R of **5.96** and a 95% range of 0.94 to 24.50. The posterior
 sits at 17.5, far above the prior's centre, and `max_R` is nowhere near
 binding. The data are pushing R up against the prior, not following it.
 
-**It is not an artefact of the forward model either.** A linear regression
-of log10(parasites/uL) on time with a free intercept per series -- the same
-per-series freedom entry 75 added -- gives a common slope of **0.029722
-+/- 0.000690 log10 per hour** over all 1130 observations. That slope fixes
-what R must be for ANY model that explains these data by multiplication:
+**Nor is it an artefact of the fitting machinery.** A linear regression of
+log10(parasites/uL) on time with a free intercept per series -- the raw
+`para` column of `_data/wockner-cleaned.csv`, all 1130 observations in 177
+series, `lm(log10(para) ~ 0 + id + time)` -- gives a common slope of
+**0.029722 +/- 0.000690 log10 per hour**. The slope itself is a property of
+the data and of nothing else. Converting it to R needs a cycle length and
+one assumption, which is checked below:
 
 | cycle length (h) | implied R | 95% from the slope |
 |---|---|---|
@@ -6739,8 +6741,55 @@ what R must be for ANY model that explains these data by multiplication:
 | 41.242, entry 75 | **16.82** | 14.79-19.12 |
 | 45.000 | 21.75 | 18.91-25.03 |
 
-Entry 75's fitted R of 17.51 is essentially the regression's 16.82 at the
-same cycle length. **The model is reporting the data's own growth rate.**
+### The assumption that mapping needs, and what it is worth
+
+**Lucas pushed back on this on 2026-12-03, and was right to.** The data are
+circulating iRBC and so is the model's observable, and this project has
+already found that naive readings of the circulating signal mislead -- the
+observable period is not `cycle_length` (settled 2026-10-07), and the
+apparent period even depends on which marker times it (2026-10-28). Reading
+R off a slope assumes the CIRCULATING FRACTION has no trend across the
+window. If it does, the slope measures growth plus that trend.
+
+Tested rather than assumed, in `_scripts/circ-fraction-slope.R`, output
+`_data/circ-fraction-slope-2026-12-03.txt`. In this model the total
+population is exactly `total0 * R^(t/cycle_length)`, so the circulating
+fraction `f(t)` is the forward map divided by that. At entry 75's posterior
+means, the cycle-averaged f is **0.3945 at 72 h, 0.4091 at 144 h and 0.4047
+at 216 h -- a 2.6% change across the whole window.**
+
+| quantity | log10 per hour |
+|---|---|
+| total population, `log10(R)/cycle_length` | 0.030144 |
+| the model's own noiseless CIRCULATING trajectory, regressed on the real observation times | 0.029769 |
+| the real data, regressed | 0.029722 +/- 0.000690 |
+
+**The circulating-only view costs 1.24% of the slope**, and correcting for it
+moves the data-implied R from 16.82 to **17.43**, against entry 75's fitted
+**17.51**. So the fitted R and the raw growth of the data are the same fact,
+and the distortion this project has been right to worry about is, for this
+quantity, negligible.
+
+**Why this channel is robust where the period channel is not.** The period
+distortion is a within-cycle, phase-based effect: a one-sided visibility
+window convolved with a broadening distribution moves the peak. The slope is
+a cycle-averaged, amplitude-based quantity, and the broadening affects it
+only through the slow drift in mean visibility measured above. The two are
+different channels and findings.md already separates them under "How much of
+the real-data shift this accounts for".
+
+**What the check does NOT do.** It is internal: it uses the model's own
+sequestration curve, which is FIXED DATA from the Kriek/Archer sigmoid and
+is never estimated. If that curve is wrong in a way that makes real f(t)
+trend, the correction is wrong by the same amount. The check also cannot
+make the regression independent evidence -- once corrected it reproduces the
+fitted R almost exactly, which is the point: **the regression is not a
+second measurement of R, it is a demonstration that R is set by the data's
+net growth rather than by the priors, the hierarchy, or the sampler.**
+It does, however, cover one thing worth covering: the regression was run on
+the REAL observation times, so any systematic correlation between sampling
+time and cycle phase -- Greischar & Childs's first mechanism -- would have
+shown up in the model's own regressed slope, and did not.
 
 ### The anchor, and the comparison that matters
 
@@ -6776,16 +6825,16 @@ GOAL names.
 ### Turned round, this bounds the cycle length
 
 The data's growth is fixed, so a ceiling on R is a ceiling on cycle length:
-`cl_max = log10(R_max) / slope`. This assumes only that the observed net
-growth IS per-cycle multiplication, so it is nearly free of the model.
+`cl_max = log10(R_max) / slope`. It assumes the observed net growth IS
+per-cycle multiplication, and it inherits the 1.24% circulating-fraction
+correction measured above -- the corrected column is the one to quote.
 
-| ceiling on R | where it comes from | cl_max (h) |
-|---|---|---|
-| 18.0 | median burst size, 100% invasion | **42.2** |
-| 15.0 | median burst size low end, 100% invasion | **39.6** |
-| 14.4 | 18 merozoites at 80% invasion | 39.0 |
-| 9.0 | 18 merozoites at 50% invasion | 32.1 |
-| 8.0 | 3D7's reported in vitro PMR | 30.4 |
+| ceiling on R | where it comes from | cl_max naive (h) | cl_max corrected (h) |
+|---|---|---|---|
+| 18.0 | median burst size, 100% invasion | 42.2 | **41.7** |
+| 15.0 | median burst size low end, 100% invasion | 39.6 | **39.1** |
+| 14.4 | 18 merozoites at 80% invasion | 39.0 | 38.5 |
+| 8.0 | 3D7's reported in vitro PMR | 30.4 | 30.0 |
 
 **Every converged fit here (40.8-41.8 h) survives only the most generous
 reading**: burst size 18 at near-perfect invasion. Wockner et al.'s 38.8 h
