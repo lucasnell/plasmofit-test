@@ -910,3 +910,46 @@ is affected, but the trap had been live since the driver was written.
 `modifyList(base, cfg$data)` is the fix: later values replace earlier ones,
 and with no overrides it returns the base list unchanged. Carried in
 `wockner-fit-t0.R` until that folds back (`TODO.md`).
+
+## `git add -A` in this repo sweeps in whatever is sitting in `_data`
+
+`_data/` is **not** wholesale gitignored, whatever `CLAUDE.md` used to say:
+89 `.txt`, 10 `.csv` and 2 `.json` outputs are tracked there deliberately,
+so the directory is staged by default. On 2026-12-02 a bare `git add -A`
+therefore committed `_data/kriek-archer/` and `_data/param-papers/` --
+13.2 MB of other people's PDFs, extracted from tarballs that were themselves
+gitignored, plus ten macOS `._*` resource forks. Nobody noticed for a day,
+and it took a history rewrite to undo (see below).
+
+Stage deliberately: name the paths, or run `git status --porcelain` and read
+it before `git add -A`. `*.pdf` and `pdfs/` are now ignored, which closes
+this particular hole but not the general one.
+
+## The history rewrite of 2026-12-03, and how to undo it
+
+`git filter-branch --index-filter 'git rm -r --cached --ignore-unmatch
+_data/kriek-archer _data/param-papers' -- 1984e1f~1..HEAD`, then
+`refs/original` dropped, reflog expired, `git gc --prune=now`, then
+`git push --force-with-lease origin main`.
+
+- 20 commits rewritten, `1984e1f`..`576951e` becoming `...`..`bce7277`;
+  297 commits preserved; the working tree is **byte-identical** before and
+  after (`git diff` between the old and new tips was empty, because the
+  files had already been untracked in the commit before).
+- `.git` went from 116 MB to **4.9 MB**. Most of that is not the PDFs: the
+  reflog expiry and repack accounted for the rest.
+- No commit hash cited in any `.md` fell in the rewritten range. Checked
+  before running: the only in-repo hashes cited anywhere are `0538cd2`,
+  `071cd34` and `4ab83b9`, all older.
+- **The undo** is `_data/plasmofit-test-pre-pdf-rewrite-2026-12-03.bundle`,
+  14.7 MB, `git bundle verify`d as a complete history, gitignored via
+  `_data/*.bundle`. `git clone <bundle> restored-repo` brings back
+  everything as it stood at `45f113b`.
+
+## `reports/visible-period-bshape*.pdf` are not on `main`
+
+They live on `worktree-cycle-length-bias-doc`, an unmerged branch backing the
+git worktree at `.claude/worktrees/cycle-length-bias-doc`. That is why
+`git log --all` finds commits adding them while `git ls-files` on `main`
+does not, and why the three PDF blobs survive a `gc` that cleared everything
+else. Left alone deliberately -- the branch may hold unmerged work.
