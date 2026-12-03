@@ -953,3 +953,37 @@ git worktree at `.claude/worktrees/cycle-length-bias-doc`. That is why
 `git log --all` finds commits adding them while `git ls-files` on `main`
 does not, and why the three PDF blobs survive a `gc` that cleared everything
 else. Left alone deliberately -- the branch may hold unmerged work.
+
+## The `cycle-length-bias-doc` worktree branch carried uncorrected claims for six weeks
+
+Closed 2026-12-03. A git worktree at `.claude/worktrees/cycle-length-bias-doc`
+held a branch that diverged from `main` at `7784775` (2026-10-18) and was
+never merged. By the time it was found, `main` was 123 commits ahead and the
+branch 9. `.claude/worktrees/` is gitignored, so nothing in `git status` ever
+pointed at it.
+
+**What main was missing is the lesson, not the branch.** Three claims on
+`main` had been corrected on the branch and nowhere else:
+
+- the `no_hier` bias is **-0.128 h over 6 pairs**, not ~-0.25 h over 2;
+- `wide_nuis` widens the **`b_shape` and `log10_total0` priors together**,
+  not all five nuisance priors (two places in `findings.md`, one in the
+  shared report);
+- widening the `log10_total0` prior **alone** gains **102.6 elpd (se 10.7)**;
+  the 104.7 (se 12.8) in `CLAUDE.md`'s settled decision of 2026-09-24 is the
+  inoculum-anchored prior's gain.
+
+Plus a baseline bias of +2.07 h over all seven `default` datasets against the
++1.97 h from reps 1-3 quoted throughout, two findings sections, seven
+scripts, and the corrected version of the shared report.
+
+**How it was resolved**, which is the method to reuse: not `git merge`.
+`git merge-file -p <current> <base> <branch>` per file, which merged
+`findings.md`, `scripts.md` and `CLAUDE.md` cleanly and left one conflict in
+`PROJECT_INDEX.md`; then `git checkout <branch> -- <paths>` for files `main`
+had never touched since the merge base. A plain merge would have dragged an
+October `PROJECT_INDEX.md`, `TODO.md` and `wockner-fit.R` over the top of six
+weeks of work.
+
+**The check worth repeating:** `git worktree list` and
+`git for-each-ref refs/heads` occasionally, not just `git status`.
