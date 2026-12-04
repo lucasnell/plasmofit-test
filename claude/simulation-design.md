@@ -312,3 +312,65 @@ PMR near 17 (entry 75's R = 17.51; the model-free slope 16.8 at 41.2 h), so
 this is the cell that asks the question that matters: **when the truth is
 what these data imply, what do the published methods return?** Before Garg
 raised the burst size it could not have been asked at all.
+
+## CORRECTION 2026-12-04: the gap was my measurement, not the generator
+
+Lucas asked whether the gap between the naive PMR formula and the simulated
+value is the inoculum's non-equilibrium stage structure.
+`_scripts/pmr-formula-gap.R`, output `_data/pmr-formula-gap-2026-12-04.txt`.
+**It is mostly neither the formula nor the transient. It is the way I was
+measuring the realised PMR.**
+
+**The two closed-form corrections are small.** Generation-time dispersion
+moves the per-cycle growth from `R0` to `exp(n (R0^(1/n) - 1))`, the
+Euler-Lotka root: **+0.42%** at R0 6 and **+1.01%** at R0 16, with n 384.
+Merozoites not being at quasi-steady state moves it **-0.2 to -0.4%**, the
+other way. Neither approaches the 5% seen.
+
+**The measurement is phase-sensitive by +/-8%.** Sliding a window of exactly
+THREE CYCLES outward from 72 h, with `p` calibrated so the 72 h window gives
+exactly 6:
+
+| window start (h) | 72 | 92 | 112 | 132 | 152 | ... | 312 |
+|---|---|---|---|---|---|---|---|
+| realised PMR, 40 h cycle | 5.588 | 6.599 | 5.619 | 6.573 | 5.647 | ... | 5.740 |
+
+It alternates with the cycle and converges only slowly toward about 6.1. A
+log-linear fit over a whole number of cycles does NOT average the
+oscillation out: for `y = A e^{rt} g(t)` with `g` periodic, the OLS slope
+picks up `cov(t, log g)` over the window, which is phase-dependent even when
+the window spans exactly n periods.
+
+**Started from a near-stable age distribution the generator agrees with
+theory.** Taking the state the model itself reached at 400 h and measuring
+over the next three cycles:
+
+| cycle | from the inoculum, 72-216 h | from a near-stable start | Euler-Lotka |
+|---|---|---|---|
+| 40 h | 6.0001 (by construction) | 6.0910 | 6.0252 |
+| 48 h | 6.0001 (by construction) | 6.0175 | 6.0252 |
+
+The residual is the same phase sensitivity. **The inoculum transient is real
+but small**, and it decays over many more cycles than the observed window
+holds -- which is itself worth knowing, since it means the observation
+window never sees a stable age distribution.
+
+### What has to change
+
+**The truth was badly defined.** "Realised per-cycle multiplication over
+72-216 h" carries +/-8% of phase artefact, so cells labelled PMR 16 could
+differ from each other by more than the bias we are trying to measure.
+Replace it with:
+
+- **truth = `exp(n (R0^(1/n) - 1))` where `R0 = beta * f * exp(-muR*alpha)`**,
+  closed form, exact, phase-free, and computed rather than searched; and
+- **`p` computed from the target, not calibrated.** The root-find was
+  chasing a noisy objective, which is also what let it land in the broken
+  region above `f` 0.85 (see the grid scan). Dropping it removes ~8
+  simulations per cell.
+- **verify once**, not per cell, with a phase-AVERAGED measurement: average
+  the log-linear slope over window starts spanning one full cycle.
+
+This supersedes "THE NAIVE FORMULA IS NOT THE TRUTH, which is why p is
+calibrated" above. The naive formula IS nearly the truth; it needs only the
+Euler-Lotka correction, which is 0.4-1.0% and known in closed form.
