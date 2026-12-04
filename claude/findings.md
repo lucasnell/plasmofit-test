@@ -7119,3 +7119,100 @@ full-fit posterior mean against the good-mode one.
 One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
+
+## The recovery test, current methods: both are biased, and the sine-wave's bias does NOT rescue our cycle length
+
+`_scripts/simstudy-cheap-arm.R`, output
+`_data/simstudy-cheap-arm-2026-12-04.txt` and the draws in
+`_data/simstudy-cheap-arm-2026-12-04.rds`. 26 cells, **100 replicates
+each**, generated from Pak et al.'s structure with Kriek/Archer
+sequestration at a known cycle length and per-cycle growth, observed on the
+real 177-series design over the real 72-216 h window, with per-series level
+sd 0.419 and observation error sd 0.424 on log10.
+
+**STATED SIMPLIFICATION: every simulated subject shares one noiseless
+trajectory, differing only in level and noise.** Real subjects differ in
+phase too (entry 63's per-unit phases span 7.75-38.92 h). Identical phases
+make every oscillation coherent and so make the task EASIER for a period
+estimator. **Every bias below is a lower bound.**
+
+### Cycle length
+
+Mean bias in hours, estimate minus truth, over 100 replicates per cell.
+
+| truth | G 4 | G 8 | G 12 | G 16 | G 20 | G 24 |
+|---|---|---|---|---|---|---|
+| sine-wave, 40 h | -1.67 | -1.45 | -1.03 | -0.80 | -0.57 | -0.27 |
+| sine-wave, 48 h | +1.10 | +0.83 | +0.54 | +0.46 | +0.28 | +0.18 |
+| peak-to-peak, 40 h | -0.97 | -0.79 | -1.08 | -1.33 | -1.23 | -1.35 |
+| peak-to-peak, 48 h | **-17.05** | **-15.96** | **-15.03** | -14.76 | -14.34 | -13.86 |
+
+(burst size barely matters; values shown are `beta` 16 at G 4-12 and 22 or
+34 above, and the three burst sizes agree to about 0.1 h.)
+
+**The sine-wave fit is biased, and the bias shrinks as growth rises**, from
+-1.67 h at G 4 to -0.27 h at G 24 on a 40 h truth. It also FLIPS SIGN with
+the cycle length: short at 40 h, long at 48 h.
+
+**Peak-to-peak collapses at a 48 h truth**, reporting 31-34 h. The likely
+mechanism, untested: 72-216 h is 144 h, three cycles at 48 h, and with 4-8
+observations per series the detector is finding noise rather than cycles.
+At 40 h (3.6 cycles) it is only ~1 h short.
+
+The period profile had more than one local minimum in **0.0%** of 2600
+fits, so the concern about a coarse grid missing a harmonic was unfounded.
+
+### THE NUMBER THAT MATTERS, and it does not favour us
+
+Fitting the sine-wave bias at a 40 h truth gives
+`bias(G) = -2.727 + 0.691 log G`, so **-0.81 h at G = 16**, the growth these
+data actually show.
+
+- A true cycle of **40 h** would make the sine-wave report **39.19 h**.
+- For it to report Wockner et al.'s **38.8 h**, the truth would be
+  **39.61 h**.
+- For a truth of **41.24 h** (entry 75) it would have reported about
+  **40.4 h**, not 38.8.
+
+**So Wockner's 38.8 h is consistent with a true cycle near 39.6 h, and is
+NOT consistent with our 41.2 h even after their method's own bias is
+removed.** The sine-wave bias is real, is in the direction we expected, and
+accounts for roughly a third of the 2.4 h gap -- it does not close it.
+
+Three things qualify that, none of which is an escape:
+1. identical phases make -0.81 h a LOWER bound, so the implied truth is a
+   lower bound too, and more phase spread moves it up;
+2. the bias function is the GENERATOR's, and applying it to real data
+   assumes the generator is right about the mechanism;
+3. **our own model has not been run on this generator**, so nothing here
+   says we are less biased. That is the missing half and it is now the
+   single most important thing outstanding.
+
+### Multiplication rate
+
+Ratio of estimate to truth, mean over 100 replicates.
+
+| estimator | 40 h truth | 48 h truth |
+|---|---|---|
+| log-linear slope read over the TRUE cycle | 1.08-1.31 | 1.09-1.18 |
+| **PMR48**, Wockner's convention | **1.46-2.61** | 1.09-1.18 |
+| PMRobs, median over pairs | 1.10-1.14 | 1.12-1.20 |
+| PMRobs, maximum over pairs | 167-231 | 83-97 |
+
+**PMR48's inflation at a 40 h cycle is mostly the denominator.** Reading a
+40 h cycle's growth over 48 h raises the exponent by 48/40, which alone
+turns a true 16 into 16^1.2 = 29. At a 48 h truth the convention matches
+the cycle and the ratio drops to 1.15. That is a correctable convention
+error, not a deep bias.
+
+**The 200-fold PMRobs figure is my rendering, not their method.** Taking the
+maximum over every pair of observations about one cycle apart is an
+extreme-value statistic: with lognormal error of sd 0.424 on log10, a single
+pair can be inflated 50-fold by noise alone. The MEDIAN over the same pairs
+is 1.10-1.20, in line with every other estimator. Greischar & Childs's
+PMRobs is almost certainly not the max over all pairs within all subjects,
+and **the max row should not be quoted as a property of their method.**
+
+Everything that does survive overestimates the multiplication by **10-30%**
+even when read over the true cycle, which is the direction Greischar &
+Childs argue for, at a much smaller magnitude than the published gap.
