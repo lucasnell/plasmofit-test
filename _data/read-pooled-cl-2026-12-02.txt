@@ -1,0 +1,158 @@
+Read 4 pooled-cl fits: entries 69, 70, 71, 72. Not finished: 
+
+0. PAIRING CHECK. The two members of a pair must have been handed the
+   same Stan data list, so that any difference is the model's. Compared
+   with identical() on the saved wock-data-*.rds, element by element,
+   ignoring only the model name itself.
+
+   13 h: entries 69 and 64, 51 elements, identical: YES
+   18 h: entries 70 and 65, 51 elements, identical: YES
+   24 h: entries 71 and 66, 51 elements, identical: YES
+   27 h: entries 72 and 67, 51 elements, identical: YES
+
+1. THE GATE, pooled against per-trial at the same window. max R-hat is
+   over all monitored quantities and must be below 1.05 for the fit to be
+   a posterior at all. ESS min is the smallest effective sample size over
+   the same quantities. div is divergent transitions out of the total
+   post-warmup draws, 8 chains x 1000. Wall is the longest chain's
+   warmup plus sampling time, in hours.
+
+   window  model      entry   max R-hat        ESS min   divergent/draws   wall (h)
+    13 h   pooled      69      1.001 PASS     2759          0/ 8000       2.01
+    13 h   per-trial   64     21.752 FAIL        4         33/ 8000       5.92
+    18 h   pooled      70      1.002 PASS     2852          0/ 8000       1.41
+    18 h   per-trial   65     19.540 FAIL        4        125/ 8000       5.02
+    24 h   pooled      71      1.002 PASS     3166          0/ 8000       1.47
+    24 h   per-trial   66     20.375 FAIL        4         11/ 8000       4.35
+    27 h   pooled      72      1.002 PASS     2871          0/ 8000       1.84
+    27 h   per-trial   67     14.422 FAIL        4         23/ 8000       6.04
+
+2. WHERE THE WORST R-hat SITS, pooled fits only. The six monitored
+   quantities with the largest R-hat, named. In the per-trial rungs all
+   six were cycle_length[j]; if pooling moved the problem rather than
+   removing it, a different name appears here.
+
+   entry 69 (13 h): log_lik[754] 1.001  log_lik[520] 1.001  log_lik[778] 1.001  log_lik[474] 1.001  log_lik[490] 1.001  log_lik[793] 1.001
+   entry 70 (18 h): log_lik[59] 1.002  log_lik[65] 1.002  log_lik[78] 1.001  log_lik[35] 1.001  log_lik[96] 1.001  log_lik[50] 1.001
+   entry 71 (24 h): log_lik[83] 1.002  log_lik[76] 1.002  log_lik[40] 1.002  lp__ 1.002  log_lik[63] 1.002  log_lik[55] 1.002
+   entry 72 (27 h): lp__ 1.002  log_lik[897] 1.001  log_lik[231] 1.001  log_lik[104] 1.001  eta_R[1] 1.001  logit_R[1] 1.001
+
+3. PER-CHAIN lp__, pooled fits only. Posterior mean of the log density
+   in each of the 8 chains, post-warmup, and the gap between the best and
+   worst chain in log units. A large gap with the rest clustered is one
+   stuck chain; chains spread evenly is a general failure.
+
+   entry 69 (13 h):   -914.7   -915.3   -915.2   -915.1   -914.7   -914.6   -915.0   -915.1 | gap     0.7
+   entry 70 (18 h):   -904.6   -904.6   -904.4   -904.7   -904.4   -904.4   -904.3   -904.6 | gap     0.4
+   entry 71 (24 h):   -902.9   -903.2   -902.5   -902.7   -902.8   -902.7   -902.8   -903.2 | gap     0.7
+   entry 72 (27 h):   -902.0   -902.4   -902.2   -902.7   -902.8   -902.5   -901.9   -902.7 | gap     0.9
+
+4. CYCLE LENGTH, in hours. For a pooled fit there is one cycle_length
+   for all 13 trials, so the cells are its posterior mean, posterior sd,
+   and 2.5-97.5% quantiles over the 8000 post-warmup draws. For the
+   per-trial counterpart the mean is over draws AND the 13 trials, the
+   range is of the 13 trial posterior means, and sigma_logit_cl is the
+   hierarchy's own sd on the logit scale. Bounds are 35 and 50 h.
+   A per-trial fit that FAILS the gate is not a posterior and its number
+   is shown only to locate the pooled one against it.
+
+   window  model      entry    mean     sd      2.5%     97.5%    per-trial range    sigma_logit_cl   gate
+    13 h   pooled      69    41.037  0.150   40.751   41.334    41.04- 41.04           --    PASS
+    13 h   per-trial   64    42.951  1.818   40.855   46.177    41.44- 45.19        1.085    FAIL
+    18 h   pooled      70    41.179  0.193   40.823   41.586    41.18- 41.18           --    PASS
+    18 h   per-trial   65    42.454  1.849   40.847   47.317    41.00- 44.21        0.816    FAIL
+    24 h   pooled      71    41.022  0.184   40.706   41.431    41.02- 41.02           --    PASS
+    24 h   per-trial   66    42.457  2.036   40.749   46.750    40.92- 44.13        0.837    FAIL
+    27 h   pooled      72    40.971  0.183   40.662   41.379    40.97- 40.97           --    PASS
+    27 h   per-trial   67    41.370  0.958   40.688   43.952    40.20- 43.33        0.447    FAIL
+
+5. IS THE WINDOW STILL BINDING? Posterior mean +/- sd of the two shared
+   Beta shapes, then the sd of the STARTING AGES in hours they imply,
+   computed per draw as w*sqrt(ab/((a+b)^2(a+b+1))) and averaged over
+   draws. `widest` is what a uniform start on that window would give,
+   w/sqrt(12); `% of widest` is the posterior mean over it. The per-trial
+   ladder held the implied sd at 3.23-3.60 h at every window from 13 to
+   34 h while the ceiling tripled.
+
+   window  model      entry    cap    start_alpha        start_beta       sd of ages   widest   % of widest
+    13 h   pooled      69      3    1.048 +/- 0.048    1.785 +/- 0.317     3.21 h    3.75 h       85.6%
+    13 h   per-trial   64      3    1.036 +/- 0.041    1.759 +/- 0.271     3.23 h    3.75 h       86.0%
+    18 h   pooled      70      7    1.090 +/- 0.084    2.708 +/- 0.426     3.73 h    5.20 h       71.8%
+    18 h   per-trial   65      7    1.091 +/- 0.110    2.915 +/- 0.448     3.60 h    5.20 h       69.2%
+    24 h   pooled      71     14    1.186 +/- 0.165    4.981 +/- 0.566     3.54 h    6.93 h       51.1%
+    24 h   per-trial   66     14    1.152 +/- 0.184    5.038 +/- 0.763     3.50 h    6.93 h       50.6%
+    27 h   pooled      72     18    1.225 +/- 0.193    6.183 +/- 0.630     3.46 h    7.79 h       44.4%
+    27 h   per-trial   67     18    1.234 +/- 0.224    6.523 +/- 0.830     3.35 h    7.79 h       42.9%
+
+6. PREDICTION, PSIS-LOO over the same 1130 observations. The saved LOO
+   object is a list of two groupings; `observation` is the
+   leave-one-observation-out one, which is what is comparable here.
+   Cells: elpd_diff relative to the best fit shown, with its standard
+   error; 0.0 marks the best, and more negative is worse. A difference
+   inside about two standard errors is not a separation. p_loo is the
+   effective number of parameters: the pooled models have 59 free ones
+   and the per-trial 73, so a p_loo far above that is a diagnostic of
+   multimodality, not a count. Counts are DEGREES OF FREEDOM in the
+   Stan parameters block, with a unit_vector[2] counted once; they are
+   re-derived from each fit by _scripts/par-count.R, not asserted.
+   EVERY fit here is listed, passing or not; the gate column says which
+   are posteriors. A comparison involving a FAIL is NOT reportable.
+
+   fit                    gate     elpd_diff    se_diff      elpd_loo        se      p_loo
+   72_pooled_27h          PASS         0.0        0.0        -895.7      28.8       57.8
+   71_pooled_24h          PASS        -0.2        0.2        -895.9      28.8       58.1
+   70_pooled_18h          PASS        -1.0        1.1        -896.7      29.0       57.9
+   69_pooled_13h          PASS        -9.5        4.4        -905.2      29.0       57.9
+   67_pertrial_27h        FAIL       -12.8       11.3        -908.5      27.9      113.1
+   65_pertrial_18h        FAIL      -147.7       13.6       -1043.4      26.5      204.5
+   66_pertrial_24h        FAIL      -149.3       13.4       -1045.0      26.6      204.8
+   64_pertrial_13h        FAIL      -254.4       15.8       -1150.1      25.7      270.1
+
+7. SAMPLER COST, pooled fits only. leapfrog/iter is the mean gradient
+   evaluations per post-warmup iteration over the 8 chains; treedepth is
+   their mean, and `at max` the percent of post-warmup iterations that hit
+   max_treedepth = 12; stepsize is the mean adapted step size. warmup and
+   sample are the longest chain's hours in each phase. ms/grad is that
+   chain's sampling seconds over its own post-warmup leapfrog count.
+   Entry 67 (27 h, per-trial, failed) ran at 217 leapfrog/iter and
+   20.5 ms/grad; entry 63 (13 h phase, passed) at 3926 and 18.3.
+
+   entry  window   leapfrog/iter  treedepth  at max   stepsize   warmup(h)  sample(h)  ms/grad
+    69    13 h          130        7.0     0.0%     0.0365       0.88       1.13     28.3
+    70    18 h          139        7.0     0.0%     0.0320       0.61       0.80     16.5
+    71    24 h          149        7.1     0.0%     0.0319       0.61       0.86     16.7
+    72    27 h          135        7.0     0.0%     0.0344       1.00       0.84     17.0
+
+8. AGAINST THE CONVERGED FIELD. The pooled fits are compared with every
+   other fit in this project that passes max R-hat < 1.05, so this is a
+   comparison among posteriors only and IS reportable. Same 1130
+   observations, same leave-one-observation-out PSIS-LOO, paired.
+   elpd_diff is relative to the best row and more negative is worse;
+   a gap inside about two se_diff is not a separation. n_par is the
+   model's free parameter count -- degrees of freedom in the Stan
+   parameters block, a unit_vector[2] counted once -- for reading p_loo
+   against; re-derived by _scripts/par-count.R.
+
+   fit                      n_par    elpd_diff    se_diff      elpd_loo        se      p_loo
+   63_perunit_phase_13h       87          0.0        0.0        -852.5      28.6       80.0
+   54_percycle_wholecycle     99         -2.1        5.9        -854.7      28.4       84.9
+   72_pooled_27h              59        -43.2       11.8        -895.7      28.8       57.8
+   71_pooled_24h              59        -43.4       11.8        -895.9      28.8       58.1
+   70_pooled_18h              59        -44.1       11.9        -896.7      29.0       57.9
+   69_pooled_13h              59        -52.7       12.5        -905.2      29.0       57.9
+
+9. CYCLE LENGTH AMONG THE PASSING FITS ONLY, in hours. Posterior mean
+   over draws and over whatever grouping that model has for cycle_length
+   (1 for pooled, 13 trials otherwise), with the 2.5-97.5% quantiles of
+   the draw-wise mean. Wockner et al.'s sine-wave fit on these data gives
+   38.8 h (95% CI 38.3-39.2).
+
+   fit                       mean     2.5%    97.5%
+   69_pooled_13h             41.037   40.751   41.334
+   70_pooled_18h             41.179   40.823   41.586
+   71_pooled_24h             41.022   40.706   41.431
+   72_pooled_27h             40.971   40.662   41.379
+   54_percycle_wholecycle    41.815   40.639   42.882
+   63_perunit_phase_13h      40.839   40.169   41.457
+
+DONE

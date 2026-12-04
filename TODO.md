@@ -95,7 +95,16 @@ available.
       shared error scale lets the likelihood trade mis-scaled residuals
       against the cycle length, it says where cycle-length information
       actually comes from. `claude/findings.md`, "The entry-76 reseed fails
-      worse".
+      worse". **Sharpened 2026-12-04** by the good-mode elpd comparison
+      (`_scripts/read-7576-goodmode-elpd.R`): 75 and 76 differ in ONE thing,
+      the error grouping, and on entry 76's own good mode that one change is
+      worth **61.4 elpd (se 18.0)** and **0.698 h of cycle length** against a
+      Monte Carlo error of 0.0035 h. The gain tracks each group's fitted
+      scale against the single pooled one at Spearman +0.698, so an
+      intermediate grouping is predicted to recover most of both. See
+      `claude/findings.md`, "Entry 75 against entry 76's good mode, on
+      PREDICTION". NOTE: this item is duplicated above under "Still open
+      from before"; keep one.
 - [x] **NOT rerunning entry 74 longer** (Lucas, 2026-12-04, "no 2"). It
       fails at max R-hat 1.596 on the circular `b_off_vec` offsets with no
       stuck chain, so iterations rather than seeds would be the fix, and at

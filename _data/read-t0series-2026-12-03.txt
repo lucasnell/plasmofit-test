@@ -1,0 +1,143 @@
+1. THE GATE for the two new fits. max R-hat is over all monitored
+   quantities and must be below 1.05 for the fit to be a posterior at
+   all; ESS min is the smallest effective sample size over the same;
+   div is divergent transitions out of 8 chains x 1000 post-warmup
+   draws; wall is the longest chain's warmup plus sampling, hours.
+   Entry 71, the nearest converged comparison, is shown beneath.
+
+   entry  n_par   max R-hat        ESS min   divergent/draws   wall (h)
+    75      210     1.026 PASS      288          0/ 8000       4.94
+    76      184    15.474 FAIL        4          0/ 8000       5.04
+    71       59     1.002 PASS     3166          0/ 8000       1.47
+
+2. WHERE THE WORST R-hat SITS, new fits only: the six monitored
+   quantities with the largest R-hat, named.
+
+   entry 75: logit_R 1.026  R[1] 1.026  R[2] 1.026  R[3] 1.026  R[4] 1.026  R[5] 1.026
+   entry 76: logit_cl 15.474  cycle_length[1] 12.420  cycle_length[2] 12.420  cycle_length[3] 12.420  cycle_length[4] 12.420  cycle_length[5] 12.420
+
+3. PER-CHAIN lp__, new fits only. Posterior mean of the log density in
+   each of the 8 chains, post-warmup, and the best-to-worst gap in log
+   units. A large gap with the rest clustered is one stuck chain.
+
+   entry 75:   -535.5   -536.6   -537.3   -535.9   -536.0   -536.5   -536.4   -536.4 | gap    1.8
+   entry 76:   -763.4   -619.1   -618.3   -617.0   -618.9   -618.0   -618.3   -617.6 | gap  146.4
+
+4. THE PARAMETERS THESE MODELS HAVE AND ENTRY 71 DOES NOT. Posterior
+   mean, sd and 2.5-97.5%% quantiles over the 8000 post-warmup draws.
+   delta_total0 is the common mean of the 177 series inoculum sizes on
+   the log10 scale (the anchor is 0, so it IS the grand mean);
+   sigma_total0 is the between-series sd the hierarchy estimates, whose
+   prior is half-normal(0, 1). `spread of the 177` is the sd ACROSS the
+   177 posterior means, which is the realised spread rather than the
+   hyperparameter.
+
+   entry   delta_total0              sigma_total0            spread of the 177   range of the 177
+    75    -1.225 (0.076) [-1.372,-1.077]   0.419 (0.027) [0.369,0.475]      0.381             -2.10 to  -0.32
+    76    -1.317 (0.259) [-2.042,-1.060]   0.421 (0.028) [0.369,0.477]      0.383             -2.30 to  -0.47
+
+   Entry 71 for scale: its 14 per-unit log10_total0 posterior means span
+   -1.625 to -0.271, sd across units 0.395, with no hierarchy over them
+
+5. DOES THE OBSERVATION ERROR SHRINK? sd_iRBC is the measurement error
+   on log10(iRBC + 1). Cells: posterior mean over draws for each error
+   group, then summarised over groups. Entry 75 and entry 71 both have
+   27 trial x cohort groups, so they are directly comparable; entry 76
+   has one. If per-series inoculum parameters absorb between-series
+   level differences that sd_iRBC was previously carrying, 75 should sit
+   below 71.
+
+   entry   groups   mean over groups   min      max
+    75        27         0.424         0.247    0.820
+    76         1         0.447         0.447    0.447
+    71        27         0.522         0.277    0.792
+
+6. CYCLE LENGTH AND BURST SIZE. cycle_length is a single value in 75,
+   76 and 71 (broadcast to 13 trials); R is single in 75 and 76 and
+   per-trial in 71. Cells: posterior mean and 2.5-97.5%% quantiles of
+   the draw-wise mean, hours for cycle_length. Wockner et al.'s
+   sine-wave fit on these data gives 38.8 h (95%% CI 38.3-39.2).
+
+   entry   cycle_length                      R
+    75     41.242 [40.990, 41.523]        17.507 [16.008, 19.089]
+    76     41.213 [36.081, 42.276]        17.037 [12.812, 19.450]
+    71     41.022 [40.706, 41.431]        15.010 [13.375, 16.814]
+
+7. IS THE WINDOW STILL BINDING? Posterior mean +/- sd of the two shared
+   Beta shapes on [0, 24 h], cap 14, then the sd of the STARTING AGES
+   they imply, computed per draw as w*sqrt(ab/((a+b)^2(a+b+1))) and
+   averaged over draws. A uniform start on 24 h would give 6.93 h.
+   Every windowed fit so far has reported 3.2-3.7 h whatever the window.
+
+   entry   n_c    start_alpha        start_beta       sd of ages   %% of widest
+    75     768    1.049 +/- 0.046    3.332 +/- 0.238     4.42 h        63.8%
+    76     768    2.344 +/- 3.553    2.343 +/- 0.532     4.70 h        67.9%
+    71     384    1.186 +/- 0.165    4.981 +/- 0.566     3.54 h        51.1%
+
+8. PREDICTION across every fit in the project that PASSES the gate.
+   Leave-one-observation-out PSIS-LOO over the same 1130 observations,
+   paired. elpd_diff is relative to the best row and more negative is
+   worse; a gap inside about two se_diff is not a separation. n_par is
+   degrees of freedom in the Stan parameters block, a unit_vector[2]
+   counted once (_scripts/par-count.R). p_loo is the effective number
+   of parameters; read it against n_par.
+
+   fit                                              n_par   elpd_diff    se_diff      elpd_loo        se     p_loo
+   75 pooled R+cl, per-series t0, 27 sd, n_c 768    210         0.0        0.0        -697.8      33.6     186.8
+   63 per-unit phase, 13 h window                    87      -154.7       26.7        -852.5      28.6      80.0
+   54 per-unit wrapped Beta, whole cycle             99      -156.8       27.0        -854.7      28.4      84.9
+   72 pooled cl, 27 h window, n_c 384                59      -197.9       22.9        -895.7      28.8      57.8
+   71 pooled cl, 24 h window, n_c 384                59      -198.1       22.9        -895.9      28.8      58.1
+   70 pooled cl, 18 h window, n_c 384                59      -198.8       22.9        -896.7      29.0      57.9
+   69 pooled cl, 13 h window, n_c 384                59      -207.4       23.4        -905.2      29.0      57.9
+
+9. SAMPLER COST. leapfrog/iter is the mean gradient evaluations per
+   post-warmup iteration over 8 chains; `at max` the percent of those
+   iterations at max_treedepth = 12; stepsize the mean adapted step;
+   warmup and sample the longest chain's hours; ms/grad that chain's
+   sampling seconds over its own post-warmup leapfrog count.
+
+   entry  leapfrog/iter  treedepth  at max   stepsize   warmup(h)  sample(h)  ms/grad
+    75            84        6.3     0.0%     0.0504       2.17       2.77     78.4
+    76            78        6.2     0.0%     0.0542       2.25       2.79     80.6
+    71           149        7.1     0.0%     0.0319       0.61       0.86     16.7
+
+10. PARETO k. With 177 per-series intercepts and only 4-8 observations
+    per series, leaving one observation out is a large perturbation and
+    PSIS can fail, which would make section 8 unreportable. Cells:
+    counts of the 1130 pointwise k by the usual bands, and the largest.
+    k above 0.7 means that point's elpd contribution is unreliable.
+
+    entry   k<=0.5   0.5-0.7   0.7-1   k>1    max k
+     75      1088        33       9     0     1.00
+     76      1112        17       1     0     0.75
+     71      1126         3       1     0     0.95
+     70      1124         4       2     0     0.87
+     72      1124         5       1     0     0.84
+     69      1125         3       1     1     1.08
+     54      1120         8       2     0     0.85
+     63      1120         7       3     0     0.93
+
+11. WHERE THE 177 INOCULUM SIZES VARY: within grp_init units, or
+    between them? Entry 75's 177 posterior mean log10_total0 split by
+    the same 14-unit grouping entry 71 uses for its own log10_total0.
+    Cells: sd of the 14 unit means; the pooled within-unit sd; and the
+    share of total variance that is within. A large within share means
+    the per-series freedom is capturing variation no grp_init-level
+    parameter could represent, which is the mechanism by which it could
+    earn its elpd.
+
+    between-unit sd 0.210 over 14 units; within-unit sd 0.333;
+    within share of variance 71.5%; series per unit 6 to 24
+
+12. SLOWEST-MIXING PARAMETERS of entry 75, out of 8000 post-warmup
+    draws: the six smallest effective sample sizes, with their R-hat.
+
+    logit_R            n_eff    288   R-hat 1.026
+    R[1]               n_eff    290   R-hat 1.026
+    R[2]               n_eff    290   R-hat 1.026
+    R[3]               n_eff    290   R-hat 1.026
+    R[4]               n_eff    290   R-hat 1.026
+    R[5]               n_eff    290   R-hat 1.026
+
+DONE

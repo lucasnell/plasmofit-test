@@ -57,3 +57,11 @@ unitsim/
 !read-entry55-*.txt
 !read-entry5657-*.txt
 !window-mass-check-*.txt
+!read-pooled-cl-*.txt
+!read-reseed67-*.txt
+!read-t0series-*.txt
+!read-reseed76-*.txt
+!read-pooled-perunit-*.txt
+!read-7576-goodmode-*.txt
+!read-7576-goodmode-elpd-*.txt
+!simstudy-cheap-arm-*.txt

@@ -1,0 +1,90 @@
+1. THE GATE. max R-hat over all monitored quantities, which must be
+   below 1.05; the smallest effective sample size over the same, out of
+   8000 post-warmup draws; divergent transitions; and the longest
+   chain's warmup plus sampling, hours. Entry 75 is the sibling that
+   differs only in having 27 error groups instead of one.
+
+   run                 max R-hat        ESS min   divergent/draws   wall (h)
+   76 original          15.474 FAIL        4          0/ 8000       5.04
+   76 reseed            23.905 FAIL        4          0/ 8000       3.23
+   75 (27 sd groups)     1.026 PASS      288          0/ 8000       4.94
+
+2. WHERE THE WORST R-hat SITS: the six monitored quantities with the
+   largest R-hat, named.
+
+   76 original        logit_cl 15.474  cycle_length[1] 12.420  cycle_length[2] 12.420  cycle_length[3] 12.420  cycle_length[4] 12.420  cycle_length[5] 12.420
+   76 reseed          cycle_length[1] 23.905  cycle_length[2] 23.905  cycle_length[3] 23.905  cycle_length[4] 23.905  cycle_length[5] 23.905  cycle_length[6] 23.905
+   75 (27 sd groups)  logit_R 1.026  R[1] 1.026  R[2] 1.026  R[3] 1.026  R[4] 1.026  R[5] 1.026
+
+3. PER-CHAIN DETAIL. For each of the 8 chains: the posterior mean of
+   lp__ over its own post-warmup draws, and the chain's own posterior
+   mean cycle_length and R. A chain in a second mode shows as an lp__
+   far below the others with parameters to match.
+
+   76 original:
+      chain       lp__   cycle_length       R
+        1      -763.4        36.127   13.40
+        2      -619.1        41.935   17.71
+        3      -618.3        41.954   17.71
+        4      -617.0        41.928   17.30
+        5      -618.9        41.947   17.76
+        6      -618.0        41.947   17.62
+        7      -618.3        41.930   17.24
+        8      -617.6        41.937   17.54
+      lp__ gap best to worst: 146.4 log units
+
+   76 reseed:
+      chain       lp__   cycle_length       R
+        1      -761.8        36.121   13.32
+        2      -619.5        41.936   17.89
+        3      -618.9        41.947   17.36
+        4      -617.7        41.945   17.79
+        5      -617.4        41.935   17.61
+        6     -1406.5        49.948   11.92
+        7      -618.5        41.947   17.73
+        8      -617.6        41.945   17.65
+      lp__ gap best to worst: 789.0 log units
+
+   75 (27 sd groups):
+      chain       lp__   cycle_length       R
+        1      -535.5        41.255   17.78
+        2      -536.6        41.245   17.51
+        3      -537.3        41.230   17.38
+        4      -535.9        41.241   17.43
+        5      -536.0        41.237   17.58
+        6      -536.5        41.243   17.52
+        7      -536.4        41.242   17.37
+        8      -536.4        41.244   17.48
+      lp__ gap best to worst: 1.8 log units
+
+4. THE ESTIMATES, for runs that pass the gate only. Posterior mean and
+   2.5-97.5%% quantiles of the single cycle_length (hours) and the
+   single R; then sd_iRBC, which is one value in entry 76 and 27 in
+   entry 75 (mean over groups shown). Wockner et al.'s sine-wave fit
+   gives 38.8 h; Garg et al.'s 3-D burst size for 3D7 is 22.
+
+   run                 gate    cycle_length                R                      sd_iRBC
+   76 original        FAIL   41.213 [36.081,42.276]    17.04 [ 12.81, 19.45]    0.447 over  1 group(s)
+   76 reseed          FAIL   42.215 [36.067,49.968]    16.41 [ 10.84, 19.48]    0.514 over  1 group(s)
+   75 (27 sd groups)  PASS   41.242 [40.990,41.523]    17.51 [ 16.01, 19.09]    0.424 over 27 group(s)
+
+5. PREDICTION, leave-one-observation-out PSIS-LOO over the same 1130
+   observations. Shown for ALL runs; a comparison involving a FAIL is
+   not reportable. Pareto k counts are given because 177 per-series
+   intercepts over 4-8 observations each is where PSIS breaks.
+
+   run                 gate    elpd_loo        se     p_loo   k>0.7   max k
+   76 original        FAIL     -797.0      29.7     180.1       1    0.75
+   76 reseed          FAIL     -989.5      27.5     308.7       7    0.85
+   75 (27 sd groups)  PASS     -697.8      33.6     186.8       9    1.00
+
+6. THE PRE-REGISTERED VERDICT.
+
+   The reseed FAILS the gate (max R-hat 23.905) and 2 of 8 chains sit
+   more than 20 log units below the best (gap 789.0). As pre-registered,
+   that is the posterior's geometry and the SINGLE-sd_iRBC VARIANT IS NOT
+   USABLE. Entry 75's 27 trial x cohort error groups therefore stand as
+   the error model UNTESTED against the alternative, not preferred over
+   it, and must be written up that way.
+
+DONE

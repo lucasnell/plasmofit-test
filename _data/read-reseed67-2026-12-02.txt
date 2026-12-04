@@ -1,0 +1,85 @@
+1. THE GATE. max R-hat over all monitored quantities, which must be below
+   1.05; the smallest effective sample size over the same; divergent
+   transitions out of 8 chains x 1000 post-warmup draws; chains in the
+   good mode as the header defines it; and the longest chain's wall time
+   in hours, warmup plus sampling.
+
+   run        max R-hat        ESS min   divergent/draws   good mode   wall (h)
+   original    14.422 FAIL        4         23/ 8000      7 of 8      6.04
+   reseed       7.777 FAIL        4         62/ 8000      7 of 8      3.72
+
+2. WHERE THE WORST R-hat SITS. The six monitored quantities with the
+   largest R-hat, named.
+
+   original  cycle_length[9] 14.422  cycle_length[12] 13.230  cycle_length[3] 11.735  cycle_length[8] 10.458  lp__ 7.941  log_lik[750] 5.464
+   reseed    cycle_length[12] 7.777  logit_cl[1] 7.734  cycle_length[1] 7.672  logit_cl[2] 6.618  cycle_length[10] 6.139  cycle_length[2] 6.078
+
+3. PER-CHAIN DETAIL. For each of the 8 chains: the posterior mean of
+   lp__ over its own post-warmup draws; its mean sigma_logit_cl, the
+   hierarchy's sd on the logit scale; the lowest and highest of its 13
+   per-trial cycle_length posterior means, in hours, against bounds of
+   35 and 50; and whether that chain is in the good mode. `bound` marks
+   a chain with a trial within 0.5 h of either bound -- the specific
+   failure the reseed was asking about.
+
+   ORIGINAL (seed as submitted):
+      chain       lp__   sigma_logit_cl   min cl   max cl   good   note
+        1      -838.1         0.253    40.25    43.30    yes   
+        2      -838.9         0.251    40.25    43.30    yes   
+        3      -841.3         0.253    40.20    43.29    yes   
+        4     -1105.1         1.819    39.89    49.85    NO    bound
+        5      -839.8         0.246    40.25    43.28    yes   
+        6      -838.3         0.250    40.25    43.29    yes   
+        7      -839.4         0.253    40.29    43.30    yes   
+        8      -839.9         0.250    40.24    43.30    yes   
+      lp__ gap best to worst: 267.1 log units
+
+   RESEED (seed 20261202):
+      chain       lp__   sigma_logit_cl   min cl   max cl   good   note
+        1      -842.7         0.250    40.21    43.29    yes   
+        2      -842.8         0.246    40.24    43.29    yes   
+        3      -839.6         0.257    40.20    43.31    yes   
+        4      -835.3         0.243    40.28    43.29    yes   
+        5      -934.0         1.506    35.40    45.13    NO    bound
+        6      -840.2         0.257    40.25    43.30    yes   
+        7      -836.7         0.251    40.28    43.31    yes   
+        8      -841.6         0.251    40.26    43.29    yes   
+      lp__ gap best to worst: 98.7 log units
+
+4. CYCLE LENGTH, in hours. Posterior mean over draws and over the 13
+   trials; the range of the 13 trial posterior means; the posterior sd of
+   the draw-wise trial mean; and sigma_logit_cl. A fit that FAILS the
+   gate is not a posterior and these numbers are diagnostics only.
+
+   run         mean   trial range     post sd   sigma_logit_cl   gate
+   original  41.370   40.20- 43.33     0.958          0.447    FAIL
+   reseed    41.018   40.12- 42.55     0.198          0.408    FAIL
+
+5. STARTING-AGE SHAPES. Posterior mean +/- sd of the two shared Beta
+   shapes on the 27 h window (start_shape_cap 18), and the sd of the
+   starting ages they imply, computed per draw as
+   w*sqrt(ab/((a+b)^2(a+b+1))) and averaged over draws. A uniform start
+   on 27 h would give 7.79 h.
+
+   run        start_alpha        start_beta       sd of ages   % of widest
+   original   1.234 +/- 0.224    6.523 +/- 0.830     3.35 h         42.9%
+   reseed     1.446 +/- 0.543    6.055 +/- 1.838     3.59 h         46.1%
+
+6. PREDICTION. Leave-one-observation-out PSIS-LOO over the same 1130
+   observations. Shown for information ONLY: neither run passes the
+   gate, so neither is a posterior and the difference is not reportable.
+   p_loo is the effective number of parameters against the model's 73.
+
+   run          elpd_loo        se      p_loo
+   original        -908.5      27.9      113.1
+   reseed          -867.9      28.5       84.5
+
+7. THE PRE-REGISTERED VERDICT.
+
+   The reseed FAILS the gate (max R-hat 7.777) and 1 of 8 chains again
+   put a trial cycle_length within 0.5 h of a bound. As pre-registered,
+   that is the posterior's geometry and the SHARED-START FAMILY WITH A
+   PER-TRIAL CYCLE LENGTH IS EXHAUSTED at this window.
+   Chains in the good mode: 7 of 8 in the reseed, 7 of 8 in the original.
+
+DONE

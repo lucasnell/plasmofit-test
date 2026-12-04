@@ -1,0 +1,188 @@
+ENTRY 75 AGAINST ENTRY 76's GOOD-MODE CHAINS: diagnostics and elpd
+Generated 2026-12-04 15:38 by _scripts/read-7576-goodmode-elpd.R
+============================================================================================================== 
+
+NOT REPORTABLE. A good-mode LOO is the predictive density of a
+mode-conditioned distribution, not of entry 76's posterior, and
+dropping the other modes narrows the predictive in entry 76's favour.
+Entry 76 FAILS the gate (15.474 original, 23.905 reseed) and the
+single-sd_iRBC variant remains unusable. Read the script header.
+
+1. WHICH CHAINS ARE IN THE GOOD MODE. Cells: each chain's posterior
+   mean lp__ over its 1000 post-warmup draws, and whether it is within
+   20 log units of that fit's best chain. Same criterion as the
+   entry-76 verdict and as _scripts/read-7576-goodmode.R.
+
+   75              -535.5    -536.6    -537.3    -535.9    -536.0    -536.5    -536.4    -536.4   -> keeping 8 of 8
+   76 original     -763.4*   -619.1    -618.3    -617.0    -618.9    -618.0    -618.3    -617.6   -> keeping 7 of 8
+   76 reseed       -761.8*   -619.5    -618.9    -617.7    -617.4   -1406.5*   -618.5    -617.6   -> keeping 6 of 8
+   (* = dropped)
+
+2. SAMPLER DIAGNOSTICS, all chains against good-mode chains only.
+   These are per-transition quantities, so restricting to a chain
+   subset is legitimate for them in a way it is not for R-hat. Cells,
+   over post-warmup transitions of the chains in the set: divergent
+   transitions (count and percent), percent of iterations at
+   max_treedepth = 12, mean treedepth, mean adapted step size, mean
+   accept_stat (target 0.99), and the minimum per-chain E-BFMI
+   (values below 0.3 flag poor energy exploration).
+
+   fit            chains  divergent        at max  treedepth  stepsize  accept  min E-BFMI
+   75            8          0 ( 0.0%)    0.0%       6.29    0.0504   0.991       0.866
+                 8          0 ( 0.0%)    0.0%       6.29    0.0504   0.991       0.866
+   76 original   8          0 ( 0.0%)    0.0%       6.22    0.0542   0.990       0.861
+                 7          0 ( 0.0%)    0.0%       6.25    0.0529   0.991       0.861
+   76 reseed     8          0 ( 0.0%)    0.0%       6.36    0.0490   0.991       0.228
+                 6          0 ( 0.0%)    0.0%       6.17    0.0548   0.989       0.859
+
+3. MIXING, all chains against good-mode chains only. Cells: max R-hat
+   and the minimum bulk and tail effective sample sizes over the
+   MODEL'S OWN parameters (log_lik and lp__ excluded, so these are
+   about the model rather than 1130 derived quantities), with the
+   parameter holding the worst R-hat. Draws is the retained total.
+   The all-chains row is the real diagnostic; the good-mode row is an
+   agreement statistic over chains SELECTED for agreeing, and cannot
+   be read as a convergence check.
+
+   fit            chains   draws   max R-hat   ESS bulk   ESS tail   worst parameter
+   75            8       8000       1.026        303        439   logit_R
+                 8       8000       1.026        303        439   logit_R
+   76 original   8       8000       1.335         20         21   logit_R
+                 7       7000       1.030        190        409   logit_R
+   76 reseed     8       8000       1.843         12         22   delta_total0[1]
+                 6       6000       1.036        150        270   logit_R
+
+4. THE ESTIMATES, good-mode chains only, WITH MONTE CARLO ERROR. The
+   0.70 h cycle-length difference between 75 and 76's good mode has to
+   be judged against this, not against the posterior sd. Cells:
+   posterior mean, its Monte Carlo standard error, posterior sd, and
+   the 2.5-97.5%% quantiles, over the retained draws. cycle_length in
+   hours; R is the single pooled per-cycle multiplication factor;
+   sd_iRBC is on log10(iRBC + 1) and is a MEAN OVER GROUPS for entry
+   75 (27 trial x cohort groups) and a single parameter for entry 76.
+
+   fit            quantity         mean      mcse       sd    [     2.5%%,    97.5%%]
+   75             cycle_length    41.242    0.0021   0.1361   [  40.990,   41.523]
+   75             R               17.507    0.0451   0.7840   [  16.008,   19.089]
+   75             sd_iRBC (mean)   0.424        --   0.1468   [   0.247,    0.820]  (range over 27 groups)
+   76 original    cycle_length    41.940    0.0028   0.1687   [  41.627,   42.288]
+   76 original    R               17.556    0.0698   0.9691   [  15.767,   19.493]
+   76 original    sd_iRBC (1 grp)   0.439    0.0001   0.0101   [   0.420,    0.459]
+   76 reseed      cycle_length    41.942    0.0028   0.1704   [  41.617,   42.289]
+   76 reseed      R               17.674    0.0798   0.9850   [  15.792,   19.625]
+   76 reseed      sd_iRBC (1 grp)   0.440    0.0001   0.0102   [   0.420,    0.460]
+
+5. PREDICTION. Leave-one-observation-out PSIS-LOO over the same 1130
+   observations, recomputed from the retained chains only --
+   loo::loo(ll, r_eff = loo::relative_eff(exp(ll))), the same call
+   archer_loo() makes, with the chain dimension subset first so r_eff
+   is computed from the chains actually used. Cells: elpd_loo and its
+   standard error (higher is better); p_loo, the effective number of
+   parameters, to be read against n_par, the degrees of freedom in the
+   Stan parameters block; and counts of the 1130 pointwise Pareto k by
+   the usual bands, with the largest. k above 0.7 means that point's
+   contribution is unreliable.
+
+   (data lists asserted: entries 75, 76 and the 76 reseed hold the
+    same 1130 observations in the same order.)
+
+   fit                        n_par   elpd_loo        se     p_loo   k<=0.5  0.5-0.7  0.7-1   k>1    max k
+   75, all (8 ch)               210     -697.8      33.6     186.8    1088       33      9     0     1.00
+   76 original, all (8 ch)      184     -797.0      29.7     180.1    1112       17      1     0     0.75
+   76 original, good (7 ch)     184     -759.2      30.1     149.0    1124        6      0     0     0.60
+   76 reseed, all (8 ch)        184     -989.5      27.5     308.7    1094       29      7     0     0.85
+   76 reseed, good (6 ch)       184     -759.6      30.1     149.5    1122        8      0     0     0.69
+
+   PAIRED DIFFERENCES against entry 75. Cells: elpd_diff is entry 75
+   minus the row, over the 1130 paired pointwise contributions, so a
+   POSITIVE value means entry 75 predicts better; se_diff is the
+   standard error of that paired difference, and z is their ratio.
+   Computed directly from the pointwise columns rather than through
+   loo_compare(), so the sign and the pairing are explicit.
+
+   comparison                                 elpd_diff   se_diff       z
+   75 (8 ch)  -  76 original, all (8 ch)           99.2      18.2     5.4
+   75 (8 ch)  -  76 original, good (7 ch)          61.4      18.0     3.4
+   75 (8 ch)  -  76 reseed, all (8 ch)            291.7      19.6    14.9
+   75 (8 ch)  -  76 reseed, good (6 ch)            61.8      18.0     3.4
+
+6. WHERE THE DIFFERENCE LIVES, which is the mechanism test. Entry 75
+   fits 27 trial x cohort error scales spanning 0.247-0.820; entry 76
+   forces one. If the 27 groups earn their elpd, the gain should be
+   concentrated in the groups whose own scale is furthest from entry
+   76's single pooled value, and should be small where the two agree.
+   Cells, one row per trial x cohort group: n_obs in the group; entry
+   75's posterior mean sd_iRBC for it; the ratio of that to entry 76's
+   good-mode single sd_iRBC; the summed pointwise elpd difference
+   (75 minus 76 good-mode, positive favours 75); and that difference
+   per observation. Sorted by the ratio.
+
+   entry 76's single good-mode sd_iRBC = 0.439; entry 75's 27 groups span 0.247-0.820
+
+   group                               n_obs   sd_iRBC(75)   ratio to 76   elpd diff   per obs
+   EFITA_OZGAM.CH2                       31         0.247          0.56         7.0     0.225
+   DSM265.CH2                            25         0.261          0.59         5.0     0.201
+   ACT451840.CH1                         45         0.268          0.61         7.1     0.158
+   EFITA_OZGAM.CH1                       35         0.275          0.62         4.5     0.130
+   MMV048_PIB.CH1                        34         0.277          0.63         3.8     0.112
+   SJ733IBSMCS.CH1                       51         0.281          0.64         8.6     0.168
+   Piperaquine.CH3A                      46         0.319          0.73         6.9     0.149
+   EFITA_OZGAM.CH3                       53         0.327          0.74         4.7     0.089
+   Ferroquine.CH1                        61         0.351          0.80         5.0     0.082
+   KAE609.CH1                            55         0.369          0.84         0.3     0.006
+   OZ439/DSM265.CH1                      46         0.370          0.84         1.3     0.028
+   OZ439/DSM265.CH2                      30         0.384          0.87        -1.6    -0.052
+   DSMOZ_2.CH1                           41         0.388          0.88        -1.5    -0.037
+   SJ733IBSMCS.CH2                       53         0.393          0.89        -1.1    -0.021
+   DSM265.CH1                            32         0.405          0.92        -2.8    -0.086
+   MMV048_PartB.CH2                      60         0.412          0.94        -0.0    -0.000
+   SJ733IBSMCS.CH2B                      14         0.414          0.94        -1.7    -0.122
+   Piperaquine.CH2                       52         0.433          0.99         0.1     0.002
+   OZ439.CH3                             36         0.443          1.01         1.6     0.046
+   Piperaquine.CH3B                      33         0.478          1.09         0.8     0.025
+   Piperaquine.CH1                       29         0.487          1.11        -0.4    -0.015
+   MMV048_PartB.CH1                      56         0.488          1.11        -0.6    -0.010
+   OZ439.CH1                             40         0.564          1.28        -5.1    -0.128
+   OZ439.CH2                             40         0.590          1.34        -2.8    -0.069
+   Mefloquine.CH3                        42         0.682          1.55        -0.6    -0.014
+   Mefloquine.CH1                        34         0.735          1.67         6.6     0.195
+   Mefloquine.CH2                        56         0.820          1.87        16.1     0.287
+
+   TOTAL                               1130         0.424            --        61.4     0.054
+
+   Spearman correlation of |log(ratio)| with elpd difference per
+   observation over the 27 groups: +0.698 (Pearson +0.786).
+   A strongly POSITIVE value is the prediction: entry 75 gains most
+   where its own error scale is furthest from the single pooled one.
+   A value near zero says the 27 groups are not what buys the elpd.
+
+7. IS THE 61.4 ROBUST? Three checks, all on the paired pointwise
+   differences of section 5 (entry 75 minus entry 76's good mode,
+   positive favours 75). Cells: the summed difference over the
+   observations retained by each check, its paired standard error,
+   their ratio, and how many of the 1130 observations are kept.
+   (a) drops the observations where entry 75's own Pareto k exceeds
+   0.7, since PSIS tends to be OPTIMISTIC at high k and all of those
+   points are on entry 75's side of the comparison; (b) drops the
+   single largest-contributing error group, to show the result is not
+   one cohort; (c) drops the whole Mefloquine trial, its three
+   cohorts being the three widest fitted error scales.
+
+   check                                        elpd_diff   se_diff       z    n_obs
+   none (section 5 as printed)                     61.4      18.0     3.4     1130
+   (a) drop entry 75's k > 0.7                     84.5      15.3     5.5     1121
+   (b) drop Mefloquine.CH2                         45.4      15.9     2.9     1074
+   (c) drop the Mefloquine trial                   39.3      14.5     2.7      998
+
+   Entry 75 has the higher pointwise elpd at 714 of the 1130
+   observations (63.2%); the paired differences have median +0.090
+   and interquartile range 0.344, so the total is not one tail.
+
+8. REFERENCE. Entry 75's full-fit numbers as reported in
+   claude/findings.md, so a drift in this script shows up: elpd_loo
+   -697.8, p_loo 186.8, max R-hat 1.026, min ESS 288 (ESS reported
+   there is bulk over model parameters; section 3's control row should
+   reproduce it), cycle_length 41.242 h [40.990, 41.523], R 17.51
+   [16.01, 19.09], mean sd_iRBC 0.424 over 27 groups.
+
+DONE

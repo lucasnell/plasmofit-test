@@ -1,0 +1,84 @@
+Read 2 of 2 pooled fits: entries 73, 74. Not finished: 
+
+1. THE GATE. max R-hat over all monitored quantities, gate < 1.05; the
+   smallest effective sample size over the same; divergences out of the
+   post-warmup draws; the longest chain's warmup plus sampling. Note the
+   base fits ran 4 chains (entry 54) or 8 (entry 63); the pooled ones 8.
+
+   entry  what                                          max R-hat        ESS min   div/draws    wall (h)
+    73    pooled cl per-unit wrapped phase, 13 h window    1.093 FAIL       97      4/ 8000     42.04
+    63    per-trial per-unit wrapped phase, 13 h window    1.023 PASS      314     11/ 8000     35.24
+    74    pooled cl per-unit wrapped Beta, whole cycle     1.596 FAIL       13     63/ 8000     32.38
+    54    per-trial per-unit wrapped Beta, whole cycle     1.024 PASS      112     10/ 4000     62.79
+
+2. CYCLE LENGTH. For a pooled fit one value; for a per-trial fit the
+   mean over 13 trials. Cells: posterior mean and 2.5-97.5%% quantiles of
+   the draw-wise mean, hours, and the per-trial range where there is
+   one. Wockner et al. give 38.8 h (95%% CI 38.3-39.2).
+
+   entry  model        cycle_length                  trial range     gate
+    73    pooled     40.578 [39.685, 41.430]     40.58- 40.58    FAIL
+    63    per-trial  40.839 [40.169, 41.457]     39.54- 42.42    PASS
+    74    pooled     40.647 [38.812, 42.207]     40.65- 40.65    FAIL
+    54    per-trial  41.815 [40.639, 42.882]     39.39- 45.60    PASS
+
+3. THE ANSWER: WHAT POOLING COSTS, with the start held fixed.
+   Leave-one-observation-out PSIS-LOO over the same 1130 observations,
+   paired within each pair. elpd_diff is the POOLED fit minus its
+   per-trial base, so a negative number is what pooling costs. se_diff
+   is the paired standard error from loo_compare. n_par is degrees of
+   freedom; pooling removes 12 (mu_logit_cl, sigma_logit_cl and 13
+   eta_cl become one logit_cl).
+
+   pair                                           n_par      elpd_diff   se_diff   both pass?
+   73 pooled vs 63 per-trial, per-unit wrapped phase, 13 h window  87-> 75       -5.4       4.0   NO -- not reportable
+   74 pooled vs 54 per-trial, per-unit wrapped Beta, whole cycle  99-> 87       -9.2       3.8   NO -- not reportable
+
+4. EVERY PASSING FIT, for context. Same LOO, all fits compared at once.
+   elpd_diff relative to the best row; more negative is worse.
+
+   fit                                          n_par   elpd_diff    se_diff      elpd_loo     p_loo
+   75 pooled R+cl, per-series t0, n_c 768         210         0.0        0.0        -697.8     186.8
+   63 per-trial cl, per-unit phase 13 h            87      -154.7       26.7        -852.5      80.0
+   54 per-trial cl, per-unit Beta whole cycle      99      -156.8       27.0        -854.7      84.9
+   72 pooled cl, shared 27 h window                59      -197.9       22.9        -895.7      57.8
+   71 pooled cl, shared 24 h window                59      -198.1       22.9        -895.9      58.1
+   70 pooled cl, shared 18 h window                59      -198.8       22.9        -896.7      57.9
+   69 pooled cl, shared 13 h window                59      -207.4       23.4        -905.2      57.9
+
+5. WHEN A POOLED FIT FAILS, WHAT KIND OF FAILURE IS IT? Per chain: the
+   posterior mean of lp__, the chain's own cycle_length, and its mean
+   b_shape over the 14 units where the model has one. A single chain far
+   below the rest is a second mode; chains spread evenly is slow mixing.
+   Divergences are per chain.
+
+   entry 73, worst R-hat on: phase_vec[2,2] 1.093  phase_vec[3,2] 1.087  phase_vec[5,2] 1.087  phase_vec[7,2] 1.084
+      chain       lp__   cycle_length   mean b_shape   divergences
+        1      -864.1       40.677            NA           1
+        2      -866.7       40.865            NA           0
+        3      -862.2       40.597            NA           0
+        4      -864.7       40.494            NA           1
+        5      -862.9       40.487            NA           0
+        6      -862.0       40.381            NA           1
+        7      -862.6       40.613            NA           1
+        8      -863.6       40.514            NA           0
+      lp__ gap best to worst: 4.7 log units
+
+   entry 74, worst R-hat on: b_off_vec[1,1] 1.596  b_off_vec[2,2] 1.592  logit_cl 1.563  b_offset[2] 1.554
+      chain       lp__   cycle_length   mean b_shape   divergences
+        1      -887.4       41.456         14.03          13
+        2      -905.9       39.090         11.76          14
+        3      -897.8       40.155         12.90           2
+        4      -889.8       41.450         13.90           1
+        5      -896.6       40.380         13.05           0
+        6      -893.7       40.639         13.21           3
+        7      -883.5       41.215         13.65           0
+        8      -891.1       40.791         13.43          30
+      lp__ gap best to worst: 22.4 log units
+
+   NOTE ON GATE POWER. Entry 54 passed at max R-hat 1.024 with FOUR
+   chains; entry 74 fails at 1.596 with EIGHT. More chains is a
+   stricter test of the same posterior, so part of the difference
+   between the pair is the gate, not the model.
+
+DONE

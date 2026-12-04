@@ -7120,6 +7120,236 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+## Entry 75 against entry 76's good mode, on PREDICTION (DIAGNOSTIC, not reportable)
+
+At Lucas's request, 2026-12-04, following the section above: "compare the
+diagnostics (including elpd, etc) for entry 75 to just the good-mode chains
+of entry 76. Not reportable, I know, but useful."
+`_scripts/read-7576-goodmode-elpd.R`, output
+`_data/read-7576-goodmode-elpd-2026-12-04.txt`. Same chain selection as the
+section above (a chain is in the good mode if its posterior mean `lp__` is
+within 20 log units of the best); entry 75 keeps 8 of 8 and is the control,
+entry 76 keeps 7 of 8 and its reseed 6 of 8.
+
+**Why this is not reportable, and the reason bites harder on elpd than on
+the parameter summaries.** A LOO computed from mode-conditioned chains is
+the expected log predictive density of a NARROWER predictive distribution,
+not an estimate of entry 76's elpd. Dropping the other modes removes
+between-mode variance, which raises elpd when the retained mode fits well,
+so the good-mode numbers FLATTER entry 76 and any gap entry 75 still shows
+is a lower bound. `loo_compare`'s paired se assumes both inputs are
+posteriors from the same data; only the "same data" half holds. Entry 76's
+pre-registered verdict is untouched: max R-hat 15.474 original, 23.905
+reseed, the single-`sd_iRBC` variant is not usable, and entry 75's 27
+trial x cohort error groups stand UNTESTED against it rather than preferred.
+
+**What makes this contrast worth running anyway: 75 and 76 differ in ONE
+thing.** Same data list but for the `grp_sd` column, same `pooled_both`
+program, same shared Beta start on [0, 24 h], same `n_c` 768, same per-series
+`log10_total0`, same sampler settings and seed family. 75 fits 27 trial x
+cohort error scales, 76 fits one. So the 0.70 h cycle-length difference and
+everything below is attributable to the error grouping alone -- which is
+exactly what the full-posterior comparison could not say, because entry 76
+failed the gate.
+
+### The sampler cannot tell these two models apart
+
+Cells, over post-warmup transitions of the chains in the set: divergent
+transitions; percent of iterations at `max_treedepth` = 12; mean treedepth;
+mean adapted step size; mean `accept_stat` against a 0.99 target; and the
+minimum per-chain E-BFMI, where below 0.3 flags poor energy exploration.
+
+| fit | chains | divergent | at max | treedepth | stepsize | accept | min E-BFMI |
+|---|---|---|---|---|---|---|---|
+| 75 | 8 of 8 | 0 | 0.0% | 6.29 | 0.0504 | 0.991 | 0.866 |
+| 76 original | 8 (all) | 0 | 0.0% | 6.22 | 0.0542 | 0.990 | 0.861 |
+| 76 original | 7 (good) | 0 | 0.0% | 6.25 | 0.0529 | 0.991 | 0.861 |
+| 76 reseed | 8 (all) | 0 | 0.0% | 6.36 | 0.0490 | 0.991 | **0.228** |
+| 76 reseed | 6 (good) | 0 | 0.0% | 6.17 | 0.0548 | 0.989 | 0.859 |
+
+**Every per-transition diagnostic is effectively identical**, including on
+the failing fits: zero divergences everywhere, nothing at max treedepth,
+step sizes within 10%. The only signal is the reseed's all-chains E-BFMI of
+0.228, and that is the one pathological chain. **A fit here can be badly
+multimodal with a spotless transition-level report**, which is worth
+remembering before any future run is judged on divergences and treedepth.
+
+### Mixing, and where the gate numbers come from
+
+Cells: max R-hat and minimum bulk and tail effective sample size over the
+MODEL'S OWN parameters, `log_lik` and `lp__` excluded, with the parameter
+holding the worst R-hat. The good-mode rows are agreement statistics over
+chains SELECTED for agreeing and are not convergence checks.
+
+| fit | chains | draws | max R-hat | ESS bulk | ESS tail | worst |
+|---|---|---|---|---|---|---|
+| 75 | 8 of 8 | 8000 | 1.026 | 303 | 439 | `logit_R` |
+| 76 original | 8 (all) | 8000 | 1.335 | 20 | 21 | `logit_R` |
+| 76 original | 7 (good) | 7000 | 1.030 | 190 | 409 | `logit_R` |
+| 76 reseed | 8 (all) | 8000 | 1.843 | 12 | 22 | `delta_total0[1]` |
+| 76 reseed | 6 (good) | 6000 | 1.036 | 150 | 270 | `logit_R` |
+
+**The all-chains figures here are 1.335 and 1.843, not the headline 15.474
+and 23.905.** The gate is applied over ALL monitored quantities, which
+includes 1130 `log_lik` entries and `lp__`; restricting to the model's own
+parameters gives the smaller numbers. Both still fail. Quote the gate
+numbers from the gate's own convention and these from this one; they are not
+in conflict and must not be mixed.
+
+`logit_R` is the worst-mixing parameter in every set, good mode or not, and
+entry 75's 303 against the good mode's 190 and 150 means **the 27 error
+groups also mix `R` better**, not just the cycle length.
+
+(Entry 75's minimum ESS reads 303 here against the 288 in the section above
+and in `read-t0series.R`: `posterior::ess_bulk` against `rstan`'s `n_eff`,
+two estimators of the same thing, not a discrepancy.)
+
+### The 0.70 h is 200 times the Monte Carlo error
+
+Cells: posterior mean over the retained good-mode draws, its Monte Carlo
+standard error, posterior sd, and 2.5-97.5% quantiles. `cycle_length` in
+hours; `R` is the single pooled per-cycle multiplication factor; `sd_iRBC`
+is on log10(iRBC + 1), a mean over the 27 groups for entry 75 and a single
+parameter for entry 76.
+
+| fit | quantity | mean | mcse | sd | [2.5%, 97.5%] |
+|---|---|---|---|---|---|
+| 75 | `cycle_length` | **41.242** | 0.0021 | 0.136 | [40.990, 41.523] |
+| 76 original, good | `cycle_length` | **41.940** | 0.0028 | 0.169 | [41.627, 42.288] |
+| 76 reseed, good | `cycle_length` | **41.942** | 0.0028 | 0.170 | [41.617, 42.289] |
+| 75 | `R` | 17.507 | 0.0451 | 0.784 | [16.008, 19.089] |
+| 76 original, good | `R` | 17.556 | 0.0698 | 0.969 | [15.767, 19.493] |
+| 76 reseed, good | `R` | 17.674 | 0.0798 | 0.985 | [15.792, 19.625] |
+| 75 | `sd_iRBC`, mean over 27 | 0.424 | -- | 0.147 | range 0.247-0.820 |
+| 76 original, good | `sd_iRBC`, 1 group | 0.439 | 0.0001 | 0.010 | [0.420, 0.459] |
+| 76 reseed, good | `sd_iRBC`, 1 group | 0.440 | 0.0001 | 0.010 | [0.420, 0.460] |
+
+**The 0.698 h difference carries a Monte Carlo error of 0.0035 h**, about
+200-fold, and is 4-5 posterior sds. It is a structural consequence of the
+error grouping, not sampling noise. The two entry-76 seeds reproduce their
+good mode to **0.002 h**, so that mode is a stable feature of the
+single-scale model and not a chain accident. `R` moves by only 0.05-0.17,
+well inside its Monte Carlo error, so **the error grouping moves the cycle
+length and leaves the multiplication factor alone.**
+
+### Prediction: entry 75 still wins by 61.4 elpd on entry 76's best showing
+
+Leave-one-observation-out PSIS-LOO over the same 1130 observations,
+recomputed from the retained chains with
+`loo::loo(ll, r_eff = loo::relative_eff(exp(ll)))` -- the call `archer_loo()`
+makes -- with the chain dimension subset first so `r_eff` comes from the
+chains actually used. Data lists asserted to hold the same 1130 observations
+in the same order. Cells: `elpd_loo` and its standard error, higher better;
+`p_loo`, the effective number of parameters, against `n_par`, degrees of
+freedom in the Stan parameters block; and counts of the 1130 pointwise
+Pareto k by band.
+
+| fit | n_par | elpd_loo | se | p_loo | k<=0.5 | 0.5-0.7 | 0.7-1 | max k |
+|---|---|---|---|---|---|---|---|---|
+| 75, all 8 chains | 210 | **-697.8** | 33.6 | 186.8 | 1088 | 33 | 9 | 1.00 |
+| 76 original, all 8 | 184 | -797.0 | 29.7 | 180.1 | 1112 | 17 | 1 | 0.75 |
+| 76 original, good 7 | 184 | **-759.2** | 30.1 | 149.0 | 1124 | 6 | 0 | 0.60 |
+| 76 reseed, all 8 | 184 | -989.5 | 27.5 | 308.7 | 1094 | 29 | 7 | 0.85 |
+| 76 reseed, good 6 | 184 | **-759.6** | 30.1 | 149.5 | 1122 | 8 | 0 | 0.69 |
+
+Paired differences, entry 75 minus the row over the 1130 paired pointwise
+contributions, so POSITIVE favours entry 75; `se_diff` is the paired
+standard error and z their ratio.
+
+| comparison | elpd_diff | se_diff | z |
+|---|---|---|---|
+| 75 - 76 original, all 8 | +99.2 | 18.2 | 5.4 |
+| 75 - 76 original, **good 7** | **+61.4** | 18.0 | **3.4** |
+| 75 - 76 reseed, all 8 | +291.7 | 19.6 | 14.9 |
+| 75 - 76 reseed, **good 6** | **+61.8** | 18.0 | **3.4** |
+
+**Giving entry 76 every advantage -- its own good mode, which narrows its
+predictive in its favour -- entry 75 still predicts 61.4 elpd better at 3.4
+standard errors.** The two seeds agree to 0.4 elpd. So **26 extra parameters
+buy 61.4 elpd**, and the 27-group error structure is not merely what makes
+the posterior unimodal; it predicts better on the chains where the
+single-scale model behaves. The good mode also has a much lower effective
+complexity, `p_loo` 149 against entry 75's 187, so the gain is not LOO
+failing to charge for the extra scales.
+
+### Robustness of the 61.4
+
+Same paired differences, over the observations each check retains.
+
+| check | elpd_diff | se_diff | z | n_obs |
+|---|---|---|---|---|
+| none, as above | +61.4 | 18.0 | 3.4 | 1130 |
+| drop entry 75's 9 points with k > 0.7 | **+84.5** | 15.3 | 5.5 | 1121 |
+| drop the largest-contributing group, Mefloquine.CH2 | +45.4 | 15.9 | 2.9 | 1074 |
+| drop the whole Mefloquine trial | +39.3 | 14.5 | 2.7 | 998 |
+
+The Pareto k check is the one that mattered: all 9 unreliable points are on
+entry 75's side, and PSIS tends to be OPTIMISTIC at high k, so they could
+have been manufacturing the gap. **Dropping them RAISES it to 84.5.**
+Entry 75 has the higher pointwise elpd at **714 of 1130 observations
+(63.2%)**, median paired difference +0.090, IQR 0.344, so the total is not
+one tail.
+
+### Where the gain lives, and it is the error scales
+
+If the 27 groups earn their elpd, the gain should concentrate in the groups
+whose own fitted scale is furthest from entry 76's single pooled 0.439.
+Cells, per trial x cohort group: entry 75's posterior mean `sd_iRBC`, its
+ratio to 0.439, and the summed pointwise elpd difference (75 minus 76's good
+mode) per observation in that group. The six extremes of the 27, sorted by
+ratio; the full table is in the saved output.
+
+| group | n_obs | `sd_iRBC` (75) | ratio | elpd diff | per obs |
+|---|---|---|---|---|---|
+| EFITA_OZGAM.CH2 | 31 | 0.247 | 0.56 | +7.0 | +0.225 |
+| DSM265.CH2 | 25 | 0.261 | 0.59 | +5.0 | +0.201 |
+| ACT451840.CH1 | 45 | 0.268 | 0.61 | +7.1 | +0.158 |
+| ... 21 middle groups ... | | | | | |
+| OZ439.CH1 | 40 | 0.564 | 1.28 | **-5.1** | -0.128 |
+| Mefloquine.CH1 | 34 | 0.735 | 1.67 | +6.6 | +0.195 |
+| Mefloquine.CH2 | 56 | 0.820 | 1.87 | **+16.1** | +0.287 |
+| **TOTAL** | **1130** | 0.424 mean | -- | **+61.4** | +0.054 |
+
+**Spearman correlation of |log(ratio)| with the per-observation elpd
+difference over the 27 groups: +0.698 (Pearson +0.786).** The gain is where
+the prediction says it should be. Decomposed: the 11 groups with ratio <=
+0.84 contribute **+54.2**, Mefloquine.CH1 and CH2 contribute **+22.7**, and
+everything else nets **-15.5**. So the single scale is punished hardest in
+the cohorts whose measurement error is genuinely SMALLER than average -- a
+pooled scale makes the model needlessly uncertain about observations it
+could have predicted sharply -- and in the two widest cohorts, where it is
+over-confident about scattered points.
+
+**One counterexample worth not papering over:** OZ439.CH1 and CH2, at ratios
+1.28 and 1.34, LOSE 5.1 and 2.8 elpd, and Mefloquine.CH3 at 1.55 loses 0.6.
+The relationship is a tendency, not a law, and entry 75's fitted scale is
+itself estimated under entry 75's own 0.70 h shorter trajectory, so the
+ratio is not a clean measure of a group's true dispersion.
+
+### What this does and does not establish
+
+**Does:** the error grouping is the single thing separating these two fits,
+and it moves `cycle_length` by 0.698 h with a Monte Carlo error of 0.0035 h,
+costs 61.4 elpd when collapsed to one scale even on its own good mode,
+improves the mixing of `logit_R` by 1.6-2x, and the elpd gain tracks the
+groups whose scale is furthest from pooled at Spearman +0.698.
+
+**Does not:** say anything about entry 76 as a posterior, or license 41.94 h
+as a candidate estimate. It also does not establish that 27 trial x cohort
+groups is the RIGHT resolution -- only that 1 is too few. The `sd_iRBC`
+grouping ladder on `TODO.md` (1 / 13 / 27, everything else at entry 75's
+settings) is still the thing that would answer that, and this section
+sharpens its motivation: an intermediate grouping is now predicted to
+recover most of the 61.4 and most of the 0.70 h.
+
+**And a caution for the cycle-length headline.** A choice nobody framed as
+being about the cycle length -- how many groups the measurement error gets --
+moves it 0.70 h, which is a third of the 2.4 h gap to Wockner et al.'s
+38.8 h and three times the span of the whole window-width ladder. Whatever
+number this project eventually reports has to be accompanied by the error
+grouping it was conditional on, exactly as cycle lengths are already
+reported with the `b_shape` pin.
+
 ## The recovery test, current methods: both are biased, and the sine-wave's bias does NOT rescue our cycle length
 
 `_scripts/simstudy-cheap-arm.R`, output
