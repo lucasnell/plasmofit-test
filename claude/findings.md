@@ -6987,3 +6987,43 @@ For information only, since neither entry-76 run is a posterior: elpd_loo
 -797.0 (original) and -989.5 (reseed), against entry 75's -697.8. The
 reseed's `p_loo` of 308.7 against 184 real parameters is the multimodality
 showing up exactly as it did in the `no_pool` window ladder.
+
+## Entry 74 fails, so what pooling costs is still unattributed
+
+Entry 74 is entry 54 with `model = "pooled_cl"` and nothing else changed:
+`start_dist` 0, the per-unit wrapped Beta over the whole cycle, `n_c` 384,
+`adapt_delta` 0.95. SLURM 35541, 32.4 h, read 2026-12-04 by
+`_scripts/read-pooled-perunit.R`, output
+`_data/read-pooled-perunit-2026-12-04.txt`. Entry 73 (entry 63 pooled) was
+still running at 91% of sampling.
+
+| entry | model | max R-hat | ESS min | divergent | chains | wall (h) |
+|---|---|---|---|---|---|---|
+| 74 | pooled cl | **1.596 FAIL** | 13 | 63/8000 | 8 | 32.4 |
+| 54 | per-trial cl | 1.024 PASS | 112 | 10/4000 | 4 | 62.8 |
+
+**A different failure from every other one in this project.** There is no
+stuck chain: the eight `lp__` means run from -883.5 to -905.9, a gap of
+22.4, spread fairly evenly, with per-chain `cycle_length` from 39.09 to
+41.46 h and per-chain mean `b_shape` from 11.8 to 14.0. The worst R-hat is
+on **`b_off_vec`**, the per-unit wrapped-Beta offsets, and on `b_offset[2]`
+-- circular parameters that the chains are exploring at different wraps.
+This is slow mixing on the offsets, not a second mode, so a longer run could
+plausibly fix it where a reseed would not.
+
+**Gate power matters here and should be said.** Entry 54 passed at 1.024
+with FOUR chains; entry 74 fails at 1.596 with EIGHT. Eight chains is a
+stricter test of the same posterior, so part of the difference is the gate
+rather than the model. Entry 54's own convergence is less established than
+its PASS suggests.
+
+**The number, for information only, since 74 is not a posterior.** Paired
+PSIS-LOO over the same 1130 observations gives pooling a cost of
+**-9.2 elpd (se 3.8)** with the start held fixed. Set against the 43.2-52.7
+that entries 69-72 lose to entry 63, the direction says the deficit is
+mostly the SHARED START rather than the pooling -- but a failed fit cannot
+carry that conclusion, and entry 73 against entry 63 is the better test
+because both of those ran 8 chains.
+
+Cycle length, also not reportable: 40.647 h [38.812, 42.207] pooled against
+entry 54's 41.815 h [40.639, 42.882] over 13 trials spanning 39.39-45.60.
