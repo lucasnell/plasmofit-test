@@ -8,7 +8,9 @@
 *What stands.* Entry 75 is the best model by a wide margin: +154.7 elpd
 (se 26.7) over entry 63, max R-hat 1.026, zero divergences, cycle_length
 41.242 h, R 17.51. The mechanism is solid and independently checked --
-71.5% of inoculum variation is WITHIN `grp_init` units, and `sd_iRBC` falls
+71.5% of inoculum variation is WITHIN `grp_init` units (64.6% noise-
+corrected, 55.0% of it within COHORT, so per-series is the right level --
+unlike the phase), and `sd_iRBC` falls
 from 0.522 to 0.424 when series get their own level. The Garg et al. (2015)
 3-D merozoite count for 3D7 (22 against the 2-D 15) raises the burst size
 and moves the `cl_max` ceiling from 41.7 h to 44.6 h, so entry 75's R of

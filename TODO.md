@@ -35,6 +35,16 @@ available.
       evidence supports -- which is where Lucas's suspicion pointed on
       12-04. Entry 75 plus a per-cohort phase is the model; it needs the
       same kind of grouping split as `grp_t0`, applied to `phase_vec`.
+      **Confirmed 2026-12-04** that this is the right asymmetry rather than
+      a compromise: the same noise correction applied to `log10_total0`
+      leaves 55.0% of its corrected variance WITHIN cohort, so the inoculum
+      stays per-SERIES while the phase goes per-COHORT. The reason is the
+      signal-to-noise ratio per series -- about 3:1 for a level, about 1:1
+      for a one-parameter regression on 4-8 residuals.
+      `_scripts/series-level-decomp.R`; `claude/findings.md`, "At what level
+      does each quantity vary?". So the model to fit is entry 75 unchanged
+      plus `phase_vec` indexed by `grp_sd`'s 27 groups: 27 new parameters,
+      not 177.
 - [ ] **Fold back and delete the temporary driver.** `_scripts/wockner-fit-t0.R`
       and `wockner-fit-pinned-t0.sh` are byte copies of the real driver with
       four changes: the `one` column, `modifyList()` in the

@@ -6648,6 +6648,12 @@ means; pooled within-unit sd; the within share of total variance.
 |---|---|---|---|
 | 0.210 | 0.333 | **71.5%** | 6 to 24 |
 
+**These are raw posterior means with no sampling correction.** Removing the
+per-series estimation noise (mean posterior sd 0.175) puts the within-unit
+share at **64.6%**, and 55.0% of the corrected total is within COHORT, so
+the per-series resolution survives the correction that retracted the
+per-series phase. See "At what level does each quantity vary?" below.
+
 **Most of the real variation in starting parasite load is between series
 inside a unit, and no `grp_init`-level parameter can represent any of it.**
 That is the mechanism, and it is independent of the elpd: the model was
@@ -7463,6 +7469,111 @@ and **the max row should not be quoted as a property of their method.**
 Everything that does survive overestimates the multiplication by **10-30%**
 even when read over the true cycle, which is the direction Greischar &
 Childs argue for, at a much smaller magnitude than the published gap.
+
+## At what level does each quantity vary? The inoculum survives the correction that killed the phase
+
+Lucas, 2026-12-04: "did we have any insights on whether anything other than
+`sd_iRBC` may differ by series, trial, etc.?"
+`_scripts/series-level-decomp.R`, output
+`_data/series-level-decomp-2026-12-04.txt`.
+
+**Why this needed running rather than just answering.** The audit retracted
+"per-series is the right level" for the PHASE on a sampling-noise argument:
+the per-series phase coefficients are one-parameter fits to 4-8 residuals,
+rms sampling se 2.72 h against an observed sd of 3.51 h, and once that
+variance is removed the within-cohort component vanishes. **The same
+question had never been put to `log10_total0`**, and it is the one that
+matters most -- entry 75's +154.7 elpd rests on a per-SERIES inoculum, and
+its stated mechanism is that 71.5% of the variation is within `grp_init`
+units. But `grp_init` is 14 groups and the cohort grouping is 27, so
+"within a unit" could be entirely BETWEEN COHORTS of that unit. If it were,
+the headline result would be real but its resolution wrong, and a
+per-cohort inoculum would buy most of the 154.7 with 150 fewer parameters.
+
+The test is cleaner here than for the phase, because `log10_total0` is an
+actual model parameter: its per-series estimation uncertainty is the
+posterior sd, read directly, not derived from a post-hoc perturbation. The
+correction is the same in both cases -- subtract the mean sampling variance
+from the observed within-group variance of the per-series estimates, floor
+at zero -- and the read was fixed before looking: a corrected within-cohort
+variance at or near zero means the per-series resolution is fitting noise.
+
+### The answer is the opposite of the phase's
+
+Entry 75's 177 posterior mean `log10_total0`, units log10(parasites/mL) at
+t = 0. Observed sd over the 177 means **0.381**; mean posterior sd 0.175, so
+sampling noise is **22.6%** of the observed spread and the noise-corrected
+sd of the true per-series values is **0.335**.
+
+Corrected variance components, in (log10 parasites/mL)^2, each as a percent
+of the corrected total of 0.1125. Every cohort sits in exactly one
+`grp_init` unit (27 of 27, asserted), so the cohort grouping is a clean
+refinement of the unit grouping and the split below is well defined.
+
+| component | variance | % of corrected total |
+|---|---|---|
+| between `grp_init` units | 0.0398 | 35.4% |
+| between cohorts, within a unit | 0.0108 | **9.6%** |
+| within cohort, genuinely per-series | 0.0619 | **55.0%** |
+| TOTAL, corrected | 0.1125 | 100% |
+
+**55% of the real variation in starting load is between series inside the
+same cohort**, a genuinely per-series sd of 0.249 log10 units -- a factor of
+**1.77** between two series in one cohort. A per-cohort inoculum would pick
+up only the 9.6% that sits between cohorts of a unit and would leave that
+55% unrepresented. **The per-series resolution of entry 75 is doing real
+work, and the +154.7 stands as stated.**
+
+The correction does move the headline figure, and the notes should carry
+both: the 71.5% within-`grp_init` share quoted in `PROJECT_INDEX.md` and in
+"A per-series inoculum is worth +154.7 elpd" is computed from raw posterior
+means with no sampling correction; **the corrected equivalent is 64.6%**.
+The conclusion is unchanged and the mechanism is if anything better
+supported, since the corrected number is still the majority of the
+variance.
+
+Sanity check on the correction: if the 177 means were pure noise around a
+per-group constant, observed within-group variance would equal the mean
+sampling variance and the ratio would be 1. It is **2.89 within cohort**,
+3.22 within unit, 3.34 within trial -- real structure at every level, not an
+artefact of the flooring.
+
+### Why the two quantities come out differently, which is not a coincidence
+
+`log10_total0` is estimated from the LEVEL of a series, which every one of
+its 4-8 observations informs directly and which the model identifies
+sharply (mean posterior sd 0.175 against a 0.381 spread). The phase is
+estimated from the SHAPE of a series' residual against `s(t)`, a
+one-parameter regression on 4-8 points whose se is 2.72 h against a 3.51 h
+spread. **The inoculum has roughly a 3:1 signal-to-noise ratio per series
+and the phase has roughly 1:1**, which is the whole difference. It is a
+caution for any future per-series parameter: a quantity identified only
+through curve shape over 4-8 points will not support a per-series level,
+whatever the raw spread of its estimates looks like.
+
+### The map of what varies at what level in entry 75
+
+From `f@par_dims`, which lists the parameters and transformed parameters
+blocks together (`claude/gotchas.md`). `R[13]` and `cycle_length[13]` are
+transformed: entry 75 has ONE `logit_R` and ONE `logit_cl` broadcast to the
+13 trials, and `start_a[14]`/`start_b[14]` likewise broadcast the single
+shared `start_alpha`/`start_beta`.
+
+| quantity | level in entry 75 | what the evidence says about that level |
+|---|---|---|
+| `log10_total0` | **series** (177, the only free per-series parameter) | right: 55% of corrected variance is within cohort, this section |
+| `sd_iRBC` | trial x cohort (27) | better than 1 by 61.4 elpd on 76's good mode; 27 vs 13 untested |
+| phase | shared; per-unit in entry 63 | **cohort**, not series: within-cohort component vanishes under correction (audit, item 4) |
+| start shape `start_a`/`start_b` | shared across all 14 units | per-unit modes and spreads both FAILED the gate (entries 56, 57) |
+| `cycle_length` | one, pooled | per-trial is what made entries 64-68 and 73-74 multimodal; pooling gives zero divergences |
+| `R` | one, pooled | not identified by these data (2026-09-24); slowest-mixing parameter even pooled |
+| `b_shape` | fixed, not estimated | unidentified: the data constrain only the TOTAL stage spread (2026-10-09) |
+
+**Two things are missing from the model, at two different levels.** A
+per-cohort PHASE, worth 29.1% of residual variance against a ~17% chance
+baseline (that figure survived the audit), and nothing finer than per-unit
+has ever been fitted for it. And the `sd_iRBC` resolution itself, where 27
+beats 1 but 13 has never been tried. Both are on `TODO.md`.
 
 ## What varies across series: PHASE (PARTLY RETRACTED 2026-12-04)
 

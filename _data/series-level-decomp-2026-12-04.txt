@@ -1,0 +1,112 @@
+AT WHAT LEVEL DOES EACH PER-SERIES QUANTITY VARY?
+Generated 2026-12-04 16:16 by _scripts/series-level-decomp.R
+============================================================================================================== 
+
+1. THE GROUPINGS, one entry per series. Cells: number of groups, and
+   the smallest, median and largest number of series in a group.
+
+   grouping                       groups   min   median   max
+   grp_cl, trial                     13     6     13.0    24
+   grp_init, trial x inoculum        14     6      9.0    24
+   grp_sd, trial x cohort            27     2      7.0     8
+   series (the finest)              177     1      1.0     1
+
+2. PER-SERIES `log10_total0` FROM ENTRY 75. Cells: the 177 posterior
+   means and posterior sds, summarised. The posterior sd is this
+   series' estimation uncertainty and is what the correction removes.
+   Units are log10(parasites/mL) at t = 0.
+
+   posterior mean over the 177 series:  mean -1.226, sd 0.381, range -2.101 to -0.319
+   posterior sd   over the 177 series:  mean  0.175, range  0.107 to  0.281
+   observed variance of the means 0.1453; mean sampling variance 0.0328;
+   so sampling noise is 22.6% of the observed spread, and the
+   NOISE-CORRECTED sd of the true per-series values is 0.335.
+
+3. VARIANCE DECOMPOSITION OF `log10_total0`, THE HEADLINE TEST.
+   Cells, all variances in (log10 parasites/mL)^2 unless marked sd:
+   obs within = pooled within-group variance of the 177 posterior
+   means; sampling = mean posterior variance, the same for every row;
+   corr within = obs within minus sampling, floored at zero, the
+   variance of the TRUE values inside a group; corr between = the
+   corrected total minus that; between share = corrected between over
+   corrected total. corr within sd is the square root of corr within,
+   in log10 units, and is the number to read: it is how much two
+   series in the SAME group really differ in starting load.
+
+   corrected TOTAL variance 0.1125 (sd 0.335)
+
+   grouping                       obs within  sampling  corr within  corr between  between share  corr within sd
+   grp_cl, trial                      0.1095    0.0328       0.0767        0.0358          31.8%           0.277
+   grp_init, trial x inoculum         0.1055    0.0328       0.0727        0.0398          35.4%           0.270
+   grp_sd, trial x cohort             0.0947    0.0328       0.0619        0.0506          45.0%           0.249
+
+   For comparison, the UNCORRECTED within share quoted in
+   claude/findings.md for grp_init is 71.5%, computed from the raw
+   posterior means with no sampling correction. The corrected
+   equivalent is 64.6% within.
+
+4. THE SPECIFIC QUESTION: is the WITHIN-UNIT variation really
+   BETWEEN-COHORT? `grp_init` has 14 groups and `grp_sd` has 27, and
+   every cohort sits inside exactly one unit (asserted below), so the
+   cohort grouping is a refinement of the unit grouping. The
+   within-unit variance therefore splits into a between-cohort-
+   within-unit part and a within-cohort part. Cells: corrected
+   variances in (log10 parasites/mL)^2, and each as a percent of the
+   corrected TOTAL.
+
+   cohorts sitting in exactly one grp_init unit: 27 of 27  (clean nesting)
+
+   component                                    variance   % of total
+   between grp_init units                         0.0398        35.4%
+   between cohorts, within a unit                 0.0108         9.6%
+   within cohort (genuinely per-series)           0.0619        55.0%
+   TOTAL (corrected)                              0.1125       100.0%
+
+   Genuinely per-series sd: 0.249 log10 units, a factor of 1.77 in
+   starting parasite load between two series in the same cohort.
+
+5. SANITY CHECK ON THE CORRECTION. If the 177 posterior means were
+   pure noise around a per-group constant, the observed within-group
+   variance would equal the mean sampling variance and the ratio below
+   would be 1. A ratio well above 1 means there is real within-group
+   structure that the correction has NOT explained away.
+
+   grouping                       obs within / sampling
+   grp_cl, trial                                   3.34
+   grp_init, trial x inoculum                      3.22
+   grp_sd, trial x cohort                          2.89
+   series (each its own group)                     n/a (zero within by construction)
+
+6. IS THERE ANYTHING ELSE PER-SERIES IN ENTRY 75? Cells: every
+   parameter in the fit whose dimension is 177, i.e. indexed by
+   series. Anything NOT listed here cannot vary by series in this
+   model, however much the data might want it to.
+
+   log10_total0
+
+   And the dimensions of every other non-scalar parameter, for the
+   record -- this is the map of what varies at what level in entry 75:
+
+   b_shape_free           [0]
+   b_off_vec              [0, 2]
+   start_alpha            [1]
+   start_beta             [1]
+   phase_vec              [0, 2]
+   start_mode             [0]
+   start_conc             [0]
+   delay                  [0]
+   log10_total0           [177] (series)
+   delta_total0           [1]
+   sigma_total0           [1]
+   z_sd_iRBC              [27] (trial x cohort)
+   b_shape                [0]
+   b_offset               [0]
+   start_a                [14] (trial x inoculum)
+   start_b                [14] (trial x inoculum)
+   start_phase            [0]
+   sd_iRBC                [27] (trial x cohort)
+   R                      [13] (trial)
+   cycle_length           [13] (trial)
+   log_lik                [1130]
+
+DONE

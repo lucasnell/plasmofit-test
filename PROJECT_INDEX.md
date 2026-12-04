@@ -11,7 +11,9 @@ per-SERIES hierarchical `log10_total0`. It passes at max R-hat 1.026 with
 zero divergences and beats entry 63 by **+154.7 elpd (se 26.7)**, the first
 decisive gain in this project. **cycle_length 41.242 h [40.990, 41.523],
 R 17.51 [16.01, 19.09].** Why it wins: 71.5% of the inoculum variation is
-WITHIN `grp_init` units, which no earlier model could represent, and the
+WITHIN `grp_init` units (64.6% after removing per-series estimation noise,
+of which 55.0% of the corrected total is within COHORT, so the per-series
+resolution is real; `_scripts/series-level-decomp.R`, 2026-12-04), which no earlier model could represent, and the
 measurement error falls from 0.522 to 0.424 as a result.
 
 **Four fits since then all FAIL the gate** and none is a posterior: 73
