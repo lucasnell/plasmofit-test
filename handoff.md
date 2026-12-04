@@ -2,6 +2,45 @@
 
 ## State of play right now — read this first
 
+**2026-12-04: an audit retracted four claims. Read
+`claude/audit-2026-12-04.md` before building on anything from 12-03/04.**
+
+*What stands.* Entry 75 is the best model by a wide margin: +154.7 elpd
+(se 26.7) over entry 63, max R-hat 1.026, zero divergences, cycle_length
+41.242 h, R 17.51. The mechanism is solid and independently checked --
+71.5% of inoculum variation is WITHIN `grp_init` units, and `sd_iRBC` falls
+from 0.522 to 0.424 when series get their own level. The Garg et al. (2015)
+3-D merozoite count for 3D7 (22 against the 2-D 15) raises the burst size
+and moves the `cl_max` ceiling from 41.7 h to 44.6 h, so entry 75's R of
+17.51 needs ~80% invasion rather than being impossible.
+
+*What was retracted.* (1) The recovery test's headline: the cheap arm ran
+on the simulate function's DEFAULT inoculum, `Beta(1,1)` on [0,13], a
+window this project settled as wrong on 12-01, while entry 75's own start
+is `Beta(1.049,3.332)` on [0,24]. The sine-wave bias spans -1.95 to +0.95 h
+across that choice and is -0.07 h at entry 75's start, so -0.81 h and the
+implied 39.61 h are gone. The direction survives and is stronger.
+(2) The "10-30% PMR overestimate" reproduces on NOISELESS data, so it is a
+circulating-versus-total definitional gap, not estimator bias. (3) The
+per-series phase sd of 3.51 h is mostly estimation noise (rms se 2.72 h,
+corrected sd 2.22 h) and the within-cohort component vanishes after
+correction, so a per-COHORT phase is what the evidence supports, not
+per-series. (4) Two algebra errors in the timing-error bound leave the
+margin against sampling jitter at ~1.3x, not 3x.
+
+*Four fits failed.* 73 and 74 (pooled cycle length with a per-unit start)
+both fail on CIRCULAR parameters -- `phase_vec` and `b_off_vec` -- which is
+a pattern worth a mechanism. 76 and its pre-registered reseed fail on
+`logit_cl` with three modes; the single-`sd_iRBC` variant is not usable and
+entry 75's 27 error groups stand UNTESTED against it, not preferred.
+
+*State of the tooling.* The `grp_t0` package refactor (package `f3046ab`,
+pushed) separates `log10_total0`'s grouping from `grp_init` and is
+validated to 9.3e-10 against the pre-change build -- but it is installed
+ONLY in `/home2/lan68/plasmofit/.Rlib-t0`, not live. `_scripts/wockner-fit-t0.R`
+and `wockner-fit-pinned-t0.sh` are TEMPORARY copies that must be folded back
+and deleted. The half-node rule is suspended until 2026-12-10.
+
 **2026-12-03: the refactor, and four jobs on the whole node.** Everything
 below from 2026-12-02 is read and recorded. Today added three things.
 

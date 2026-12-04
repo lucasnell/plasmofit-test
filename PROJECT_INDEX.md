@@ -1,9 +1,31 @@
 # plasmofit — malaria within-host dynamics — index
 
-**Status as of 2026-12-03.** Four jobs running, the whole node under a
-temporary exception: **SLURM 35541** entries 73-74 (pooled `cycle_length`
-with a per-unit start, 17 h in) and **SLURM 35545** entries 75-76 (one `R`,
-one `cycle_length`, per-series inoculum, `n_c` 768).
+**Status as of 2026-12-04. No jobs running.** Read
+`claude/audit-2026-12-04.md` BEFORE anything else: an independent agent
+re-derived the 2026-12-03/04 work and four claims are retracted, including
+the recovery test's headline.
+
+**The best model is entry 75** (`pb_t0series_sd27_nc768`): one `R`, one
+`cycle_length`, a shared Beta start on [0, 24 h], `n_c` 768, and a
+per-SERIES hierarchical `log10_total0`. It passes at max R-hat 1.026 with
+zero divergences and beats entry 63 by **+154.7 elpd (se 26.7)**, the first
+decisive gain in this project. **cycle_length 41.242 h [40.990, 41.523],
+R 17.51 [16.01, 19.09].** Why it wins: 71.5% of the inoculum variation is
+WITHIN `grp_init` units, which no earlier model could represent, and the
+measurement error falls from 0.522 to 0.424 as a result.
+
+**Four fits since then all FAIL the gate** and none is a posterior: 73
+(entry 63 pooled, 1.093, on the circular `phase_vec`), 74 (entry 54 pooled,
+1.596, on `b_off_vec`), 76 (one `sd_iRBC`, 15.474) and its pre-registered
+reseed (23.905, worse). Pooling the cycle length appears to cost only 5-9
+elpd against the shared start's 43-53, but both pooled fits fail so that is
+a direction, not a result.
+
+**Every converged model is still 2.0-3.0 h above Wockner et al.'s 38.8 h,
+and the recovery test does not explain the gap.** At the generator's own
+fitted inoculum the sine-wave method's bias is -0.07 h, so Wockner's 38.8
+implies a truth near 38.9 h -- which makes the discrepancy with our 41.2 h
+larger, not smaller. No `cycle_length` number is final.
 
 **What is settled since 2026-11-19.** The window question is closed: among
 converged fits, widening the shared start from 13 h to 18 h buys 9.5 elpd

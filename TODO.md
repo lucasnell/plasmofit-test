@@ -9,6 +9,81 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
+**NOTHING IS RUNNING as of 2026-12-04.** The queue is clear and the
+half-node rule is suspended until 2026-12-10, so the whole node is
+available.
+
+### Do these first, in this order
+
+- [ ] **READ `claude/audit-2026-12-04.md`.** Four claims from 12-03/04 are
+      retracted. Do not quote the recovery test's -0.81 h bias, the implied
+      39.61 h, the "10-30% PMR overestimate", the per-series phase sd of
+      3.51 h, or the 3x margin in the timing-error bound.
+- [ ] **Rerun the cheap arm with the INOCULUM START AS A FACTOR.** This is
+      the retraction that matters. `_scripts/simstudy-cheap-arm.R:60` passes
+      `1, 1, 13` -- the simulate defaults, never chosen. The sine-wave bias
+      moves -1.95 to +0.95 h across the window ladder and is -0.07 h at
+      entry 75's own `Beta(1.049, 3.332)` on [0,24]. Run at minimum: entry
+      75's fitted start, plus `Beta(1,1)` at 13/18/24/34 h. 100 replicates
+      per cell takes ~40 min for 26 cells, so a 5-level start factor is a
+      few hours. Until this is done the recovery test says only that the
+      sine-wave bias does NOT close the 2.4 h gap -- which is still worth
+      having, and is stronger than what was claimed.
+- [ ] **Fit a per-COHORT phase, not per-series** (the audit's item 4). The
+      within-cohort phase component vanishes once sampling noise is
+      removed, so `grp_sd`'s 27 trial x cohort groups are the resolution the
+      evidence supports -- which is where Lucas's suspicion pointed on
+      12-04. Entry 75 plus a per-cohort phase is the model; it needs the
+      same kind of grouping split as `grp_t0`, applied to `phase_vec`.
+- [ ] **Fold back and delete the temporary driver.** `_scripts/wockner-fit-t0.R`
+      and `wockner-fit-pinned-t0.sh` are byte copies of the real driver with
+      four changes: the `one` column, `modifyList()` in the
+      `archer_stan_data()` call (which fixes a real bug -- `do.call` with a
+      duplicated name silently takes the first, so a config could never
+      override a grouping column), and configs 75-76. Nothing is reading
+      `wockner-fit.R` now, so this is unblocked.
+- [ ] **Install the `grp_t0` build live** and re-verify the installed binary
+      against the saved reference:
+      `T0_VALIDATE=new T0_VALIDATE_LIB=/home/lan68/R/x86_64-pc-linux-gnu-library/4.6
+      Rscript --vanilla _scripts/grp-t0-validate.R`. Also fix the latent bug
+      it exposed: `archer_stan_data()` emits dim-less length-1 vectors when a
+      grouping has one level, which Stan rejects; `rep_init`/`rep_t0` should
+      return `as.array(x)` at length 1.
+- [ ] **Fix the smaller audit items**: the dof hardcodes in
+      `read-pooled-perunit.R:30` (73 and 85, not 75 and 87); `par-count.R`
+      omits `logit_R` and entries 75-76, so it returns 209/183 where
+      findings cites 210/184; the unsupported peaks table in
+      `simulation-design.md`'s "CORRECTION, 2026-12-04"; and
+      `pmr-formula-gap.R` section 3, whose comment describes a restart it
+      does not do.
+
+### Still open from before, unaffected by the audit
+
+- [ ] **The expensive arm of the recovery test**: our own model fitted to
+      the generator's data. Without it the study shows the current methods
+      are biased but says nothing about whether we are better, which is the
+      project's actual goal.
+- [ ] **The `sd_iRBC` grouping ladder** (1 / 13 / 27 groups, everything else
+      at entry 75's settings). Entry 75's `lp__` gap is 1.8 log units over 8
+      chains against entry 76's 789 with three modes, so the error grouping
+      is what makes the posterior unimodal. The groups' fitted scales span
+      0.247 to 0.820, a 3.3-fold real spread, which is why one scale fails.
+- [ ] **Three things to ask QIMR-B for**, any one of which closes a question
+      the data cannot: the recorded INOCULATION TIMES (separates a
+      per-series phase from a mis-recorded `t = 0`), the PER-REPLICATE assay
+      values behind the geometric averages (anchors `sd_iRBC`), and
+      3D7-V2's RING PERCENTAGE (anchors the starting age distribution,
+      which is the parameter the recovery test turned out to be most
+      sensitive to).
+- [ ] **A pooled per-unit fit that PASSES** would convert the -5.4 elpd
+      direction into a result. Entry 73 missed by 0.043 on R-hat and fails
+      on slow mixing of circular parameters, not a stuck chain, so more
+      iterations rather than a reseed.
+- [ ] **Fix the PMRobs rendering** before any write-up: taking the maximum
+      over every pair about one cycle apart is an extreme-value statistic
+      and gives a 200-fold "bias" that is my implementation, not Greischar
+      & Childs's method. The median over the same pairs is 1.10-1.20.
+
 - [ ] **The sd_iRBC grouping ladder** (Lucas, 2026-12-04, "keep 3 on the
       todo list"). Entry 75 (27 trial x cohort error groups) has an `lp__`
       gap of 1.8 log units over 8 chains; entry 76, identical but for ONE
