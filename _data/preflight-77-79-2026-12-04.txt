@@ -1,0 +1,53 @@
+library: /home/lan68/R/x86_64-pc-linux-gnu-library/4.6/plasmofit 
+
+1. GROUPS AND PARAMETERS. Cells: the four grouping sizes the data list
+   carries; `upars` is rstan's free-parameter count for that list;
+   `expected` is the same count derived here from the declarations.
+   They must agree -- a mismatch is the sizing bug that start_dist 4
+   once had, where 14 unused parameters were carried silently.
+
+   entry  config                        init   R   cl   sd    t0   start_dist   upars  expected    dof
+    75    pb_t0series_sd27_nc768         14  13   13   27   177            1     210       210    210
+    77    pb_t0series_phase27_nc768      27  13   13   27   177            4     264       264    237
+    78    pb_t0series_sd13_nc768         14  13   13   13   177            1     196       196    196
+    79    pcl_startw24_t0series_nc384    14  13   13   27   177            1     224       224    224
+
+2. THE INTENDED CHANGE, AND ONLY IT. Each of 77 and 78 should differ
+   from entry 75's data list in exactly the fields its one change
+   touches, and 79 is listed for the record against 75 although it
+   differs in more. Cells: the names of every element that differs,
+   compared on value with attributes stripped. `y`, `ts` and the
+   observation counts must NEVER appear -- all four fit the same 1130
+   observations.
+
+   77 vs 75 differs in: n_grp_init, grp_init, mean_log_b_shape, sd_log_b_shape, start_dist
+   78 vs 75 differs in: n_grp_sd, grp_sd
+   79 vs 75 differs in: n_c
+
+3. LOG_PROB, GRADIENT AND THE FORWARD-MAP CROSS-CHECK. Cells:
+   log_prob at a fixed random unconstrained point (finite, no scale
+   meaning); the worst relative error of the analytic gradient against
+   central finite differences over 12 random coordinates, which must
+   be below 1e-5; and max_rel_diff, the Erlang-window series against
+   an independent matrix exponential, run at n_c 96 so matrix_exp is
+   affordable, which must be below 1e-8.
+
+   entry   log_prob        grad vs FD    max_rel_diff
+    75       -56009.0      9.01e-10        4.76e-13
+    77      -127193.3      1.36e-07        3.79e-13
+    78       -59722.6      8.85e-10        4.76e-13
+    79       -49327.3      3.44e-09        4.70e-13
+
+4. WHAT ENTRY 77'S PHASE GROUPING COSTS. grp_init is in the trajectory
+   deduplication key, so the number of distinct trajectories per
+   gradient is the number of distinct (grp_init, grp_R, grp_cl)
+   combinations. Cells: that count for each entry, and the ratio to
+   entry 75's. Wall time scales with it, roughly.
+
+   entry   combos   ratio to 75
+    75        14          1.00
+    77        27          1.93
+    78        14          1.00
+    79        14          1.00
+
+ALL CHECKS PASSED

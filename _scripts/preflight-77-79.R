@@ -83,18 +83,32 @@ handle <- function(d, model) suppressWarnings(
     rstan::sampling(plasmofit:::stanmodels[[model]], data = d, chains = 1,
                     iter = 1, refresh = 0, seed = 1, algorithm = "Fixed_param"))
 
-## expected dof, from the declarations, computed independently of the fit
-expect_dof <- function(d, model) {
+## Expected counts from the declarations, computed independently of the fit.
+## TWO counts, and they differ wherever a unit_vector appears:
+##   dof   -- degrees of freedom, a unit_vector[2] counted ONCE, since it is
+##            an angle on the circle. This is the number to read p_loo
+##            against and the number _scripts/par-count.R reports.
+##   upars -- rstan's UNCONSTRAINED dimension from get_num_upars(), which
+##            gives a unit_vector[2] TWO coordinates (Stan stores an
+##            unnormalized 2-vector and normalizes it with a Jacobian).
+## Conflating them is what the first run of this script did, reporting a
+## 27-parameter mismatch on entry 77 that was the script's error and not
+## the config's. Entry 63's 87 dof against 101 stored is the same gap.
+expect_counts <- function(d, model) {
+    sd0 <- d$start_dist == 0L
     sd4 <- d$start_dist == 4L
-    (if (d$start_dist >= 1L) 2L else 0L) +              # start_alpha, start_beta
-    (if (sd4) d$n_grp_init else 0L) +                   # phase_vec, 1 dof each
-    (if (d$start_dist == 0L) 2L * d$n_grp_init else 0L) + # b_shape_free, b_off_vec
-    d$n_grp_t0 +                                        # log10_total0
-    2L * d$total0_anchor +                              # delta_total0, sigma_total0
-    (if (model == "archer_fit_pooled_both") 1L          # logit_R
-     else 2L + d$n_grp_R) +                             # mu/sigma_logit_R + eta_R
-    1L +                                                # logit_cl (pooled in both)
-    d$n_grp_sd                                          # z_sd_iRBC
+    n_uv <- (if (sd0) d$n_grp_init else 0L) +      # b_off_vec
+            (if (sd4) d$n_grp_init else 0L)        # phase_vec
+    dof <- (if (d$start_dist >= 1L) 2L else 0L) +  # start_alpha, start_beta
+        (if (sd4) d$n_grp_init else 0L) +          # phase_vec, 1 dof each
+        (if (sd0) 2L * d$n_grp_init else 0L) +     # b_shape_free + b_off_vec
+        d$n_grp_t0 +                               # log10_total0
+        2L * d$total0_anchor +                     # delta_total0, sigma_total0
+        (if (model == "archer_fit_pooled_both") 1L # logit_R
+         else 2L + d$n_grp_R) +                    # mu/sigma_logit_R + eta_R
+        1L +                                       # logit_cl (pooled in both)
+        d$n_grp_sd                                 # z_sd_iRBC
+    c(dof = dof, upars = dof + n_uv)
 }
 
 cat("1. GROUPS AND PARAMETERS. Cells: the four grouping sizes the data list\n")
@@ -102,7 +116,7 @@ cat("   carries; `upars` is rstan's free-parameter count for that list;\n")
 cat("   `expected` is the same count derived here from the declarations.\n")
 cat("   They must agree -- a mismatch is the sizing bug that start_dist 4\n")
 cat("   once had, where 14 unused parameters were carried silently.\n\n")
-cat("   entry  config                        init   R   cl   sd    t0   start_dist   upars  expected\n")
+cat("   entry  config                        init   R   cl   sd    t0   start_dist   upars  expected    dof\n")
 D <- list(); NP <- c()
 ENT <- list(c("75", "pb_t0series_sd27_nc768"),
             c("77", "pb_t0series_phase27_nc768"),
@@ -111,12 +125,12 @@ ENT <- list(c("75", "pb_t0series_sd27_nc768"),
 for (e in ENT) {
     nm <- e[2]; d <- build(nm); D[[e[1]]] <- d
     f <- handle(d, MODEL[[nm]]); np <- rstan::get_num_upars(f)
-    ex <- expect_dof(d, MODEL[[nm]]); NP[e[1]] <- np
-    cat(sprintf("    %-3s   %-28s %4d %3d %4d %4d %5d %12d %7d %9d%s\n",
+    ex <- expect_counts(d, MODEL[[nm]]); NP[e[1]] <- np
+    cat(sprintf("    %-3s   %-28s %4d %3d %4d %4d %5d %12d %7d %9d %6d%s\n",
                 e[1], nm, d$n_grp_init, d$n_grp_R, d$n_grp_cl, d$n_grp_sd,
-                d$n_grp_t0, d$start_dist, np, ex,
-                if (np == ex) "" else "   <-- MISMATCH"))
-    stopifnot(np == ex)
+                d$n_grp_t0, d$start_dist, np, ex[["upars"]], ex[["dof"]],
+                if (np == ex[["upars"]]) "" else "   <-- MISMATCH"))
+    stopifnot(np == ex[["upars"]])
     assign(paste0("F", e[1]), f)
 }
 

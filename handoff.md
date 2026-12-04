@@ -2,6 +2,56 @@
 
 ## State of play right now — read this first
 
+**2026-12-04 (later): housekeeping cleared and THREE FITS RUNNING as SLURM
+35616** (Lucas: "6, then 3-5"). `TODO.md` has each one's design, cost and
+reading rule.
+
+*The temporary driver is gone.* `_scripts/wockner-fit-t0.R` and
+`wockner-fit-pinned-t0.sh` are folded back into `wockner-fit.R` and deleted.
+The fold was verified two ways: the remaining diff against the temporary
+copy was the header and nothing else, and config indices 1-74 are unchanged,
+so an array index still means the same fit it did before. The "data
+overrides" echo no longer prints a page of garbage for a 177-long
+`anchor_log10_total0`.
+
+*The `grp_t0` build is LIVE and verified there, not in the source.* Installed
+2026-12-04 (`_data/install-2026-12-04.log`, exit 0) after `rm src/*.o
+src/*.so` and `--preclean`, with the latent `as.array()` bug fixed first
+(package `c7764c8`): `rep_init`, `rep_t0` and the fixed-`sd_iRBC` branch
+emitted dim-less length-1 vectors when a grouping had one level, which Stan
+rejects. All nine sections of `_scripts/grp-t0-validate.R` pass against the
+INSTALLED binary — worst |d log_prob| 2.9e-11 and worst |d gradient| 9.3e-10
+against the pre-change reference
+(`_data/grp-t0-validate-live-2026-12-04.txt`) — and a data list with both
+`grp_init` and `grp_sd` at one level now loads. The three scratch libraries
+are redundant.
+
+*Four audit items fixed*, recorded in `claude/audit-2026-12-04.md` under
+"What has been fixed since": the dof hardcodes (73 and 85, not 75 and 87),
+`par-count.R`'s missing `logit_R` (now 210 and 184, matching the hand
+counts), the unsupported peaks table in `simulation-design.md`, and
+`pmr-formula-gap.R` section 3's header, which described a restart the code
+does not do and now prints the red-cell depletion so the number can be
+judged. Items 6, 7, 8, 12 and 13 remain.
+
+*Two results added, both from the questions Lucas asked on 12-04.*
+**(1)** Entry 75 against entry 76's good mode: the two differ in exactly one
+thing, the error grouping, and that one change is worth **61.4 elpd
+(se 18.0)** and **0.698 h of cycle length** against a Monte Carlo error of
+0.0035 h. Dropping entry 75's 9 high-Pareto-k points RAISES the gap to 84.5,
+so PSIS optimism is not making it. Every per-transition diagnostic is
+identical across all five chain sets, so a fit here can be badly multimodal
+with a spotless divergence-and-treedepth report. NOT reportable: a
+mode-conditioned LOO is a narrower predictive, which flatters entry 76.
+**(2)** The per-series inoculum SURVIVES the noise correction that retracted
+the per-series phase: 55.0% of the corrected variance in `log10_total0` is
+WITHIN cohort, so entry 75's resolution is real and the +154.7 stands. The
+headline 71.5% is raw posterior means; the corrected equivalent is 64.6%,
+now carried beside it everywhere it appears. The two come out differently
+because the inoculum is identified from a series' LEVEL at about 3:1 signal
+to noise and the phase from the SHAPE of 4-8 residuals at about 1:1.
+
+
 **2026-12-04: an audit retracted four claims. Read
 `claude/audit-2026-12-04.md` before building on anything from 12-03/04.**
 

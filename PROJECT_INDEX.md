@@ -1,9 +1,16 @@
 # plasmofit — malaria within-host dynamics — index
 
-**Status as of 2026-12-04. No jobs running.** Read
-`claude/audit-2026-12-04.md` BEFORE anything else: an independent agent
-re-derived the 2026-12-03/04 work and four claims are retracted, including
-the recovery test's headline.
+**Status as of 2026-12-04. SLURM 35616 RUNNING: entries 77, 78 and 79**
+(a per-cohort phase on entry 75; the 13-group rung of the `sd_iRBC` ladder;
+entry 71 with the per-series inoculum and nothing else). Designs, costs and
+reading rules in `TODO.md`. Read `claude/audit-2026-12-04.md` BEFORE
+anything else: an independent agent re-derived the 2026-12-03/04 work and
+four claims are retracted, including the recovery test's headline; four of
+its code defects are now fixed and the rest are listed there.
+
+**The `grp_t0` build is live and verified against the installed binary**
+(package `c7764c8`, which also fixes the length-1 grouping bug). The
+temporary `-t0` driver is folded back and deleted.
 
 **The best model is entry 75** (`pb_t0series_sd27_nc768`): one `R`, one
 `cycle_length`, a shared Beta start on [0, 24 h], `n_c` 768, and a

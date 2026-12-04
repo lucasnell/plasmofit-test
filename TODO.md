@@ -9,9 +9,75 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-**NOTHING IS RUNNING as of 2026-12-04.** The queue is clear and the
-half-node rule is suspended until 2026-12-10, so the whole node is
-available.
+**SLURM 35616, tasks 77-79, submitted 2026-12-04** (Lucas: "6, then 3-5").
+Three fits, 8 pinned chains each, `--cpus-per-task=64 --mem=48G
+--time=7-00:00:00 --array=77-79%3`, seed 20261204, suffix `-pinned`. That
+is 192 of 256 CPUs. The half-node rule is suspended until 2026-12-10 and
+`sinfo` showed the node completely idle (0 of 256 allocated, nobody else
+queued) at submission. **If anyone else queues before these finish, shrink
+our footprint rather than waiting to be asked.** The 7-day walltime is
+deliberate: entry 77's runtime is NOT known and the 3-day default in
+`wockner-fit-pinned.sh` would kill it if the circular phases mix as slowly
+as they did in entries 63, 73 and 74.
+
+All three were pre-flighted before submission by
+`_scripts/preflight-77-79.R`, output `_data/preflight-77-79-2026-12-04.txt`:
+each data list is built through the DRIVER'S OWN code path, and the group
+counts, the free-parameter count against the declarations, the gradient
+against central finite differences, and the forward-map cross-check all
+pass. It also asserts that 77 and 78 differ from entry 75's data list ONLY
+in the fields their one change touches, which is the check that catches a
+silently-ignored override.
+
+- [ ] **Entry 77, `pb_t0series_phase27_nc768`: a PER-COHORT PHASE on entry
+      75.** `start_dist` 4 with `grp_init` pointed at the trial x cohort
+      column, so 27 phases sit on ONE shared Beta start shape. **No package
+      change was needed** -- after the `grp_t0` split, `grp_init` is purely
+      the starting-age-distribution grouping, and `start_dist` 4 shares the
+      shapes while sizing `phase_vec` by `n_grp_init`. dof 237, upars 264
+      (a `unit_vector[2]` is 1 degree of freedom but 2 unconstrained
+      coordinates). 27 trajectory combos against entry 75's 14, so expect
+      roughly twice its 4.94 h, longer if the phases mix slowly.
+      **Why:** the audit's item 4. The per-series phase sd of 3.51 h is
+      mostly estimation noise (rms se 2.72 h), and after correction the
+      WITHIN-cohort component vanishes, so cohort is the resolution the
+      evidence supports. The phase term removes 29.1% of residual variance
+      against a ~17% chance baseline, and nothing finer than per-unit has
+      ever been fitted.
+      **Reading:** does it pass max R-hat < 1.05, what does it do to elpd
+      against entry 75 (paired, same 1130 observations), and does
+      `cycle_length` move. Watch `phase_vec` specifically: entries 73 and 74
+      both failed on circular parameters with no stuck chain, so if 77 fails
+      that way the fix is more iterations, not a reseed.
+- [ ] **Entry 78, `pb_t0series_sd13_nc768`: the MIDDLE RUNG of the
+      `sd_iRBC` ladder.** Entry 75 exactly, with `grp_sd = "trial"` (13
+      groups) instead of trial x cohort (27). dof 196. Its data list
+      differs from entry 75's in `n_grp_sd` and `grp_sd` and nothing else,
+      asserted. Expect ~5 h, as entry 75.
+      **Why:** on entry 76's good-mode chains one shared scale costs 61.4
+      elpd (se 18.0) and moves `cycle_length` 0.698 h against a Monte Carlo
+      error of 0.0035 h, and the gain tracks each group's fitted scale
+      against the pooled one at Spearman +0.698. That says 1 is too few; it
+      does not say 27 is right.
+      **Reading:** the gate first, then elpd against entries 75 and 76 and
+      `p_loo` against dof 196. If 13 recovers most of the 61.4 and most of
+      the 0.70 h, the cohort split is not carrying much and 27 is more
+      resolution than the data need.
+- [ ] **Entry 79, `pcl_startw24_t0series_nc384`: entry 71 with the
+      per-series inoculum and nothing else.** `pooled_cl`, `grp_t0 = "id"`,
+      `anchor_log10_total0 = rep(0, 177)`, `sd_bs_total0 = 1` -- entry 75's
+      hierarchical form, not a bare per-series prior. dof 224. Expect ~2-3 h
+      at `n_c` 384. Its data list differs from entry 75's ONLY in `n_c`, so
+      it doubles as the `n_c` 768-vs-384 contrast at a fixed inoculum
+      structure.
+      **Why:** entry 75 beat entry 63 by +154.7 elpd (se 26.7) while
+      differing from it in five ways at once. This changes one thing against
+      entry 71 and attributes the gain.
+      **Reading:** elpd against entry 71 (the attribution) and against entry
+      75 (what `n_c` 768 plus pooled `R` adds on top). A gain against 71 of
+      most of 154.7 settles it.
+
+Lucas gets the email. Nothing to do until then.
 
 ### Do these first, in this order
 

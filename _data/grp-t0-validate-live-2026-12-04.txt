@@ -1,0 +1,92 @@
+library: /home/lan68/R/x86_64-pc-linux-gnu-library/4.6/plasmofit 
+
+A-B. THE REFACTOR MUST CHANGE NOTHING THAT EXISTED. log_prob and
+   grad_log_prob of two production data lists at the same K = 8 fixed
+   unconstrained points as the pre-change build evaluated. Cells: the
+   worst absolute difference in log_prob over the 8 points, and the
+   worst absolute difference in any gradient component over the 8
+   points and all parameters. Both must be rounding.
+
+   case                                      n_par   worst |d log_prob|   worst |d gradient|
+   A entry 71, pooled_cl, start_dist 1, 24 h    59            2.910e-11           2.983e-10
+   B entry 54, no_pool, start_dist 0, whole cycle  113            2.910e-11           9.313e-10
+
+   worst over both: 9.313e-10
+
+C. COLLAPSING grp_init MUST NOT CHANGE THE MODEL when the start is
+   shared. With start_dist 1 every unit gets the same Beta, so one
+   grp_init level and 14 are the same model; only the trajectory combo
+   count differs. Cells: worst absolute difference in log_prob over 8
+   points, worst in any gradient component, and the parameter count,
+   which must be equal.
+
+   grp_init 14 levels: 59 parameters;  grp_init 1 level: 59 parameters
+   worst |d log_prob| 5.821e-11   worst |d gradient| 3.529e-10
+
+D. PER-SERIES log10_total0. grp_init = 1, grp_t0 = series (177).
+   Cells: the parameter count against the 2 start shapes + 177 total0 +
+   mu_logit_R + sigma_logit_R + 13 eta_R + logit_cl + 27 z_sd_iRBC = 222
+   the declarations imply; log_prob at the first fixed point; and the
+   worst relative difference between grad_log_prob and a central finite
+   difference over 12 randomly chosen coordinates at h = 1e-4.
+
+   parameters: 222 (expected 222)
+   log_prob -65894.987770, all gradient components finite: TRUE
+   worst relative gradient error against central differences: 6.895e-09
+
+E. STAN'S log_lik AGAINST AN R-SIDE RECONSTRUCTION. Under D, each
+   series' predicted curve is its own 10^log10_total0 times the single
+   shared trajectory. This rebuilds all 1130 values in R from
+   ew_poly_series_win and compares them with the model's generated
+   quantity. Cells: the worst absolute difference over 1130 entries.
+
+   worst |Stan log_lik - R reconstruction| over 1130 entries: 1.063e-09
+
+F. THE MATRIX-EXPONENTIAL CROSS-CHECK under D, at n_c 96 so the
+   matrix_exp is affordable. max_rel_diff is the largest relative
+   difference between the Erlang-window likelihood path and an
+   independent matrix exponential of the same starting state, over
+   every series and observation time.
+
+   max_rel_diff 4.135e-13
+
+G. THE R BUILDER. archer_stan_data(grp_init = "one", grp_t0 = "id")
+   built from the csv must reproduce the hand-patched list used above,
+   element by element, for every element both carry.
+
+   53 shared elements; differing: none
+   n_grp_init 1, n_grp_t0 177, n_grp_R 13, n_grp_cl 13, n_grp_sd 27
+
+H. WHAT THE REFACTOR BOUGHT. Milliseconds per grad_log_prob call,
+   median of 20, single-threaded, at a fixed unconstrained point. The
+   fitted entry 71 measured 16.7 ms per gradient in production
+   (claude/findings.md, "Pooling cycle_length"), which is the figure
+   the first row should land near. `combos` is the number of distinct
+   trajectories one gradient evaluates.
+
+   entry 71 as run, n_c 384                       combos  14   n_par  59      10.0 ms
+   grp_init 1, grp_t0 = series, n_c 384           combos   1   n_par 222      10.0 ms
+   grp_init = series (brute force), n_c 384       combos 177   n_par 222      43.5 ms
+   grp_init 1, grp_t0 = series, n_c 768           combos   1   n_par 222      20.0 ms
+   grp_init = series (brute force), n_c 768       combos 177   n_par 222      99.0 ms
+
+   per-series total0 at n_c 384 costs 1.00x entry 71 with the split and
+   4.35x without it; at n_c 768, 2.00x and 9.90x.
+
+I. THE EXACT DATA LISTS ENTRIES 75 AND 76 WILL FIT, built the way the
+   driver builds them. Both are pooled_both (one R, one cycle_length),
+   a shared Beta start on [0, 24 h] with cap 14, grp_t0 = series so
+   log10_total0 is per series and hierarchical (anchor 0 with a free
+   common mean delta_total0 and a free sd sigma_total0, half-normal(0,
+   1)), n_c 768. 75 keeps the 27 trial x cohort error groups; 76 has
+   one sd_iRBC for everything. Cells: the parameter count against what
+   the declarations imply; log_prob at a fixed point; the worst
+   relative gradient error against central differences over 12
+   coordinates; and max_rel_diff from the matrix-exponential
+   cross-check, run at n_c 96 so matrix_exp is affordable.
+
+   entry   grp_sd groups   n_par (expected)   log_prob      grad vs FD   max_rel_diff
+     75         27          210 (210)         -49157.0      1.30e-09       4.76e-13
+     76          1          184 (184)         -39607.8      1.79e-08       4.76e-13
+
+ALL CHECKS PASSED
