@@ -26,30 +26,100 @@
 ## version MORE flexible than Wockner's, which if anything helps it. The
 ## confidence interval is from inverting the profile at the usual F
 ## criterion, not from their mixed-model standard error.
-sine_wave_fit <- function(dat, p_lo = 30, p_hi = 60, n_grid = 601L) {
+## IMPLEMENTATION. The slow way is one least-squares fit per grid point with
+## a design of 3 columns per subject plus the shared slope -- 532 columns at
+## the real 177-series design, and 86 s per dataset, which at 26 cells x
+## replicates is an overnight job and caps how many replicates we can
+## afford. The fast way below uses Frisch-Waugh-Lovell: the per-subject
+## blocks are BLOCK DIAGONAL, so instead of inverting a 532-column design we
+## residualise log y and time against each subject's own 3 columns -- a 3x3
+## solve per subject, all of it vectorised with rowsum() -- and the period
+## profile reduces to a univariate regression. Identical by construction;
+## `sine_wave_fit_slow` is kept and the two are checked against each other.
+sine_wave_fit_slow <- function(dat, p_lo = 30, p_hi = 60, n_grid = 601L) {
     dat <- dat[is.finite(dat$y) & dat$y > 0, ]
     ly <- log10(dat$y); idf <- factor(dat$id); tt <- dat$time
-    X0 <- model.matrix(~ 0 + idf)              # per-subject intercept
+    X0 <- model.matrix(~ 0 + idf)
     rss_at <- function(P) {
         s <- sin(2 * pi * tt / P); c <- cos(2 * pi * tt / P)
-        X <- cbind(X0, tt, X0 * s, X0 * c)     # slope shared, sin/cos per subject
-        X <- X[, qr(X)$pivot[seq_len(qr(X)$rank)], drop = FALSE]
+        X <- cbind(X0, tt, X0 * s, X0 * c)
+        q <- qr(X); X <- X[, q$pivot[seq_len(q$rank)], drop = FALSE]
         sum(qr.resid(qr(X), ly)^2)
     }
     grid <- seq(p_lo, p_hi, length.out = n_grid)
+    r <- vapply(grid, rss_at, 0); i <- which.min(r)
+    opt <- optimize(rss_at, c(grid[max(1, i - 1)], grid[min(length(grid), i + 1)]),
+                    tol = 1e-6)
+    list(period = opt$minimum, rss = opt$objective, grid = grid, profile = r)
+}
+
+sine_wave_fit <- function(dat, p_lo = 30, p_hi = 60, n_grid = 601L) {
+    dat <- dat[is.finite(dat$y) & dat$y > 0, ]
+    ly <- log10(dat$y); tt <- dat$time
+    g <- as.integer(factor(dat$id)); ng <- max(g)
+    one <- rep(1, length(ly))
+    ## reorder = TRUE, NOT FALSE. `g` is the integer code from factor(), which
+    ## numbers subjects by SORTED level, while rowsum(reorder = FALSE)
+    ## returns groups in order of FIRST APPEARANCE. Unless the rows happen to
+    ## be sorted by id those two orders differ, and `cf[g, ]` below then
+    ## applies one subject's coefficients to another's rows. That bug made
+    ## the fast path disagree with the slow one by up to 3 h of period
+    ## (2026-12-04) -- silently, since nothing about it is NA or singular.
+    S <- function(x) rowsum(x, g, reorder = TRUE)[, 1]
+    n_i <- S(one); Sy <- S(ly); St <- S(tt); Syy <- S(ly^2); Stt <- S(tt^2)
+    Sty <- S(tt * ly)
+    rss_at <- function(P) {
+        sn <- sin(2 * pi * tt / P); cs <- cos(2 * pi * tt / P)
+        ## per-subject Gram of [1, sin, cos] and its cross-products with
+        ## (ly, t); a symmetric 3x3 solve per subject, done with Cramer
+        a12 <- S(sn); a13 <- S(cs); a22 <- S(sn^2); a23 <- S(sn * cs); a33 <- S(cs^2)
+        b2y <- S(sn * ly); b3y <- S(cs * ly); b2t <- S(sn * tt); b3t <- S(cs * tt)
+        A <- array(0, c(ng, 3, 3))
+        A[, 1, 1] <- n_i; A[, 1, 2] <- a12; A[, 1, 3] <- a13
+        A[, 2, 1] <- a12; A[, 2, 2] <- a22; A[, 2, 3] <- a23
+        A[, 3, 1] <- a13; A[, 3, 2] <- a23; A[, 3, 3] <- a33
+        det <- A[,1,1]*(A[,2,2]*A[,3,3] - A[,2,3]^2) -
+               A[,1,2]*(A[,1,2]*A[,3,3] - A[,2,3]*A[,1,3]) +
+               A[,1,3]*(A[,1,2]*A[,2,3] - A[,2,2]*A[,1,3])
+        if (any(!is.finite(det)) || any(abs(det) < 1e-12 * pmax(1, n_i)^3))
+            return(NA_real_)       # a subject's block is rank deficient
+        inv <- array(0, c(ng, 3, 3))
+        inv[,1,1] <-  (A[,2,2]*A[,3,3] - A[,2,3]^2)
+        inv[,1,2] <- -(A[,1,2]*A[,3,3] - A[,2,3]*A[,1,3])
+        inv[,1,3] <-  (A[,1,2]*A[,2,3] - A[,2,2]*A[,1,3])
+        inv[,2,2] <-  (A[,1,1]*A[,3,3] - A[,1,3]^2)
+        inv[,2,3] <- -(A[,1,1]*A[,2,3] - A[,1,2]*A[,1,3])
+        inv[,3,3] <-  (A[,1,1]*A[,2,2] - A[,1,2]^2)
+        inv[,2,1] <- inv[,1,2]; inv[,3,1] <- inv[,1,3]; inv[,3,2] <- inv[,2,3]
+        inv <- inv / det
+        fit <- function(b1, b2, b3) {
+            cf <- cbind(inv[,1,1]*b1 + inv[,1,2]*b2 + inv[,1,3]*b3,
+                        inv[,2,1]*b1 + inv[,2,2]*b2 + inv[,2,3]*b3,
+                        inv[,3,1]*b1 + inv[,3,2]*b2 + inv[,3,3]*b3)
+            cf[g, 1] + cf[g, 2] * sn + cf[g, 3] * cs
+        }
+        ry <- ly - fit(Sy, b2y, b3y)
+        rt <- tt - fit(St, b2t, b3t)
+        den <- sum(rt^2)
+        if (!is.finite(den) || den <= 0) return(NA_real_)
+        sum(ry^2) - sum(rt * ry)^2 / den
+    }
+    grid <- seq(p_lo, p_hi, length.out = n_grid)
     r <- vapply(grid, rss_at, 0)
-    i <- which.min(r)
-    lo <- grid[max(1, i - 1)]; hi <- grid[min(length(grid), i + 1)]
-    opt <- optimize(rss_at, c(lo, hi), tol = 1e-6)
+    if (all(!is.finite(r))) return(list(period = NA_real_, lwr = NA_real_,
+                                        upr = NA_real_, rss = NA_real_))
+    i <- which.min(r); rmin0 <- r[i]
+    opt <- optimize(rss_at, c(grid[max(1, i - 1)], grid[min(length(grid), i + 1)]),
+                    tol = 1e-6)
     Phat <- opt$minimum; rmin <- opt$objective
-    ## profile interval: F criterion with 1 parameter
-    n <- length(ly); k <- qr(cbind(X0, tt, X0, X0))$rank
+    n <- length(ly); k <- 3 * ng + 1
     thr <- rmin * (1 + qf(0.95, 1, max(1, n - k)) / max(1, n - k))
-    inside <- grid[r <= thr]
+    inside <- grid[is.finite(r) & r <= thr]
     list(period = Phat,
          lwr = if (length(inside)) min(inside) else NA_real_,
          upr = if (length(inside)) max(inside) else NA_real_,
-         rss = rmin)
+         rss = rmin, n_modes = sum(diff(sign(diff(r))) == 2, na.rm = TRUE),
+         grid = grid, profile = r)
 }
 
 ## ---- 2. Peak-to-peak -------------------------------------------------------

@@ -374,3 +374,43 @@ Replace it with:
 This supersedes "THE NAIVE FORMULA IS NOT THE TRUTH, which is why p is
 calibrated" above. The naive formula IS nearly the truth; it needs only the
 Euler-Lotka correction, which is 0.4-1.0% and known in closed form.
+
+
+## The estimators, and what they cost (2026-12-04)
+
+`_scripts/simstudy-methods.R`, verified in
+`_data/sine-fast-verify-2026-12-04.txt`.
+
+The sine-wave fit was 86 s per dataset at the real 177-series design: one
+least-squares fit per grid point with 3 columns per subject plus the shared
+slope, 532 columns in all, over a 601-point period grid. Rewritten with
+**Frisch-Waugh-Lovell** -- the per-subject blocks are block diagonal, so
+residualising `log y` and time against each subject's own 3 columns reduces
+the profile to a univariate regression, with the 3x3 solves vectorised
+through `rowsum()`.
+
+| | slow | fast | speedup |
+|---|---|---|---|
+| seconds per dataset | 56.6-57.1 | 0.61-0.70 | **82-93x** |
+
+Exact, not approximate: worst disagreement over the whole 601-point RSS
+profile is **2.2e-15 relative**, and 3.0e-09 h on the returned period,
+across six cells. It got there via a silent indexing bug worth 3 h of
+period (`claude/gotchas.md`).
+
+That buys replicates, which is the point: 100 per cell is about 40 minutes
+for the whole grid, where the slow fit allowed perhaps 20 overnight.
+
+### A simplification that must be stated with the results
+
+Every simulated subject shares ONE noiseless trajectory and differs only in
+level (lognormal, sd 0.419, entry 75's `sigma_total0`) and in observation
+noise (lognormal, sd 0.424 on log10, entry 75's mean `sd_iRBC`). Real
+subjects differ in PHASE as well -- entry 63's per-unit phases span 7.75 to
+38.92 h of a ~40.8 h cycle -- and no mechanism for that is settled, which is
+the deferred initial-age-distribution question.
+
+Leaving phase identical makes the task EASIER for a period estimator,
+because every subject's oscillation is coherent. **Any bias the study finds
+is therefore a lower bound on the bias at the real data's phase spread**,
+and that is how it has to be reported.

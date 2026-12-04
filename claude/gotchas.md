@@ -987,3 +987,28 @@ weeks of work.
 
 **The check worth repeating:** `git worktree list` and
 `git for-each-ref refs/heads` occasionally, not just `git status`.
+
+## `rowsum(x, g, reorder = FALSE)` does not order groups the way `factor()` numbers them
+
+`as.integer(factor(id))` numbers subjects by **sorted level**;
+`rowsum(x, g, reorder = FALSE)` returns groups in order of **first
+appearance**. Unless the rows arrive sorted by id those orders differ, so
+indexing the rowsum result back with `cf[g, ]` applies one group's
+coefficients to another group's rows.
+
+Found 2026-12-04 in the Frisch-Waugh-Lovell rewrite of `sine_wave_fit`
+(`_scripts/simstudy-methods.R`). It made the fast path disagree with the
+reference by **up to 3 h of period** -- larger than the bias the recovery
+test exists to measure -- with no NA, no warning, and entirely plausible
+output. `reorder = TRUE` returns groups in the order `1..ng`, which is what
+integer codes index.
+
+**The general lesson, which has now cost three separate errors in one day:
+an algebraic identity being exact does not make the implementation exact.**
+Each time the algebra was right and an indexing or windowing assumption was
+not: this one; measuring a growth rate over a window that had hit resource
+depletion; and treating a whole number of cycles as enough to average an
+oscillation out of an OLS slope. Verify against a reference implementation
+and gate it, and compare the WHOLE profile rather than the argmin -- two of
+the six cells here differed by only 0.13 h and would have passed a loose
+tolerance on the minimum alone.
