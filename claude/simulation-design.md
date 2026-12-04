@@ -251,3 +251,64 @@ estimators rather than about detectability. The truth then moves with the
 window, which the operational definition already allows. The alternative --
 fix 72-216 h and let low-PMR cells be uninformative -- is defensible only if
 the write-up says the low-PMR results are detectability, not bias.
+
+## The grid, chosen from a scan rather than by analogy (2026-12-04)
+
+`_scripts/simstudy-grid-scan.R`, output `_data/simstudy-grid-scan-2026-12-04.txt`.
+For every (burst size, cycle length, target PMR): the invasion fraction
+`f = PMR / (beta exp(-muR alpha))` the target needs, the calibrated `p`, and
+the peak circulating parasitaemia over 72-216 h in parasites per mL, read
+against the data's own range of 1.0 to 109,759 (median 531.5).
+
+### A numerical failure the scan exposed, now guarded
+
+**Targets needing an invasion fraction above about 0.85 are unreliable.**
+At `beta` 22, cycle 40 h, PMR 20 (`f` = 0.922) the calibration returned
+`p` = 1.4e-3 and a peak of **291 million per mL, 2653x the data's maximum**,
+while the SAME target PMR at `beta` 34 (`f` = 0.597) gives 176,956. The same
+happened at `beta` 34, cycle 48 h, PMR 32 (`f` = 0.958): 3.2 billion per mL.
+`uniroot` warned five times about non-finite values. The root-find reports
+success, so nothing downstream would have caught it.
+
+`pak_calibrate_p` now refuses `f` > 0.85 outright and, after solving,
+re-simulates and rejects the answer unless the realised PMR is within 1e-3
+of the target and the whole trajectory is finite. Verifying the solution
+rather than trusting the solver is the general lesson.
+
+### A 48 h cycle cannot reproduce these data at any defensible burst size
+
+Peak parasitaemia at a 48 h cycle, against the data's 109,759 per mL:
+
+| PMR | 12 | 16 | 20 | 24 | 29 |
+|---|---|---|---|---|---|
+| peak per mL | 820 | 2,568 | 6,238 | 12,909 | 27,508 |
+
+Even PMR 29 -- which needs `f` = 0.868 at `beta` 34, above the reliability
+cut and far above anything in vitro supports -- reaches only a quarter of
+what the data reach. Matching them at 48 h would take a PMR near 40, so a
+burst size above 40. **216 h holds 5.4 cycles at 40 h but only 4.5 at 48 h,
+and that difference is worth more than any plausible burst size.** This is
+the `cl_max` bound of `claude/findings.md` arriving from the other
+direction, and independently of it.
+
+### The grid
+
+Everything with `f` <= 0.85, PMR 2 dropped (Lucas, 2026-12-04: at the assay
+floor), PMR 6 dropped as redundant between 4 and 8, window fixed at
+72-216 h, no second window.
+
+| `beta` | status | PMR values | largest `f` |
+|---|---|---|---|
+| 16 | Reilly's 2-D count, now believed an undercount; kept for continuity | 4, 8, 12 | 0.763 |
+| **22** | **Garg's 3-D count for 3D7: the default** | 4, 8, 12, **16** | 0.740 |
+| 34 | upper, inside the genus-wide 8-36 | 4, 8, 12, 16, 20, 24 | 0.718 |
+
+Both cycle lengths, so 26 cells.
+
+**The headline cell is PMR 16 at a 40 h cycle**, reachable at `beta` 22 and
+34 and nowhere near reachable at 16. Its peak of 57,599 per mL is half the
+data's maximum, the closest any defensible cell comes. The real data imply a
+PMR near 17 (entry 75's R = 17.51; the model-free slope 16.8 at 41.2 h), so
+this is the cell that asks the question that matters: **when the truth is
+what these data imply, what do the published methods return?** Before Garg
+raised the burst size it could not have been asked at all.

@@ -140,6 +140,15 @@ pak_calibrate_p <- function(cycle_length, pmr_target, beta, total0,
                             start_a = 1, start_b = 1, start_window = 13,
                             n = 384L, tol = 1e-4, window = c(72, 216), ...) {
     alpha_d <- cycle_length / 24
+    ## REFUSE targets that need near-perfect invasion. Above f ~ 0.85 the
+    ## required p is enormous, the merozoite pool stiffens, and the root-find
+    ## lands in a region where the generator has blown up: at beta 22, cycle
+    ## 40 h, PMR 20 (f = 0.922) it returned p = 1.4e-3 and a peak of 2.9e8
+    ## per mL, 2653x the data's maximum, while the same PMR at beta 34
+    ## (f = 0.597) gives 1.8e5. The calibration reports success in both
+    ## cases, so this has to be caught here (2026-12-04).
+    f_need <- pmr_target / pak_max_pmr(beta, alpha_d, 1/115)
+    if (!is.finite(f_need) || f_need > 0.85) return(NA_real_)
     p0 <- pak_p_for_pmr(pmr_target, beta, alpha_d, 1/115, 199.6, 4.742e6)
     if (is.na(p0)) return(NA_real_)
     f <- function(lp) {
@@ -156,7 +165,15 @@ pak_calibrate_p <- function(cycle_length, pmr_target, beta, total0,
     if (!is.finite(fh)) return(NA_real_)   # the generator breaks before the target
     fl <- f(lo); while (is.finite(fl) && fl > 0) { lo <- lo - 1; fl <- f(lo) }
     if (!is.finite(fl)) return(NA_real_)
-    exp(uniroot(f, c(lo, hi), tol = tol)$root)
+    pc <- exp(uniroot(f, c(lo, hi), tol = tol)$root)
+    ## verify the solution rather than trusting uniroot: re-simulate, and
+    ## reject if the realised PMR misses or the run is not finite
+    chk <- pak_simulate(cycle_length, NA, beta, total0, start_a, start_b,
+                        start_window, n, t_max = max(window) + 24, p = pc, ...)
+    r <- pak_realised_pmr(chk, cycle_length, window)
+    if (!is.finite(r) || abs(r / pmr_target - 1) > 1e-3 ||
+        !all(is.finite(chk$circulating))) return(NA_real_)
+    pc
 }
 
 ## ---- verification, run when this file is executed directly ----------------
