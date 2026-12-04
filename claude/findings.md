@@ -6935,3 +6935,55 @@ The test that would settle how much of our R is bias: generate data at a
 known R and cycle length and see what the model returns. The machinery
 exists (`_scripts/unitsim*`), and R has never been the quantity it was
 pointed at.
+
+## The entry-76 reseed fails worse, and the 27 error groups are what keep the posterior unimodal
+
+SLURM 35573, seed 20261203, read 2026-12-04 by `_scripts/read-reseed76.R`,
+output `_data/read-reseed76-2026-12-04.txt`. Entry 76 is entry 75 with ONE
+`sd_iRBC` for all 177 series instead of 27 trial x cohort groups, and
+nothing else changed. **One reseed, pre-registered in `TODO.md` before the
+job ran, reported either way.**
+
+| run | max R-hat | ESS min | divergent | wall (h) | chains far below best |
+|---|---|---|---|---|---|
+| 76 original | 15.474 FAIL | 4 | 0 | 5.04 | 1 of 8 |
+| 76 reseed | **23.905 FAIL** | 4 | 0 | 3.23 | **2 of 8** |
+| 75, 27 error groups | 1.026 PASS | 288 | 0 | 4.94 | 0 of 8 |
+
+**The reseed is worse, not better.** The worst R-hat is on `cycle_length`
+in both runs, and the per-chain picture shows at least THREE modes:
+
+| mode | `cycle_length` | R | `lp__` | seen in |
+|---|---|---|---|---|
+| main | 41.94 h | 17.2-17.9 | about -618 | 7 of 8 chains (original), 6 of 8 (reseed) |
+| secondary | **36.12 h** | 13.3-13.4 | about -762 | chain 1 of BOTH runs |
+| boundary | 49.95 h | 11.9 | -1406 | chain 6 of the reseed only |
+
+The 36.1 h mode is **reproducible across seeds** -- the same chain index
+found the same place twice, to two decimals -- so it is a real feature of
+this posterior, not a stuck chain. It sits about 145 log units below the
+main mode, so it is not competitive, but it is worth noting that it lies
+BELOW Wockner et al.'s 38.8 h rather than above it.
+
+**As pre-registered, the single-`sd_iRBC` variant is not usable.** Entry
+75's 27 trial x cohort error groups therefore stand as the error model
+**untested against the alternative, not preferred over it**, and have to be
+written up that way.
+
+### The finding that was not the question
+
+Entry 75, which differs ONLY in having 27 error groups, has an `lp__` gap of
+**1.8 log units across all 8 chains** against the reseed's 789. The error
+structure is not a nuisance choice here: **it is what makes the posterior
+unimodal.** A plausible mechanism, untested: with one shared `sd_iRBC`,
+series whose real scatter differs are forced onto a common scale, and the
+likelihood can buy back the mis-scaled residuals by moving the cycle length;
+with 27 groups the error scale adapts locally and the cycle length is left
+to be determined by the shape of the oscillation. If that is right, it says
+something about where cycle-length information actually comes from, and it
+is testable by refitting at intermediate groupings.
+
+For information only, since neither entry-76 run is a posterior: elpd_loo
+-797.0 (original) and -989.5 (reseed), against entry 75's -697.8. The
+reseed's `p_loo` of 308.7 against 184 real parameters is the multimodality
+showing up exactly as it did in the `no_pool` window ladder.

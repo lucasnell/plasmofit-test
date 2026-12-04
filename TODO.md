@@ -9,17 +9,17 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-- [ ] **RESEED of entry 76** (one `sd_iRBC` for all 177 series, seed
-      20261203, suffix `-pinned-s20261203`, submitted 2026-12-03, Lucas).
-      The original failed at max R-hat 15.474 with chain 1 sitting 146 log
-      units below the other seven, which agree within 2.4; the worst R-hat
-      is on `logit_cl`. **PRE-REGISTERED, written down before the job ran:
-      ONE reseed, reported either way.** If a chain again lands in a second
-      mode, that is the posterior's geometry and the single-`sd_iRBC`
-      variant is not usable -- in which case entry 75's 27 trial x cohort
-      error groups stand as the error model, untested against the
-      alternative rather than preferred over it, and that is how it must be
-      written up. Reading: `_scripts/read-t0series.R` already covers 76.
+- [x] **RESEED of entry 76** (SLURM 35573, seed 20261203, read 2026-12-04).
+      **The pre-registered verdict fired: the reseed FAILS at max R-hat
+      23.905, worse than the original's 15.474, with 2 of 8 chains far below
+      the best instead of 1.** At least three modes, and the 36.12 h one is
+      reproducible across seeds. The single-`sd_iRBC` variant is NOT USABLE;
+      entry 75's 27 trial x cohort error groups stand UNTESTED against the
+      alternative rather than preferred over it, and must be written up that
+      way. `_scripts/read-reseed76.R`, `_data/read-reseed76-2026-12-04.txt`.
+      Spin-off worth testing: entry 75 differs only in the error grouping and
+      has an lp__ gap of 1.8 against the reseed's 789, so the 27 groups are
+      what make the posterior unimodal.
 - [x] **SLURM 35534, RESEED of entry 67** (27 h window, seed 20261202,
       submitted and read 2026-12-02). **The pre-registered verdict fired:
       the reseed FAILS at max R-hat 7.777 with 7 of 8 chains good and one
