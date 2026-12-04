@@ -7216,3 +7216,96 @@ and **the max row should not be quoted as a property of their method.**
 Everything that does survive overestimates the multiplication by **10-30%**
 even when read over the true cycle, which is the direction Greischar &
 Childs argue for, at a much smaller magnitude than the published gap.
+
+## What varies across series: PHASE, and it is not what `sd_iRBC` is absorbing
+
+Lucas, 2026-12-04: the `sd_iRBC` grouping has no biological motivation and
+may be standing in for something real that varies by series or trial.
+`_scripts/series-structure.R`, output `_data/series-structure-2026-12-04.txt`.
+
+The suspicion has a concrete shape. `grp_sd` is trial x cohort, **27
+groups**, FINER than anything in the mean model: `grp_init` is 14,
+`grp_cl` and `grp_R` are 13, and only `log10_total0` is per series. So
+anything real at the cohort or series level has nowhere to go but the error
+term.
+
+**The test.** Take entry 75, which passes the gate and already gives every
+series its own level. Two departures leave signatures that are LINEAR in
+the residual, with `s(t) = d log10(shape)/dt`:
+
+| departure | residual signature |
+|---|---|
+| phase shift `delta_i` hours | `delta_i * s(t)` |
+| cycle-length error `eps_i` | `eps_i * (t/cl) * s(t)` |
+
+A phase shift moves the curve; a cycle-length error moves it progressively
+more as `t` grows.
+
+### There is a large per-series signature, and it is phase
+
+| model | residual sd | variance removed |
+|---|---|---|
+| entry 75 as fitted | 0.4273 | -- |
+| + per-series phase | 0.3599 | **29.1%** |
+| + per-series cycle length | 0.3654 | 26.9% |
+| + both | 0.3294 | 40.6% |
+| + another per-series intercept | 0.4176 | 4.5% |
+
+177 free parameters over 1130 observations would remove about 16% by
+chance, and the redundant intercept check lands at 4.5%, below chance as it
+should since entry 75 already has one. **Phase removes 29.1%, nearly twice
+chance** (F about 2.2 on 177 and 950 df).
+
+| quantity | sd | range |
+|---|---|---|
+| per-series phase shift | **3.51 h** | -11.30 to +8.50 |
+| per-series cycle-length error | 0.86 h | -2.58 to +2.46 |
+
+A phase sd of 3.5 h is **8.5% of a 41.2 h cycle**.
+
+### It lives nearer the cohort than the unit
+
+Variance of the per-series phase estimate, decomposed:
+
+| grouping | groups | between sd | within sd | between share |
+|---|---|---|---|---|
+| `grp_init`, trial x inoculum | 14 | 2.081 h | 2.474 h | 41.4% |
+| `grp_sd`, trial x cohort | 27 | **2.738 h** | 2.202 h | **60.7%** |
+
+Cohort captures more than unit, which is the resolution Lucas's suspicion
+pointed at -- but 39% is still WITHIN cohort, so a per-cohort phase would
+leave a good deal behind. Per-series is the right level.
+
+### But the answer to the specific question is NO
+
+| correlation across the 27 cohorts | Spearman |
+|---|---|
+| `sd_iRBC` vs within-cohort spread of per-series phase | **+0.070** |
+| `sd_iRBC` vs within-cohort residual sd | +0.994 |
+
+**`sd_iRBC` is tracking raw residual scatter and has essentially no
+relationship with phase disagreement.** It is not standing in for the phase
+structure. The 3.3-fold spread in `sd_iRBC` (0.247 to 0.820) is
+heteroscedastic scatter -- plausibly real assay variation between cohorts,
+which Wockner et al.'s geometric averaging of duplicates before release
+would not remove.
+
+**So there are two separate things, not one.** A per-group error scale that
+is doing its own job, and a MISSING MEAN-MODEL COMPONENT: per-series phase,
+worth 29% of residual variance and currently unrepresented at any level
+finer than entry 63's per-unit phase.
+
+### Caveats, and what to run
+
+These are post-hoc linear perturbations around entry 75's fitted shape, not
+a refit; a real fit would redistribute between phase, level and error. The
+phase and cycle-length terms share `s(t)` and are correlated, though
+`t/cl` runs 1.75 to 5.2 over the window so they are distinguishable. And a
+per-series phase could partly be sample-timing error rather than biology --
+an hour's uncertainty in when blood was drawn looks exactly like this.
+
+The model to fit: **entry 75's per-series inoculum plus a per-series (not
+per-unit) phase**, which is `start_dist` 4 with `phase_vec` indexed by
+series rather than `grp_init`. Entry 63's per-unit phase was the best
+predictor before entry 75 appeared, and this diagnostic says the per-unit
+resolution was leaving most of the signal on the table.
