@@ -117,36 +117,52 @@ pak_simulate <- function(cycle_length, pmr, beta, total0,
          p = p, g = g, K = K, lambda = lam)
 }
 
-## ---- the TRUTH, defined on the window that matters ------------------------
-## The naive formula PMR = beta * [pR/(pR+muM)] * exp(-muR*alpha) ignores two
-## things: the Erlang chain's generation-time dispersion, which shifts the
-## renewal equation's growth root, and the inoculum transient. And running to
-## late times does NOT give the asymptote, because resource limitation
-## eventually bites (at PMR 6 the realised multiplication falls to 0.61 by
-## 456-600 h). So the truth for the recovery test is defined operationally as
-## the generator's realised per-cycle multiplication ACROSS THE OBSERVED
-## WINDOW, 72-216 h -- the regime the data live in, where depletion is inert
-## and where any estimator must work.
-pak_realised_pmr <- function(sim, cycle_length, window = c(72, 216)) {
-    k <- sim$time >= window[1] & sim$time <= window[2] & is.finite(sim$total) &
-         sim$total > 0
-    if (sum(k) < 3) return(NA_real_)   # the run died, e.g. depletion at high PMR
-    exp(coef(lm(log(sim$total[k]) ~ sim$time[k]))[[2]] * cycle_length)
-}
+## ---- the TRUTH, in closed form ---------------------------------------------
+## SUPERSEDES the calibrated, window-based definition used on 2026-12-03.
+## That one measured the realised multiplication by a log-linear fit over a
+## window, which carries +/-8% of PHASE artefact even across a whole number
+## of cycles, because for y = A e^{rt} g(t) with g periodic the OLS slope
+## picks up cov(t, log g) (`_scripts/pmr-formula-gap.R`). Two cells both
+## labelled PMR 16 could then differ by more than the bias under test.
+##
+## The truth is instead the population's asymptotic per-cycle growth, which
+## is exact and phase-free. With an Erlang(n) development time the growth
+## rate solves Euler-Lotka, 1 = R0 (1 + r alpha / n)^-n, so
+##
+##     per-cycle growth  G = exp(r alpha) = exp(n (R0^(1/n) - 1))
+##     net reproduction  R0 = beta * f * exp(-muR alpha),  f = pR*/(pR* + muM)
+##
+## Both directions are closed form, so a cell is LABELLED by G and p is
+## COMPUTED, with no root-find. Dropping the search also removes the failure
+## mode that let it land above f = 0.85 in a region where the generator has
+## blown up (`claude/simulation-design.md`, the grid scan).
+pak_G_from_R0 <- function(R0, n = 384L) exp(n * (R0^(1 / n) - 1))
+pak_R0_from_G <- function(G, n = 384L) (1 + log(G) / n)^n
 
-## Solve the invasion rate so the REALISED multiplication hits the target.
-## 1-D search on log(p); the map is monotone and smooth.
+## invasion fraction, then invasion rate, for a target per-cycle growth G
+pak_f_for_G <- function(G, beta, alpha_d, muR = 1/115, n = 384L)
+    pak_R0_from_G(G, n) / (beta * exp(-muR * alpha_d))
+pak_p_for_G <- function(G, beta, alpha_d, muR = 1/115, muM = 199.6,
+                        Rstar = 4.742e6, n = 384L) {
+    f <- pak_f_for_G(G, beta, alpha_d, muR, n)
+    if (!is.finite(f) || f >= 1) return(NA_real_)
+    muM / Rstar * f / (1 - f)
+}
+## the largest per-cycle growth a burst size allows, as f -> 1
+pak_max_G <- function(beta, alpha_d, muR = 1/115, n = 384L)
+    pak_G_from_R0(beta * exp(-muR * alpha_d), n)
+
+## SUPERSEDED but RESTORED 2026-12-04: `p` is now computed in closed form
+## above, and this root-find was removed when that landed -- but five call
+## sites in this file, `simstudy-grid-scan.R` and `pmr-formula-gap.R` still
+## reference it, so deleting it left three scripts unable to run and three
+## saved outputs unreproducible. Kept so those outputs can be regenerated.
+## DO NOT use it for new work: it calibrates against a windowed log-linear
+## fit that carries +/-8% of phase artefact, which is why it was replaced.
 pak_calibrate_p <- function(cycle_length, pmr_target, beta, total0,
                             start_a = 1, start_b = 1, start_window = 13,
                             n = 384L, tol = 1e-4, window = c(72, 216), ...) {
     alpha_d <- cycle_length / 24
-    ## REFUSE targets that need near-perfect invasion. Above f ~ 0.85 the
-    ## required p is enormous, the merozoite pool stiffens, and the root-find
-    ## lands in a region where the generator has blown up: at beta 22, cycle
-    ## 40 h, PMR 20 (f = 0.922) it returned p = 1.4e-3 and a peak of 2.9e8
-    ## per mL, 2653x the data's maximum, while the same PMR at beta 34
-    ## (f = 0.597) gives 1.8e5. The calibration reports success in both
-    ## cases, so this has to be caught here (2026-12-04).
     f_need <- pmr_target / pak_max_pmr(beta, alpha_d, 1/115)
     if (!is.finite(f_need) || f_need > 0.85) return(NA_real_)
     p0 <- pak_p_for_pmr(pmr_target, beta, alpha_d, 1/115, 199.6, 4.742e6)
@@ -162,18 +178,38 @@ pak_calibrate_p <- function(cycle_length, pmr_target, beta, total0,
     lo <- log(p0) - 1.5; hi <- log(p0) + 1.5
     fh <- f(hi); while (is.finite(fh) && fh < 0) {
         hi <- hi + 1; if (hi > 0) stop("p search diverged"); fh <- f(hi) }
-    if (!is.finite(fh)) return(NA_real_)   # the generator breaks before the target
+    if (!is.finite(fh)) return(NA_real_)
     fl <- f(lo); while (is.finite(fl) && fl > 0) { lo <- lo - 1; fl <- f(lo) }
     if (!is.finite(fl)) return(NA_real_)
     pc <- exp(uniroot(f, c(lo, hi), tol = tol)$root)
-    ## verify the solution rather than trusting uniroot: re-simulate, and
-    ## reject if the realised PMR misses or the run is not finite
     chk <- pak_simulate(cycle_length, NA, beta, total0, start_a, start_b,
                         start_window, n, t_max = max(window) + 24, p = pc, ...)
     r <- pak_realised_pmr(chk, cycle_length, window)
     if (!is.finite(r) || abs(r / pmr_target - 1) > 1e-3 ||
         !all(is.finite(chk$circulating))) return(NA_real_)
     pc
+}
+
+## PHASE-AVERAGED measurement, for verifying the above ONCE rather than per
+## cell: regress log(total) on time WITH harmonics of the cycle, so the
+## oscillation is absorbed instead of leaking into the slope.
+pak_growth_harmonic <- function(sim, cycle_length, window = c(72, 216), K = 3L) {
+    k <- sim$time >= window[1] & sim$time <= window[2] & is.finite(sim$total) &
+         sim$total > 0
+    if (sum(k) < 4 + 2 * K) return(NA_real_)
+    t <- sim$time[k]; y <- log(sim$total[k])
+    H <- do.call(cbind, lapply(seq_len(K), \(m)
+        cbind(sin(2 * pi * m * t / cycle_length), cos(2 * pi * m * t / cycle_length))))
+    exp(coef(lm(y ~ t + H))[["t"]] * cycle_length)
+}
+
+## kept for the record: the superseded window-fit measurement, which is what
+## the phase diagnostic measured and should not be used as a truth
+pak_realised_pmr <- function(sim, cycle_length, window = c(72, 216)) {
+    k <- sim$time >= window[1] & sim$time <= window[2] & is.finite(sim$total) &
+         sim$total > 0
+    if (sum(k) < 3) return(NA_real_)
+    exp(coef(lm(log(sim$total[k]) ~ sim$time[k]))[[2]] * cycle_length)
 }
 
 ## ---- verification, run when this file is executed directly ----------------

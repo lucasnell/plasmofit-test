@@ -7162,7 +7162,24 @@ At 40 h (3.6 cycles) it is only ~1 h short.
 The period profile had more than one local minimum in **0.0%** of 2600
 fits, so the concern about a coarse grid missing a harmonic was unfounded.
 
-### THE NUMBER THAT MATTERS, and it does not favour us
+### RETRACTED 2026-12-04 -- read `claude/audit-2026-12-04.md` first
+
+**Everything in this subsection is withdrawn.** The cheap arm was generated
+with `start_a = 1, start_b = 1, start_window = 13`, the simulate function's
+DEFAULTS, which nobody chose: `simulation-design.md` records the initial age
+distribution as deferred and the 13 h window is settled-wrong. The sine-wave
+bias moves over **-1.95 to +0.95 h** across the project's own window ladder,
+and at entry 75's own fitted start, `Beta(1.049, 3.332)` on [0, 24], it is
+**-0.07 h**. So -0.81 h, the implied 39.61 h and "roughly a third of the
+gap" are artefacts. Wockner's 38.8 h then implies a truth near **38.9 h**
+and the bias explains ~4% of the 2.4 h gap. The DIRECTION of the conclusion
+is unchanged and in fact stronger -- their method's bias does not rescue our
+41.2 h -- but the numbers below must not be quoted. The same applies to the
+"Multiplication rate" subsection: its 10-30% is reproduced exactly on
+NOISELESS data, so it is the circulating-versus-total definitional gap, not
+estimator bias.
+
+### THE NUMBER THAT MATTERS, and it does not favour us (WITHDRAWN, see above)
 
 Fitting the sine-wave bias at a 40 h truth gives
 `bias(G) = -2.727 + 0.691 log G`, so **-0.81 h at G = 16**, the growth these
@@ -7216,6 +7233,23 @@ and **the max row should not be quoted as a property of their method.**
 Everything that does survive overestimates the multiplication by **10-30%**
 even when read over the true cycle, which is the direction Greischar &
 Childs argue for, at a much smaller magnitude than the published gap.
+
+## What varies across series: PHASE (PARTLY RETRACTED 2026-12-04)
+
+**Correction before anything below.** The per-series phase coefficients are
+one-parameter fits to 4-8 residuals each, with rms sampling se **2.72 h**.
+Against an observed sd of 3.51 h that leaves a noise-corrected sd of
+**2.22 h**, and the quoted range -11.30 to +8.50 is the extremes of 177
+noisy estimates and should not be quoted. The within-cohort variance
+(4.85 h2) is BELOW the mean sampling variance (7.42 h2), so **after
+correction there is no detectable within-cohort component**: the data are
+consistent with all the phase variation being between cohorts. The
+recommendation at the end of this section, that per-series is the right
+level, is WITHDRAWN -- a per-COHORT phase is what the evidence supports,
+which is where Lucas's suspicion pointed. The 29.1% of residual variance
+the phase term removes does survive its chance baseline (~17%); the
+"+ both 40.6%" row does not, since its baseline is ~30% for 354 parameters.
+See `claude/audit-2026-12-04.md`.
 
 ## What varies across series: PHASE, and it is not what `sd_iRBC` is absorbing
 
@@ -7309,6 +7343,19 @@ per-unit) phase**, which is `start_dist` 4 with `phase_vec` indexed by
 series rather than `grp_init`. Entry 63's per-unit phase was the best
 predictor before entry 75 appeared, and this diagnostic says the per-unit
 resolution was leaving most of the signal on the table.
+
+## Sample-timing error (PARTLY RETRACTED 2026-12-04)
+
+**Two algebra errors, both found in the audit.** The exchange rate divides
+by `mean|s|` where `sd(residual) = sigma_t * rms(s)` requires `rms(s)`:
+0.4268 / 0.06327 = **6.75 h**, not 8.34. And `sigma_t / sqrt(n_i)` assumes
+`|s|` is constant within a series, which it is not; the correct factor makes
+the jitter needed to fake the reported shift **6.0 h**, and to fake the
+noise-corrected 2.22 h shift only **3.8 h**, against this section's own
+upper bound of 2.84 h. **The margin is about 1.3x, not 3x, so "jitter cannot
+be the per-series shift" is marginal rather than established.** The
+quintile check in section 4 tests a straw man (pure timing error) and its
+bins are not quintiles. See `claude/audit-2026-12-04.md`.
 
 ## Sample-timing error: bounded at about 2 h, and it is NOT what the per-series phase is
 
