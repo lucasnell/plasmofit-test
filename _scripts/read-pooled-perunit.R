@@ -27,7 +27,13 @@ PAIR <- data.frame(
     pooled = c("pcl_start13phase_ad99_nc384_t-pinned", "pcl_wide_total0_nc384_t-pinned"),
     base   = c("np_start13phase_ncp_ad99_nc384_t", "np_wide_total0_nc384_t"),
     start  = c("per-unit wrapped phase, 13 h window", "per-unit wrapped Beta, whole cycle"),
-    np_pooled = c(75, 87), np_base = c(87, 99),   # dof; pooling drops 14
+    ## dof from _scripts/par-count.R, NOT hand arithmetic. Pooling
+    ## cycle_length replaces mu_logit_cl + sigma_logit_cl + eta_cl[13] (15
+    ## declarations) with a scalar logit_cl (1), so dof falls by 14, not by
+    ## 12. The earlier 75 and 87 here subtracted 12 and were wrong (audit,
+    ## 2026-12-04, item 9) -- the same stored-vs-dof confusion the
+    ## 2026-12-03 note was written to fix, reintroduced a day later.
+    np_pooled = c(73, 85), np_base = c(87, 99),
     stringsAsFactors = FALSE)
 fp <- function(c) sprintf("%swock-fit-%s.rds", D, c)
 PAIR <- PAIR[file.exists(fp(PAIR$pooled)), ]

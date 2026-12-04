@@ -845,7 +845,124 @@ CONFIGS <- list(
     pcl_wide_total0_nc384_t = list(model = "pooled_cl", chains = 8L,
                                    data = list(sd_log10_total0 = 1, n_c = 384L),
                                    control = list(adapt_delta = 0.95,
-                                                  max_treedepth = 12))
+                                                  max_treedepth = 12)),
+    ## ---- 75-76: one R, one cycle_length, per-SERIES inoculum -------------
+    ## (Lucas, 2026-12-03.) Two variants of entry 71. Both pool R as well as
+    ## cycle_length (archer_fit_pooled_both.stan) and give every one of the
+    ## 177 series its own log10_total0, drawn from ONE distribution whose
+    ## mean and sd are both estimated: anchor_log10_total0 = 0 for every
+    ## group turns the anchor branch into
+    ##     log10_total0 ~ normal(delta_total0, sigma_total0)
+    ## with delta_total0 ~ normal(0, 1) and sigma_total0 ~ half-normal(0, 1).
+    ## sd_bs_total0 is 1 rather than the 0.25 default because entry 71's 14
+    ## unit-level means already span 1.35 log10 units, which 0.25 would fight.
+    ##
+    ## 75 keeps the 27 trial x cohort error groups; 76 estimates ONE sd_iRBC
+    ## for all 177 series. That is the only difference between them.
+    ## Parameters: 210 and 184, verified in _scripts/grp-t0-validate.R.
+    ##
+    ## Per-series log10_total0 is affordable because of the grp_t0 split
+    ## (package f3046ab): log10_total0 is a pure multiplicative scale on the
+    ## trajectory, so it is applied per observation AFTER the deduplication
+    ## and does not enter the trajectory combo key.
+    ##
+    ## n_c 768, not 384: n_c sets the per-cycle CV of one parasite's cycle
+    ## duration at 1/sqrt(n_c), and Park et al. (2020)'s two synchronized
+    ## replicates put that CV at 3.15% and 4.71%, implying n_c 1009 and 450.
+    ## 768 is the midpoint, 3.61%. See claude/findings.md.
+    ##
+    ## grp_init stays "inoc" (14 levels). With start_dist 1 the start is
+    ## shared, so collapsing it to one level is the same model and saves only
+    ## 2% per gradient; and archer_stan_data() currently emits dim-less
+    ## length-1 vectors for the n_grp_init-sized priors, which Stan rejects
+    ## (claude/gotchas.md).
+    ##
+    ## NEEDS the grp_t0 build: WOCKFIT_LIB=/home2/lan68/plasmofit/.Rlib-t0.
+    ## MUST be run with WOCKFIT_CHAINS=8 and --cpus-per-task=64.
+    pb_t0series_sd27_nc768 = list(model = "pooled_both", chains = 8L,
+                                  data = list(sd_log10_total0 = 1, n_c = 768L,
+                                              start_dist = 1L, start_window = 24,
+                                              start_shape_cap = 14, center_cl = 0L,
+                                              grp_t0 = "id",
+                                              anchor_log10_total0 = rep(0, 177),
+                                              sd_bs_total0 = 1),
+                                  control = list(adapt_delta = 0.99,
+                                                 max_treedepth = 12)),
+    pb_t0series_sd1_nc768 = list(model = "pooled_both", chains = 8L,
+                                 data = list(sd_log10_total0 = 1, n_c = 768L,
+                                             start_dist = 1L, start_window = 24,
+                                             start_shape_cap = 14, center_cl = 0L,
+                                             grp_t0 = "id", grp_sd = "one",
+                                             anchor_log10_total0 = rep(0, 177),
+                                             sd_bs_total0 = 1),
+                                 control = list(adapt_delta = 0.99,
+                                                max_treedepth = 12)),
+    ## ---- 77-79: the three follow-ups to entry 75 --------------------------
+    ## (Lucas, 2026-12-04, "6, then 3-5".) All three keep entry 75's
+    ## hierarchical PER-SERIES log10_total0, which the noise-corrected
+    ## variance decomposition confirmed is the right resolution: 55.0% of the
+    ## corrected variance is WITHIN cohort (_scripts/series-level-decomp.R).
+    ##
+    ## 77: entry 75 PLUS A PER-COHORT PHASE. No package change was needed.
+    ## After the grp_t0 split, grp_init is purely the STARTING AGE
+    ## DISTRIBUTION's grouping, and with start_dist 4 the Beta shapes are
+    ## still shared (one start_alpha, one start_beta) while phase_vec is
+    ## sized n_grp_init. So pointing grp_init at the trial x cohort column
+    ## gives 27 phases on one shared start shape, which is exactly the model
+    ## the audit's item 4 argued for: the per-series phase sd of 3.51 h is
+    ## mostly estimation noise (rms se 2.72 h), and after correction the
+    ## WITHIN-cohort component vanishes, so cohort is the resolution the
+    ## evidence supports and per-series would be fitting noise.
+    ## COST: grp_init is in the trajectory deduplication key, so this is 27
+    ## trajectories per gradient against entry 75's 14. Expect roughly twice
+    ## entry 75's 4.94 h, and longer if the circular phase parameters mix as
+    ## slowly as they did in entries 63, 73 and 74. dof 237.
+    pb_t0series_phase27_nc768 = list(model = "pooled_both", chains = 8L,
+                                     data = list(sd_log10_total0 = 1, n_c = 768L,
+                                                 start_dist = 4L, start_window = 24,
+                                                 start_shape_cap = 14, center_cl = 0L,
+                                                 grp_init = "obs_error",
+                                                 grp_t0 = "id",
+                                                 anchor_log10_total0 = rep(0, 177),
+                                                 sd_bs_total0 = 1),
+                                     control = list(adapt_delta = 0.99,
+                                                    max_treedepth = 12)),
+    ## 78: the MIDDLE RUNG of the sd_iRBC grouping ladder. Entry 75 has 27
+    ## trial x cohort error groups and entry 76 has one; 76 failed the gate
+    ## with three modes, and on 76's good-mode chains the single scale costs
+    ## 61.4 elpd (se 18.0) and moves cycle_length by 0.698 h
+    ## (_scripts/read-7576-goodmode-elpd.R). That says 1 is too few; it does
+    ## not say 27 is right. This is 13 groups, trial only. Everything else is
+    ## entry 75 exactly. dof 196.
+    pb_t0series_sd13_nc768 = list(model = "pooled_both", chains = 8L,
+                                  data = list(sd_log10_total0 = 1, n_c = 768L,
+                                              start_dist = 1L, start_window = 24,
+                                              start_shape_cap = 14, center_cl = 0L,
+                                              grp_t0 = "id", grp_sd = "trial",
+                                              anchor_log10_total0 = rep(0, 177),
+                                              sd_bs_total0 = 1),
+                                  control = list(adapt_delta = 0.99,
+                                                 max_treedepth = 12)),
+    ## 79: ENTRY 71 WITH THE PER-SERIES INOCULUM AND NOTHING ELSE. Entry 75
+    ## beat entry 63 by +154.7 elpd (se 26.7) while differing from it in five
+    ## ways at once. Entry 71 is the nearest converged relative of 75 -- same
+    ## pooled cycle_length, same shared 24 h windowed start -- and differs
+    ## from it in three: per-trial rather than pooled R, grp_init-level
+    ## rather than per-series log10_total0, and n_c 384 rather than 768.
+    ## Changing only the inoculum attributes the gain. The hierarchical form
+    ## is entry 75's, not a bare per-series prior: anchor_log10_total0 = 0
+    ## for all 177 turns the anchor branch into
+    ## log10_total0 ~ normal(delta_total0, sigma_total0), which is what 75
+    ## fits. dof 59 - 14 + 177 + 2 = 224.
+    pcl_startw24_t0series_nc384 = list(model = "pooled_cl", chains = 8L,
+                                       data = list(sd_log10_total0 = 1, n_c = 384L,
+                                                   start_dist = 1L, start_window = 24,
+                                                   start_shape_cap = 14, center_cl = 0L,
+                                                   grp_t0 = "id",
+                                                   anchor_log10_total0 = rep(0, 177),
+                                                   sd_bs_total0 = 1),
+                                       control = list(adapt_delta = 0.99,
+                                                      max_treedepth = 12))
 )
 
 # log_lik is needed for loo/waic but roughly triples the size of a stored fit.
@@ -949,7 +1066,10 @@ paras_df <- read_csv("wockner-cleaned.csv", col_types = "cccdcdd") |>
     # Group for inoculations:
     mutate(inoc = interaction(trial, inoc_size, drop = TRUE) |> paste()) |>
     # Group for observation error:
-    mutate(obs_error = interaction(trial, cohort, drop = TRUE) |> paste())
+    mutate(obs_error = interaction(trial, cohort, drop = TRUE) |> paste()) |>
+    # Constant column, so a config can collapse a grouping to one level --
+    # grp_sd = "one" is a single sd_iRBC for all 177 series.
+    mutate(one = "all")
 
 ## Design A's hold-out mask: the LAST THIRD of each series, by that series'
 ## own observation count, at least one point. Configs opt in by naming the
@@ -1000,25 +1120,44 @@ paras_df <- paras_df |>
     ungroup() |>
     select(-.n_obs_series, -.time_rank)
 
+## modifyList, not c(): do.call() with a duplicated argument name takes the
+## FIRST, so splicing cfg$data onto this list could never override a grouping
+## column -- it would be silently ignored. modifyList lets a config set
+## grp_sd = "one" or grp_init = "one" and have it take effect. With no
+## overrides it returns the base list unchanged, so every existing config
+## builds exactly the data list it built before.
 d <- do.call(archer_stan_data,
-             c(list(data = paras_df,
-                    series = "id", time = "time", abundance = "para",
-                    grp_init = "inoc", grp_R = "trial", grp_cl = "trial",
-                    grp_sd = "obs_error",
-                    calc_log_lik = as.integer(CALC_LOG_LIK)),
-               cfg$data))
+             modifyList(list(data = paras_df,
+                             series = "id", time = "time", abundance = "para",
+                             grp_init = "inoc", grp_R = "trial", grp_cl = "trial",
+                             grp_sd = "obs_error",
+                             calc_log_lik = as.integer(CALC_LOG_LIK)),
+                        cfg$data))
 
 cat("config:", cfg_name, "| model:", cfg$model, "\n")
 cat("  plasmofit from:", dirname(system.file(package = "plasmofit")),
     "| b_shape arg present:",
     "b_shape" %in% names(formals(archer_stan_data)), "\n")
+## unlist() + paste() recycles the NAMES against a long value, so a config
+## carrying anchor_log10_total0 = rep(0, 177) printed a page of garbage
+## (entries 75-76, 2026-12-03). The data list itself was always correct --
+## this echo was the only thing wrong -- but the log has to be readable.
+## Abbreviate anything longer than four elements.
+fmt_override <- function(nm, v) {
+    if (length(v) > 4L)
+        sprintf("%s = <%s[%d]: %s ...>", nm, class(v)[1], length(v),
+                paste(format(utils::head(v, 3), digits = 4), collapse = " "))
+    else sprintf("%s = %s", nm, paste(format(v, digits = 4), collapse = " "))
+}
 if (length(cfg$data) > 0) {
-    cat("  data overrides:", paste(names(cfg$data), unlist(cfg$data),
-                                   sep = " = ", collapse = ", "), "\n")
+    cat("  data overrides:",
+        paste(mapply(fmt_override, names(cfg$data), cfg$data), collapse = ", "),
+        "\n")
 }
 if (length(cfg$control) > 0) {
-    cat("  control:", paste(names(cfg$control), unlist(cfg$control),
-                            sep = " = ", collapse = ", "), "\n")
+    cat("  control:",
+        paste(mapply(fmt_override, names(cfg$control), cfg$control),
+              collapse = ", "), "\n")
 }
 cat(sprintf("  %d series, %d observations, n_c = %d, dt_full = %g\n",
             d$n_ts, d$n_total_obs, d$n_c, d$dt_full))

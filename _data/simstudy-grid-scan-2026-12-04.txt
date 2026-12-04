@@ -1,0 +1,87 @@
+THE DATA, for reading the peaks against: parasites per mL run from
+1.0 to 109759.3, median 531.5.
+
+Cells: `f` is the invasion fraction the target needs, and must be below
+1; `p` is the calibrated invasion rate (per uL per merozoite per day),
+NA when the generator cannot realise the target over 72-216 h however
+large p is; `peak` is the largest circulating parasitaemia over
+72-216 h in parasites per mL; `verdict` reads the peak against the
+data's range.
+
+  beta  cycle    PMR       f        p          peak /mL     verdict
+    16    40 h      4    0.254   1.452e-05        54.8   inside the data's range
+    16    40 h      6    0.380   2.642e-05       421.4   inside the data's range
+    16    40 h      8    0.507   4.464e-05      1786.2   inside the data's range
+    16    40 h     12    0.761   1.429e-04     13602.0   inside the data's range
+    16    40 h     16    1.015   unreachable: needs invasion above 1
+    16    40 h     20    1.268   unreachable: needs invasion above 1
+    16    40 h     24    1.522   unreachable: needs invasion above 1
+    16    40 h     29    1.839   unreachable: needs invasion above 1
+    16    40 h     32    2.029   unreachable: needs invasion above 1
+    16    48 h      4    0.254   1.363e-05        10.9   inside the data's range
+    16    48 h      6    0.382   2.408e-05        53.3   inside the data's range
+    16    48 h      8    0.509   3.931e-05       165.3   inside the data's range
+    16    48 h     12    0.763   1.086e-04       820.1   inside the data's range
+    16    48 h     16    1.018   unreachable: needs invasion above 1
+    16    48 h     20    1.272   unreachable: needs invasion above 1
+    16    48 h     24    1.526   unreachable: needs invasion above 1
+    16    48 h     29    1.844   unreachable: needs invasion above 1
+    16    48 h     32    2.035   unreachable: needs invasion above 1
+    22    40 h      4    0.184   9.653e-06        54.9   inside the data's range
+    22    40 h      6    0.277   1.641e-05       422.3   inside the data's range
+    22    40 h      8    0.369   2.521e-05      1791.6   inside the data's range
+    22    40 h     12    0.553   5.410e-05     13674.2   inside the data's range
+    22    40 h     16    0.738   1.261e-04     57599.3   inside the data's range
+    22    40 h     20    0.922   1.443e-03  291144184.8   2653x the data's maximum
+    22    40 h     24    1.107   unreachable: needs invasion above 1
+    22    40 h     29    1.337   unreachable: needs invasion above 1
+    22    40 h     32    1.476   unreachable: needs invasion above 1
+    22    48 h      4    0.185   9.107e-06        10.9   inside the data's range
+    22    48 h      6    0.278   1.515e-05        53.3   inside the data's range
+    22    48 h      8    0.370   2.279e-05       165.4   inside the data's range
+    22    48 h     12    0.555   4.637e-05       820.2   inside the data's range
+    22    48 h     16    0.740   9.692e-05      2567.4   inside the data's range
+    22    48 h     20    0.925   2.828e-04      6238.4   inside the data's range
+    22    48 h     24    1.110   unreachable: needs invasion above 1
+    22    48 h     29    1.341   unreachable: needs invasion above 1
+    22    48 h     32    1.480   unreachable: needs invasion above 1
+    34    40 h      4    0.119   5.779e-06        54.9   inside the data's range
+    34    40 h      6    0.179   9.340e-06       423.0   inside the data's range
+    34    40 h      8    0.239   1.348e-05      1796.5   inside the data's range
+    34    40 h     12    0.358   2.412e-05     13742.7   inside the data's range
+    34    40 h     16    0.477   3.978e-05     58023.4   inside the data's range
+    34    40 h     20    0.597   6.509e-05    176955.7   2x the data's maximum
+    34    40 h     24    0.716   1.129e-04    439356.7   4x the data's maximum
+    34    40 h     29    0.865   NA         --           generator cannot realise it
+    34    40 h     32    0.955   NA         --           generator cannot realise it
+    34    48 h      4    0.120   5.475e-06        10.9   inside the data's range
+    34    48 h      6    0.180   8.699e-06        53.3   inside the data's range
+    34    48 h      8    0.239   1.238e-05       165.4   inside the data's range
+    34    48 h     12    0.359   2.161e-05       820.5   inside the data's range
+    34    48 h     16    0.479   3.460e-05      2568.0   inside the data's range
+    34    48 h     20    0.599   5.428e-05      6238.6   inside the data's range
+    34    48 h     24    0.718   8.764e-05     12909.4   inside the data's range
+    34    48 h     29    0.868   1.869e-04     27507.8   inside the data's range
+    34    48 h     32    0.958   1.385e-03  3213191511.2   29275x the data's maximum
+Warning messages:
+1: In uniroot(f, c(lo, hi), tol = tol) :
+  NA/NaN replaced by maximum positive value
+2: In uniroot(f, c(lo, hi), tol = tol) :
+  NA/NaN replaced by maximum positive value
+3: In uniroot(f, c(lo, hi), tol = tol) :
+  NA/NaN replaced by maximum positive value
+4: In uniroot(f, c(lo, hi), tol = tol) :
+  NA/NaN replaced by maximum positive value
+5: In uniroot(f, c(lo, hi), tol = tol) :
+  NA/NaN replaced by maximum positive value
+
+WHICH TARGET MATCHES THE DATA'S OWN GROWTH, per cycle length. The data
+reach 109,759 per mL; the cell closest to that is the one an IBSM trial
+would actually have produced, and is where the recovery test has most
+to say about the published estimates.
+
+   cycle 40 h: PMR 20 at burst size 34, peak 176956 per mL
+   cycle 48 h: PMR 29 at burst size 34, peak 27508 per mL
+
+DONE
+EXIT 0

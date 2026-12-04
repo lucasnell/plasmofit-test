@@ -1,0 +1,16 @@
+Free parameters per fit. `dof` counts degrees of freedom in the Stan
+parameters block, a unit_vector[2] counted ONCE; `stored` counts the
+values those declarations occupy. Zero-sized declarations are omitted.
+
+entry 54  dof  99  stored 113   b_shape_free=14 b_off_vec=14 log10_total0=14 mu_logit_R=1 sigma_logit_R=1 eta_R=13 mu_logit_cl=1 sigma_logit_cl=1 eta_cl=13 z_sd_iRBC=27
+entry 63  dof  87  stored 101   start_alpha=1 start_beta=1 phase_vec=14 log10_total0=14 mu_logit_R=1 sigma_logit_R=1 eta_R=13 mu_logit_cl=1 sigma_logit_cl=1 eta_cl=13 z_sd_iRBC=27
+entry 64  dof  73  stored  73   start_alpha=1 start_beta=1 log10_total0=14 mu_logit_R=1 sigma_logit_R=1 eta_R=13 mu_logit_cl=1 sigma_logit_cl=1 eta_cl=13 z_sd_iRBC=27
+entry 65  dof  73  stored  73   start_alpha=1 start_beta=1 log10_total0=14 mu_logit_R=1 sigma_logit_R=1 eta_R=13 mu_logit_cl=1 sigma_logit_cl=1 eta_cl=13 z_sd_iRBC=27
+entry 66  dof  73  stored  73   start_alpha=1 start_beta=1 log10_total0=14 mu_logit_R=1 sigma_logit_R=1 eta_R=13 mu_logit_cl=1 sigma_logit_cl=1 eta_cl=13 z_sd_iRBC=27
+entry 67  dof  73  stored  73   start_alpha=1 start_beta=1 log10_total0=14 mu_logit_R=1 sigma_logit_R=1 eta_R=13 mu_logit_cl=1 sigma_logit_cl=1 eta_cl=13 z_sd_iRBC=27
+entry 69  dof  59  stored  59   start_alpha=1 start_beta=1 log10_total0=14 mu_logit_R=1 sigma_logit_R=1 eta_R=13 logit_cl=1 z_sd_iRBC=27
+entry 70  dof  59  stored  59   start_alpha=1 start_beta=1 log10_total0=14 mu_logit_R=1 sigma_logit_R=1 eta_R=13 logit_cl=1 z_sd_iRBC=27
+entry 71  dof  59  stored  59   start_alpha=1 start_beta=1 log10_total0=14 mu_logit_R=1 sigma_logit_R=1 eta_R=13 logit_cl=1 z_sd_iRBC=27
+entry 72  dof  59  stored  59   start_alpha=1 start_beta=1 log10_total0=14 mu_logit_R=1 sigma_logit_R=1 eta_R=13 logit_cl=1 z_sd_iRBC=27
+
+DONE

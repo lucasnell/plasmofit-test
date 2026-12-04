@@ -208,19 +208,29 @@ under the detection limit. The cause is simple: 216 h holds 5.4 cycles at
 The table above sets the simulated peaks against **110 per uL, the data's
 MAXIMUM**. The right comparison is the data's RANGE: `para` runs from
 **1.0 to 109,759 per mL** with a median of **531.5**, and 93 of the 1130
-observations are at or below 10 per mL. Converted, the simulated peaks at
-216 h are:
+observations are at or below 10 per mL.
 
-| cycle | PMR 2 | PMR 4 | PMR 8 | PMR 16 |
-|---|---|---|---|---|
-| 40 h | 2.5 per mL | 106 | 4,487 | 189,450 |
-| 48 h | 1.4 per mL | 31 | 690 | 15,624 |
+**A table of converted peaks stood here and has been DELETED (audit,
+2026-12-04, item 5).** It gave 189,450 per mL for PMR 16 at 40 h where the
+table above it gives 57.6 per uL, so it was not that table times 1000, it
+matched no saved output, and it carried a PMR 4 column the design has no
+cell for. Nothing was ever derived from it.
 
-**Most of the grid lands inside the data's range after all.** PMR 8 and 16
-sit squarely in it at both cycle lengths; PMR 4 is low but represented;
-only PMR 2 sits at the detection floor, where the data's own minimum of
-1.0 per mL also sits. The claim that the grid "does not produce IBSM-like
-infections" was overstated and applies to PMR 2 alone.
+**The conclusion it was written to support is independently right**, from
+`_scripts/simstudy-grid-scan.R`, output
+`_data/simstudy-grid-scan-2026-12-04.txt`, which calibrates each cell and
+reports its peak against the data's range directly. Reading PMR 16 at
+`beta` 22 there: **57,599 per mL at a 40 h cycle and 2,567 at 48 h**, both
+inside the data's 1.0 to 109,759 per mL. Every cell at PMR 4 to 12 is
+inside the range at both cycle lengths, from 10.9 per mL upward. What the
+scan actually rules out is the opposite end: PMR 16 is **unreachable at
+`beta` 16** (it needs an invasion fraction of 1.015), and PMR 20 at
+`beta` 22 overshoots to 2653x the data's maximum.
+
+The claim that the grid "does not produce IBSM-like
+infections" was overstated: it is the high-PMR cells that fall outside,
+through unreachability or overshoot, not the low ones through being too
+faint.
 
 **And the level was the wrong worry anyway.** The observation error is
 multiplicative -- `sd_iRBC` is on the log10 scale -- so a given relative
@@ -341,19 +351,34 @@ oscillation out: for `y = A e^{rt} g(t)` with `g` periodic, the OLS slope
 picks up `cov(t, log g)` over the window, which is phase-dependent even when
 the window spans exactly n periods.
 
-**Started from a near-stable age distribution the generator agrees with
-theory.** Taking the state the model itself reached at 400 h and measuring
-over the next three cycles:
+**Once the age distribution has relaxed, the generator moves toward theory
+but does not land on it.** CORRECTED 2026-12-04 (audit item 11): the
+procedure is NOT "taking the state the model reached at 400 h and
+restarting", as this paragraph used to say -- `pmr-formula-gap.R` does no
+restart and no rescaling. It runs the SAME inoculum start out to 440 h and
+measures growth over the last three cycles, by which time the age
+distribution has relaxed on its own. The numbers are unchanged and were
+re-derived 2026-12-04; the description was wrong, not the arithmetic.
 
-| cycle | from the inoculum, 72-216 h | from a near-stable start | Euler-Lotka |
-|---|---|---|---|
-| 40 h | 6.0001 (by construction) | 6.0910 | 6.0252 |
-| 48 h | 6.0001 (by construction) | 6.0175 | 6.0252 |
+Cells: realised per-cycle multiplication, dimensionless, over the window
+named in the column. `min RBC/Rstar` is the smallest red-cell count over
+the late window as a fraction of its starting value, which has to stay near
+1 or depletion rather than the transient is what moved the number -- the
+risk the longer run introduces and that the old description hid.
 
-The residual is the same phase sensitivity. **The inoculum transient is real
-but small**, and it decays over many more cycles than the observed window
-holds -- which is itself worth knowing, since it means the observation
-window never sees a stable age distribution.
+| cycle | from the inoculum, 72-216 h | late in a 440 h run | Euler-Lotka | min RBC/Rstar |
+|---|---|---|---|---|
+| 40 h | 6.0001 (by construction) | 6.0910 | 6.0252 | 0.99507 |
+| 48 h | 6.0001 (by construction) | 6.0175 | 6.0252 | 0.99991 |
+
+Depletion is at most 0.5%, so the late window is usable. But the agreement
+is one-sided: at 48 h the relaxed value sits **0.13% below** Euler-Lotka,
+at 40 h **1.09% above** it. The residual is the same phase sensitivity that
+section measures at +/-8%, which is larger than either gap, so these two
+numbers cannot distinguish "agrees with theory" from "does not". **The
+inoculum transient is real and small**, and it decays over many more cycles
+than the observed window holds -- which is itself worth knowing, since it
+means the observation window never sees a stable age distribution.
 
 ### What has to change
 

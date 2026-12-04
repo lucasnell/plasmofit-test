@@ -60,22 +60,34 @@ for (cl in c(40, 48)) {
     cat("\n")
 }
 
-cat("3. WHAT IT WOULD BE WITH NO TRANSIENT AT ALL. The same generator started\n")
-cat("   from the state the FIRST run reached at 400 h, rescaled back down so\n")
-cat("   depletion stays inert -- an age distribution the model itself\n")
-cat("   generated, so by construction near-stable. Cells: realised PMR over\n")
-cat("   the first three cycles from that start, against the 72-216 h value\n")
-cat("   from the inoculum start. If Lucas is right these differ, and the\n")
-cat("   near-stable one is the closed-form prediction.\n\n")
-cat("   cycle   from the inoculum   from a near-stable start   Euler-Lotka\n")
+## CORRECTED 2026-12-04 (audit item 11). This section's header used to say
+## the generator was "started from the state the FIRST run reached at 400 h,
+## rescaled back down". It does no such thing: there is no restart and no
+## rescaling. It runs the SAME inoculum start out to 440 h and measures the
+## growth over the last three cycles, by which time the age distribution has
+## relaxed on its own. That is a legitimate way to get a near-stable age
+## structure, but it is a different procedure and it carries a different
+## risk -- the population is 200 h larger, so resource depletion, not the
+## transient, could be what moves the number. The header now describes what
+## the code does, and the depletion is MEASURED rather than asserted.
+cat("3. WHAT IT WOULD BE WITH NO TRANSIENT AT ALL. The same generator run from\n")
+cat("   the SAME inoculum start out to 440 h, with the growth measured over\n")
+cat("   the last three cycles instead of over 72-216 h. No restart and no\n")
+cat("   rescaling: the age distribution relaxes on its own over 440 h. Cells:\n")
+cat("   realised PMR over 72-216 h from the inoculum start; the same over the\n")
+cat("   last three cycles of the 440 h run; the Euler-Lotka prediction; and\n")
+cat("   the smallest red-cell count over that late window as a fraction of\n")
+cat("   Rstar, which must stay near 1 or depletion is what moved the number.\n\n")
+cat("   cycle   from the inoculum   late in a 440 h run   Euler-Lotka   min RBC/Rstar\n")
 for (cl in c(40, 48)) {
     pc <- pak_calibrate_p(cl, 6, 22, T0)
     a <- pak_realised_pmr(pak_simulate(cl, NA, 22, T0, 1, 1, 13, NC, 240, 1/60, p = pc), cl)
-    ## a long run to relax the age structure, then the same growth measured
-    ## late but still pre-depletion
     s2 <- pak_simulate(cl, NA, 22, T0, 1, 1, 13, NC, 440, 1/60, p = pc)
     b <- pak_realised_pmr(s2, cl, c(440 - 3 * cl, 440))
-    cat(sprintf("   %4g h      %8.4f                 %8.4f           %8.4f\n",
-                cl, a, b, exp(NC * (6^(1/NC) - 1))))
+    w <- s2$time >= 440 - 3 * cl & s2$time <= 440
+    dep <- min(s2$rbc[w]) / 4.742e6
+    cat(sprintf("   %4g h      %8.4f              %8.4f          %8.4f      %8.5f%s\n",
+                cl, a, b, exp(NC * (6^(1/NC) - 1)), dep,
+                if (dep < 0.99) "  <- DEPLETED, number not usable" else ""))
 }
 cat("\nDONE\n")

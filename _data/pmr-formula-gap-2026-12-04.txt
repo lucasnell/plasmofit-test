@@ -1,0 +1,63 @@
+1. THE TWO CLOSED-FORM CORRECTIONS, which need no simulation. Cells: the
+   per-cycle multiplication each predicts against the naive R0, and the
+   percent it moves it. Both are tiny, so neither can explain a 5% gap.
+
+   R0   cycle   n     Euler-Lotka exp(r*alpha)   shift     merozoite QSS shift
+    2     40 h  384         2.0013         +0.06%         -0.19%
+    2     48 h  384         2.0013         +0.06%         -0.16%
+    6     40 h  384         6.0252         +0.42%         -0.39%
+    6     48 h  384         6.0252         +0.42%         -0.32%
+   16     40 h  384        16.1613         +1.01%         -0.22%
+   16     48 h  384        16.1613         +1.01%         -0.18%
+
+2. THE TRANSIENT. Realised per-cycle multiplication from a log-linear
+   fit of the TOTAL parasite curve over a window of exactly three
+   cycles, slid outward from 72 h. If the inoculum's stage structure is
+   the cause, the value should settle as the window moves away from
+   t = 0 and the age distribution relaxes. The target is 6 throughout,
+   with p calibrated on 72-216 h, so the 72 h row is 6 by construction
+   and every later row shows the drift.
+
+   cycle_length 40 h, calibrated p 1.6413e-05
+      window start (h)   cycles since t=0   realised PMR
+            72.0              1.80             5.5876
+            92.0              2.30             6.5986
+           112.0              2.80             5.6185
+           132.0              3.30             6.5728
+           152.0              3.80             5.6470
+           172.0              4.30             6.5479
+           192.0              4.80             5.6734
+           212.0              5.30             6.5240
+           232.0              5.80             5.6977
+           252.0              6.30             6.5009
+           272.0              6.80             5.7202
+           292.0              7.30             6.4779
+           312.0              7.80             5.7399
+
+   cycle_length 48 h, calibrated p 1.5150e-05
+      window start (h)   cycles since t=0   realised PMR
+            72.0              1.50             6.0001
+            96.0              2.00             5.6136
+           120.0              2.50             5.9691
+           144.0              3.00             5.6237
+           168.0              3.50             5.9414
+           192.0              4.00             5.6333
+           216.0              4.50             5.9166
+           240.0              5.00             5.6423
+           264.0              5.50             5.8942
+           288.0              6.00             5.6508
+
+3. WHAT IT WOULD BE WITH NO TRANSIENT AT ALL. The same generator run from
+   the SAME inoculum start out to 440 h, with the growth measured over
+   the last three cycles instead of over 72-216 h. No restart and no
+   rescaling: the age distribution relaxes on its own over 440 h. Cells:
+   realised PMR over 72-216 h from the inoculum start; the same over the
+   last three cycles of the 440 h run; the Euler-Lotka prediction; and
+   the smallest red-cell count over that late window as a fraction of
+   Rstar, which must stay near 1 or depletion is what moved the number.
+
+   cycle   from the inoculum   late in a 440 h run   Euler-Lotka   min RBC/Rstar
+     40 h        6.0001                6.0910            6.0252       0.99507
+     48 h        6.0001                6.0175            6.0252       0.99991
+
+DONE

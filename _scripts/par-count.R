@@ -33,14 +33,19 @@ PB <- c("b_shape_free", "b_off_vec", "start_alpha", "start_beta", "phase_vec",
         "sigma_total0", "mu_logit_R", "sigma_logit_R", "eta_R",
         "mu_logit_cl", "sigma_logit_cl", "eta_cl",   # archer_fit.stan
         "logit_cl",                                   # pooled_cl: a SCALAR here
+        "logit_R",                                    # pooled_R/both: SCALAR
         "z_sd_iRBC")
 
 FITS <- data.frame(
-    entry = c(54, 63, 64, 65, 66, 67, 69, 70, 71, 72),
+    entry = c(54, 63, 64, 65, 66, 67, 69, 70, 71, 72, 73, 74, 75, 76),
     cfg = c("np_wide_total0_nc384_t",
             "np_start13phase_ncp_ad99_nc384_t",
             sprintf("np_startw%d_ncp_ad99_nc384_t-pinned", c(13, 18, 24, 27)),
-            sprintf("pcl_startw%d_ad99_nc384_t-pinned", c(13, 18, 24, 27))),
+            sprintf("pcl_startw%d_ad99_nc384_t-pinned", c(13, 18, 24, 27)),
+            "pcl_start13phase_ad99_nc384_t-pinned",
+            "pcl_wide_total0_nc384_t-pinned",
+            "pb_t0series_sd27_nc768-pinned",
+            "pb_t0series_sd1_nc768-pinned"),
     stringsAsFactors = FALSE)
 
 cat("Free parameters per fit. `dof` counts degrees of freedom in the Stan\n")
@@ -53,8 +58,15 @@ for (i in seq_len(nrow(FITS))) {
     ## logit_cl is a PARAMETER (scalar) in pooled_cl and a TRANSFORMED
     ## PARAMETER (length n_grp_cl) in archer_fit.stan; tell them apart by
     ## whether mu_logit_cl exists, since only the hierarchy declares it
+    ## Same for logit_R, which is a SCALAR parameter in pooled_R and
+    ## pooled_both and a TRANSFORMED parameter of length n_grp_R in
+    ## archer_fit.stan. Omitting it from PB is what made this script return
+    ## 209 and 183 for entries 75 and 76 where findings.md cites 210 and 184
+    ## from the hand counts (audit, 2026-12-04, item 10): the hand counts
+    ## were right and this script's provenance was not.
     pb <- PB
     if ("mu_logit_cl" %in% names(dm)) pb <- setdiff(pb, "logit_cl")
+    if ("mu_logit_R" %in% names(dm))  pb <- setdiff(pb, "logit_R")
     dof <- 0; stored <- 0; parts <- character()
     for (n in intersect(pb, names(dm))) {
         d <- dm[[n]]
