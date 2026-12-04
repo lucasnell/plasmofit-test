@@ -7309,3 +7309,71 @@ per-unit) phase**, which is `start_dist` 4 with `phase_vec` indexed by
 series rather than `grp_init`. Entry 63's per-unit phase was the best
 predictor before entry 75 appeared, and this diagnostic says the per-unit
 resolution was leaving most of the signal on the table.
+
+## Sample-timing error: bounded at about 2 h, and it is NOT what the per-series phase is
+
+Lucas, 2026-12-04, after I raised timing error as an alternative to biology
+for the 3.51 h per-series phase shift. `_scripts/timing-error.R`, output
+`_data/timing-error-2026-12-04.txt`.
+
+Timing error comes in two kinds that look completely different in the
+residuals, with `s(t) = d log10(shape)/dt`:
+
+- **per-observation jitter**, sd `sigma_t`: each draw independently early or
+  late. Adds `sigma_t^2 s(t)^2` to the residual variance -- heteroscedastic,
+  concentrated where the curve is steep -- and fakes a coherent per-series
+  shift of only about `sigma_t / sqrt(n_i)`.
+- **per-series offset**: the whole series mis-dated, which looks exactly
+  like the coherent shift that was measured.
+
+**The exchange rate.** Mean `|s|` is **0.0512 log10 per hour**, so one hour
+of mistiming costs about 0.05 log10. Entry 75's residual sd of 0.4268 would
+need **8.34 h** of mistiming if every bit of it were timing error.
+
+**Per-observation jitter is small and not distinguishable from zero.**
+Regressing the squared residual on `s^2`, within `sd_iRBC` group so the
+known between-cohort heteroscedasticity cannot masquerade as it:
+
+| | |
+|---|---|
+| slope on `s^2` | +3.56 (se 2.29), t = +1.55 |
+| implied `sigma_t` | **1.89 h, 95% interval 0 to 2.84 h** |
+| timing-free error sd | 0.406 log10 |
+
+So the data **bound per-observation timing error at about 2.8 h** and are
+consistent with none. The test bounds rather than measures -- t = 1.55 is
+not a detection.
+
+**And jitter cannot be the per-series shift.** To fake a coherent shift of
+sd 3.51 h across a mean of 6.4 observations per series would take
+`sigma_t` = **8.9 h**, three times the upper bound above.
+
+**The decisive check.** If the residual were mostly timing error it would
+nearly vanish where the curve is flat. Residual sd by quintile of `|s|`:
+
+| mean \|s\| | 0.0106 | 0.0233 | 0.0589 | 0.0792 | 0.1207 |
+|---|---|---|---|---|---|
+| residual sd | 0.4072 | 0.3770 | 0.3991 | 0.4859 | 0.4300 |
+
+Flattest to steepest the residual sd moves by a factor of **1.06**, where
+pure timing error predicts **11.4**, the ratio of the mean `|s|` itself.
+The residual is essentially flat in `|s|`: it is not timing error.
+
+### What this leaves
+
+The per-series phase shift is a **coherent per-series property**, not
+sampling noise. Two candidates remain and this test cannot separate them:
+
+1. **the inoculum's effective age differing between series** -- biology,
+   and exactly what entry 63's per-unit phase was built for; or
+2. **a mis-recorded inoculation time**, a per-series constant in `t = 0`,
+   which is indistinguishable from (1) by any residual-based test.
+
+(2) is the less plausible of the two: inoculation is a scheduled clinical
+procedure and its time would be recorded to the minute, whereas a few hours
+of variation in the thawed inoculum's stage composition between batches is
+entirely expected and has never been measured for 3D7-V2
+(`claude/references.md`, "Could the thaw-to-injection window age the
+inoculum past rings?"). **Asking QIMR-B for the recorded inoculation times
+would settle it**, alongside the per-replicate assay values already wanted
+for `sd_iRBC` and the 3D7-V2 ring percentage.
