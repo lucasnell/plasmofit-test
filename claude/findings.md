@@ -7027,3 +7027,95 @@ because both of those ran 8 chains.
 
 Cycle length, also not reportable: 40.647 h [38.812, 42.207] pooled against
 entry 54's 41.815 h [40.639, 42.882] over 13 trials spanning 39.39-45.60.
+
+## Entry 73 also fails, and both pooled per-unit-start fits fail on CIRCULAR parameters
+
+Entry 73 is entry 63 with `model = "pooled_cl"` and nothing else changed:
+`start_dist` 4, the per-unit wrapped phase on a 13 h window, `n_c` 384,
+`adapt_delta` 0.99, 8 chains. SLURM 35541, 42.0 h. Read 2026-12-04 by
+`_scripts/read-pooled-perunit.R`.
+
+| entry | start | model | max R-hat | ESS min | div/8000 | wall (h) |
+|---|---|---|---|---|---|---|
+| 73 | per-unit phase, 13 h | pooled cl | **1.093 FAIL** | 97 | 4 | 42.0 |
+| 63 | per-unit phase, 13 h | per-trial | 1.023 PASS | 314 | 11 | 35.2 |
+| 74 | per-unit Beta, whole cycle | pooled cl | 1.596 FAIL | 13 | 63 | 32.4 |
+| 54 | per-unit Beta, whole cycle | per-trial | 1.024 PASS | 112 | 10 | 62.8 |
+
+**Entry 73 is a near-miss, not a collapse.** Its `lp__` gap is 4.7 log units
+over 8 chains and the per-chain `cycle_length` spans 40.38-40.87 h. The
+worst R-hat is on **`phase_vec`** -- the per-unit wrapped phases, circular
+parameters -- exactly as entry 74's worst is on **`b_off_vec`**, the
+per-unit wrapped offsets.
+
+**That is a pattern worth naming: pooling the cycle length makes the
+per-unit CIRCULAR start parameters mix worse, in both start families.** A
+mechanism worth testing: with per-trial cycle lengths a trial's own
+`cycle_length` can absorb some phase mismatch, and pooling removes that
+outlet and pushes it onto the angles. Neither fit has a stuck chain; both
+are slow mixing on the circle.
+
+**What pooling costs, with the start held fixed.** Paired PSIS-LOO,
+pooled minus per-trial, so negative is the cost. NOT REPORTABLE, since the
+pooled member of each pair fails the gate.
+
+| pair | start | dof | elpd_diff | se_diff |
+|---|---|---|---|---|
+| 73 vs 63 | per-unit phase, 13 h | 87 -> 75 | **-5.4** | 4.0 |
+| 74 vs 54 | per-unit Beta, whole cycle | 99 -> 87 | **-9.2** | 3.8 |
+
+Both are small, and both are far smaller than the 43.2-52.7 that entries
+69-72 lose to entry 63. **The direction says the deficit was the SHARED
+START, not the pooling** -- consistently across two different per-unit start
+families, and consistent with entry 75's +154.7 for per-SERIES freedom. It
+cannot be stated as a result until a pooled per-unit fit passes the gate.
+
+## Entries 75 and 76 on their good-mode chains (DIAGNOSTIC, not reportable)
+
+At Lucas's request, 2026-12-04. `_scripts/read-7576-goodmode.R`, output
+`_data/read-7576-goodmode-2026-12-04.txt`. A chain is in the good mode if
+its posterior mean `lp__` is within 20 log units of the best, the same
+criterion as entry 76's pre-registered verdict. Conditioning on the chains
+that found one mode gives the distribution GIVEN that mode, and an R-hat
+over chains selected for agreeing; the verdict that the single-`sd_iRBC`
+variant is unusable is unaffected.
+
+Entry 75 keeps 8 of 8 and is the control. Entry 76 keeps 7 of 8 (original)
+and 6 of 8 (reseed).
+
+**The good mode is well behaved, and reproducible across seeds.**
+
+| fit | chains | max R-hat | min ESS | cycle_length | R | sd_iRBC |
+|---|---|---|---|---|---|---|
+| 75 | 8 of 8 | 1.026 | 303 | 41.242 [40.99, 41.52] | 17.51 | 0.424 over 27 groups |
+| 76 original | 7 of 8 | 1.030 | 190 | **41.940** [41.63, 42.29] | 17.56 | **0.439** [0.420, 0.459] |
+| 76 reseed | 6 of 8 | 1.036 | 150 | **41.942** [41.62, 42.29] | 17.67 | **0.440** [0.420, 0.460] |
+
+R-hat over the model's own parameters, `log_lik` and `lp__` excluded. The
+two entry-76 runs agree to **0.002 h in cycle length and 0.001 in
+`sd_iRBC`** once the off-mode chains are dropped, from different seeds.
+Both would clear the 1.05 gate on their retained chains. So the trouble is
+not that the good mode is poorly explored; it is that other modes exist and
+get found about a quarter of the time.
+
+**What the error structure is worth, which is the interesting part.** One
+shared `sd_iRBC` lands at **0.439**, close to entry 75's mean of 0.424 over
+its 27 trial x cohort groups -- the pooled scale is about the average, as it
+should be. But entry 75's groups run **0.247 to 0.820**, a 3.3-fold spread,
+with a between-group sd of 0.147. **Forcing one scale onto a 3.3-fold real
+spread is what buys the extra modes**, and it moves the cycle length by
+**0.70 h**, from 41.24 to 41.94. For scale, entry 71 (27 groups, shared
+windowed start, `n_c` 384) has a mean `sd_iRBC` of 0.522, which entry 75
+lowered to 0.424 by giving each series its own inoculum.
+
+**What the bad chains were doing to the full posterior.** Cells: the
+full-fit posterior mean against the good-mode one.
+
+| fit | cycle_length | R | sd_iRBC |
+|---|---|---|---|
+| 76 original | 41.213 -> 41.940 (+0.73) | 17.04 -> 17.56 (+0.52) | 0.447 -> 0.439 |
+| 76 reseed | 42.215 -> 41.942 (-0.27) | 16.41 -> 17.67 (+1.26) | 0.514 -> 0.440 |
+
+One off-mode chain in eight moves the reported cycle length by up to 0.73 h
+and R by up to 1.26 -- both larger than the differences this project spends
+days trying to resolve. That is the practical argument for the gate.
