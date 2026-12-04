@@ -9,6 +9,24 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
+- [ ] **The sd_iRBC grouping ladder** (Lucas, 2026-12-04, "keep 3 on the
+      todo list"). Entry 75 (27 trial x cohort error groups) has an `lp__`
+      gap of 1.8 log units over 8 chains; entry 76, identical but for ONE
+      shared `sd_iRBC`, has 789 and three modes. **The error grouping is
+      what makes the posterior unimodal**, which was not the question anyone
+      asked. Refit at intermediate groupings -- trial only (13 groups),
+      cohort only -- with everything else at entry 75's settings, and see
+      where unimodality is lost. ~5 h per fit. If the mechanism is that a
+      shared error scale lets the likelihood trade mis-scaled residuals
+      against the cycle length, it says where cycle-length information
+      actually comes from. `claude/findings.md`, "The entry-76 reseed fails
+      worse".
+- [x] **NOT rerunning entry 74 longer** (Lucas, 2026-12-04, "no 2"). It
+      fails at max R-hat 1.596 on the circular `b_off_vec` offsets with no
+      stuck chain, so iterations rather than seeds would be the fix, and at
+      32 h for 1700 iterations a doubling is ~3 days. Entry 73 answers the
+      same question with both sides on 8 chains, so entry 74 stays a
+      diagnostic. Its -9.2 elpd for pooling is NOT reportable.
 - [x] **RESEED of entry 76** (SLURM 35573, seed 20261203, read 2026-12-04).
       **The pre-registered verdict fired: the reseed FAILS at max R-hat
       23.905, worse than the original's 15.474, with 2 of 8 chains far below

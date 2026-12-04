@@ -203,6 +203,39 @@ three orders of magnitude below, and at 0.17 per uL the infection would be
 under the detection limit. The cause is simple: 216 h holds 5.4 cycles at
 40 h but 4.5 at 48 h, so the same PMR gives 17x less growth.
 
+### CORRECTION, 2026-12-04: the above compares against the wrong thing
+
+The table above sets the simulated peaks against **110 per uL, the data's
+MAXIMUM**. The right comparison is the data's RANGE: `para` runs from
+**1.0 to 109,759 per mL** with a median of **531.5**, and 93 of the 1130
+observations are at or below 10 per mL. Converted, the simulated peaks at
+216 h are:
+
+| cycle | PMR 2 | PMR 4 | PMR 8 | PMR 16 |
+|---|---|---|---|---|
+| 40 h | 2.5 per mL | 106 | 4,487 | 189,450 |
+| 48 h | 1.4 per mL | 31 | 690 | 15,624 |
+
+**Most of the grid lands inside the data's range after all.** PMR 8 and 16
+sit squarely in it at both cycle lengths; PMR 4 is low but represented;
+only PMR 2 sits at the detection floor, where the data's own minimum of
+1.0 per mL also sits. The claim that the grid "does not produce IBSM-like
+infections" was overstated and applies to PMR 2 alone.
+
+**And the level was the wrong worry anyway.** The observation error is
+multiplicative -- `sd_iRBC` is on the log10 scale -- so a given relative
+scatter is the same at 1 per mL as at 100,000. Changing the level does NOT
+change the signal-to-noise an estimator sees. Only two things actually
+differ with the window:
+
+1. **the detection limit**, which bites only at PMR 2; and
+2. **how far the cohort has desynchronised by the time of observation**,
+   which damps the oscillation the period estimators depend on, and which
+   this project's own results say is the main driver of their bias.
+
+The second is not a nuisance to be equalised away. It is the mechanism under
+test.
+
 **This is not a flaw in the generator, it is a statement about the grid.**
 Greischar & Childs's PMR values are right for comparability with their
 figures, but at IBSM inoculum sizes they describe infections no IBSM trial
