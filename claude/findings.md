@@ -7126,6 +7126,121 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+## The `n_c` ladder inside the entry-78 family: 384 fails, and it fails at the same spurious mode as entry 79
+
+SLURM 35619, entries 80-82, submitted 2026-12-05 after Lucas corrected the
+framing: `n_c` 768 is anchored to Park et al.'s single-cell CV (450-1009),
+the `R` hierarchy has no mechanism, and the single-unit simulations show
+`cycle_length` is less biased as the fit mesh rises even past the generating
+value. Entry 82 (`n_c` 384) finished first; 80 (1024) and 81 (1536) are
+still running. Read by `_scripts/read-nc-ladder-78.R`, output
+`_data/read-nc-ladder-78-2026-12-05.txt`, which is written to be re-run as
+rungs land.
+
+All four rungs are entry 78 with ONLY `n_c` changed, asserted before
+submission (`_scripts/preflight-80-82.R`): same 1130 observations, 196
+parameters, 14 trajectory combos, 13 trial error groups, per-series
+hierarchical `log10_total0`, shared Beta start on [0, 24 h] cap 14.
+
+**Why elpd is not the criterion here, and was not expected to be.** The
+2026-10-09 result is that both dispersion profiles SATURATE -- the data
+bound stage dispersion from above and not below -- so a flat elpd above 384
+is what saturation predicts, not evidence that the meshes are equivalent.
+The 2026-12-05 comparison of entries 78 and 79 that showed `n_c` 768 plus a
+pooled `R` worth -6.3 elpd (se 4.2) is therefore a re-measurement of a known
+null, and was wrongly offered as a reason to prefer the cheaper mesh.
+
+### The gate
+
+Cells: max R-hat over all monitored quantities (gate < 1.05); smallest
+`n_eff`; divergences out of 8000 post-warmup; longest chain's wall hours;
+and its sampling seconds per leapfrog in milliseconds.
+
+| entry | `n_c` | max R-hat | n_eff min | divergent | wall (h) | ms/grad |
+|---|---|---|---|---|---|---|
+| 82 | 384 | **16.748 FAIL** | 4 | 0 | 1.51 | 21.1 |
+| 78 | 768 | **1.015 PASS** | 363 | 0 | 5.10 | 81.5 |
+| 80 | 1024 | running | | | | |
+| 81 | 1536 | running | | | | |
+
+### The same spurious mode, reproduced across seeds and across programs
+
+Entry 82's chain 8 against entry 79's chain 5. Different seeds (20261205
+against 20261204), different Stan programs (`pooled_both` against
+`pooled_cl`), same mesh. Cells: that chain's posterior mean.
+
+| quantity | entry 82, chain 8 | entry 79, chain 5 | the agreeing chains |
+|---|---|---|---|
+| `lp__` | -688.5 | -634.5 | -537 and -493 respectively |
+| `cycle_length` (h) | **36.106** | **36.095** | 41.05, 40.97 |
+| `start_alpha` | **13.056** | **13.061** | ~1.15, ~1.13 |
+| `start_beta` | **1.063** | **1.059** | ~4.82, ~4.98 |
+| `delta_total0` | -2.054 | -2.005 | -1.23, -1.19 |
+
+**The two off-mode chains agree to three decimal places on the start shapes
+and to 0.011 h on the cycle length.** It is one reproducible mode: the Beta
+shapes reversed, putting the inoculum at the LATE end of the 24 h window
+instead of the early end, with a 36.1 h cycle and a tenfold lower starting
+density, paying 150 and 141 log units for it.
+
+**And `n_c` 768 never visits it.** Entries 75 and 78 both pass, with `lp__`
+spreads of 1.8 and 1.1 over 8 chains and zero divergences. So in this family
+the score is **2 of 2 failing at 384 and 2 of 2 passing at 768**, with the
+failures at the same point in parameter space.
+
+That is a third argument for the finer mesh, and it is independent of the
+other two: it owes nothing to Park et al. and nothing to the simulation bias
+work. A mesh that costs 3.4x the wall time but removes a reproducible
+spurious mode is buying something the elpd cannot show.
+
+**It is 2 of 2, not a rate.** Four fits is a small base, and the right
+reading is "the coarse mesh is where this mode has been found, twice, and
+the fine mesh has not shown it in two tries" -- not a probability. Entry
+67's second mode was quantified at roughly 1 chain in 8 only by running
+enough chains to count; nothing like that has been done here.
+
+### What the mesh does to the estimate
+
+Entry 82 restricted to its 7 agreeing chains is DIAGNOSTIC, not a posterior,
+and its own max R-hat over those chains is 1.067 at `logit_R` -- above the
+gate even after selection, where entry 79's good mode was 1.017. Cells:
+posterior mean [2.5%, 97.5%].
+
+| rung | chains | `cycle_length` (h) | `R` |
+|---|---|---|---|
+| 82, `n_c` 384 | 7 good | 41.053 [40.793, 41.406] | 17.58 [16.08, 19.28] |
+| 78, `n_c` 768 | 8, passes | 41.358 [41.095, 41.659] | 17.29 [15.87, 18.89] |
+
+**Raising the mesh LENGTHENS `cycle_length` by 0.305 h**, which is the
+opposite of what the single-unit simulations do: there, raising the fit
+`n_c` shortens the estimate (fit 512 - fit 384 = -0.59 h, negative in 119 of
+119 pairs). The two are not strictly comparable -- the simulations vary the
+fit mesh at a FIXED known truth, while on real data raising `n_c` changes
+the model and the start absorbs what the mesh stops supplying -- but the
+sign disagreement is now measured within one family rather than inferred
+across confounded fits, which is what entry 82 was run for. It is one step
+of a ladder with two rungs outstanding.
+
+### Where the dispersion goes
+
+The start is Beta(`start_a`, `start_b`) on [0, 24 h]; for Beta(a, b) on
+[0, W] the mean is W a/(a+b) and the sd is W sqrt(ab / ((a+b)^2 (a+b+1))).
+Entry 82's row is its good-mode chains, since the off-mode chain's reversed
+shapes drag the all-chain mean to `start_a` 2.638 and would make the start
+look 0.5 h wider than the fit says.
+
+| entry | `n_c` | `start_a` | `start_b` | mean (h) | sd (h) | % of uniform | 1/sqrt(`n_c`) |
+|---|---|---|---|---|---|---|---|
+| 82 | 384 | 1.150 | 4.820 | 4.622 | **3.585** | 51.7% | 0.0510 |
+| 78 | 768 | 1.051 | 3.189 | 5.949 | **4.527** | 65.3% | 0.0361 |
+
+**The start widens as the mesh refines, exactly as the settled 2026-10-09
+finding requires**: the data fix the TOTAL stage spread, so a mesh that
+supplies less per-cycle dispersion is compensated by a wider inoculum. These
+reproduce the pattern from the other family -- entry 71 gave 3.54 h at 384
+and entry 75 gave 4.42 h at 768 on the same window -- so it is a property of
+the mesh, not of the error grouping or the `R` treatment.
+
 ## Entries 78 and 79: the whole gain is the per-series inoculum, and the error scale varies by TRIAL
 
 SLURM 35616 tasks 78 and 79, finished 2026-12-04, read 2026-12-05 by

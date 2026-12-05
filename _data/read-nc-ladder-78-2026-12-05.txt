@@ -1,0 +1,113 @@
+THE n_c LADDER INSIDE THE ENTRY-78 FAMILY
+Generated 2026-12-05 09:02 by _scripts/read-nc-ladder-78.R
+======================================================================================================================== 
+
+Rungs present: 82, n_c 384; 78, n_c 768
+Rungs NOT YET FINISHED: 80, n_c 1024; 81, n_c 1536 -- re-run this script when they land.
+
+0. THE DATA. All rungs fit the same 1130 observations; only `n_c`
+   differs. Asserted here rather than assumed.
+
+   y identical across all 2 rungs: TRUE; n_c carried: 384, 768
+
+1. THE GATE. Cells: max R-hat over ALL monitored quantities (the
+   project's gate, < 1.05; includes the 1130 log_lik entries and
+   lp__); smallest n_eff over the same; divergent transitions out of
+   8000 post-warmup; percent of iterations at max_treedepth 12; the
+   longest chain's wall hours; and its sampling seconds per leapfrog
+   in milliseconds.
+
+   entry   n_c    max R-hat        n_eff min   divergent   at max   wall (h)   ms/grad
+    82     384      16.748 FAIL          4           0     0.0%       1.51      21.1
+    78     768       1.015 PASS        363           0     0.0%       5.10      81.5
+
+   Per-chain mean lp__, so one stuck chain is not read as a general
+   mixing failure. 8 chains, 1000 post-warmup draws each.
+
+    82      -537.5   -537.7   -538.4   -538.0   -536.8   -536.9   -538.3   -688.5   spread  151.6
+    78      -539.2   -539.5   -539.5   -539.6   -538.7   -539.8   -539.9   -538.8   spread    1.1
+
+2. THE ESTIMATES ALONG THE LADDER, which is question 2. Cells:
+   posterior mean, its Monte Carlo standard error, and 2.5-97.5%%
+   quantiles over 8000 draws. cycle_length in hours; R is the single
+   pooled per-cycle multiplication factor; sd_iRBC is the mean over
+   the 13 trial error groups on log10(iRBC + 1); sigma_total0 is the
+   between-series sd of log10 inoculum size.
+
+   entry   n_c    cycle_length                      mcse        R                      sd_iRBC   sigma_total0
+    82     384    40.435 [ 36.066,  41.392]    0.5763    17.10 [13.30, 19.22]      0.405        0.418
+    78     768    41.358 [ 41.095,  41.659]    0.0021    17.29 [15.87, 18.89]      0.397        0.420
+
+   Step-by-step change in cycle_length, hours, with the Monte Carlo
+   error of the difference. The single-unit simulations predict a
+   NEGATIVE step (raising fit n_c shortens the estimate; fit 512 -
+   fit 384 = -0.59 h, negative in 119 of 119 pairs).
+
+   step                 d cycle_length   mc error of the difference
+   n_c  384 ->  768            0.923                       0.5763
+
+3. PREDICTION, which is question 3. Leave-one-observation-out PSIS-LOO
+   over the same 1130 observations, from the saved LOO objects.
+   elpd_diff is relative to the best rung, more negative worse; a gap
+   inside about two se_diff is not a separation. dof is 196 at every
+   rung. Saturation predicts no separation.
+
+   (entry 82 fails the gate, excluded)
+   (fewer than two gate-passing rungs with a saved LOO; nothing to compare)
+
+4. WHERE THE DISPERSION GOES, which is question 4. A finer mesh
+   supplies less per-cycle spread, and the settled 2026-10-09 finding
+   is that the data fix the TOTAL stage spread, so the shared start
+   should widen to compensate. The start is Beta(start_a, start_b) on
+   [0, 24 h]; for Beta(a, b) on [0, W] the mean is W a/(a+b) and the
+   sd is W sqrt(ab / ((a+b)^2 (a+b+1))). Cells: the two shared shapes;
+   the implied mean and sd of the starting ages in hours; that sd as a
+   percent of the 6.93 h a UNIFORM start on [0, 24] would give; and
+   1/sqrt(n_c), the per-cycle coefficient of variation of one
+   parasite's transit, which is what the mesh sets.
+
+   entry   n_c   chains   start_a   start_b   mean (h)   sd (h)   % of uniform   1/sqrt(n_c)
+    82     384   7 good    1.150     4.820      4.622    3.585           51.7%        0.0510
+    78     768   8         1.051     3.189      5.949    4.527           65.3%        0.0361
+
+   For reference, entry 75 (27 error groups, otherwise this family at
+   n_c 768) gave an implied starting-age sd of 4.42 h, and entry 71
+   (unit-level inoculum, n_c 384) gave 3.54 h on the same 24 h window
+   (claude/findings.md).
+
+5. ANY RUNG THAT FAILS THE GATE, diagnosed. A finer mesh costs wall
+   time, not geometry, so a failure here is news. Cells, per chain:
+   mean lp__; cycle_length in hours; the shared Beta shapes on
+   [0, 24 h]; and delta_total0, the grand mean of the 177 log10
+   inoculum sizes. A chain more than 20 log units below the best is
+   marked.
+
+   ENTRY 82, n_c 384:
+   chain       lp__   cycle_length   start_alpha   start_beta   delta_total0
+     1       -537.5         41.062         1.157        4.810         -1.245
+     2       -537.7         41.049         1.148        4.819         -1.223
+     3       -538.4         41.042         1.146        4.808         -1.208
+     4       -538.0         41.053         1.147        4.831         -1.245
+     5       -536.8         41.054         1.152        4.833         -1.239
+     6       -536.9         41.055         1.144        4.836         -1.263
+     7       -538.3         41.056         1.152        4.804         -1.230
+     8       -688.5         36.106        13.056        1.063         -2.054   <- OFF MODE
+
+   DIAGNOSTIC ONLY, NOT A POSTERIOR -- restricted to the 7 chains
+   within 20 log units of the best, which is a distribution given a
+   mode and an R-hat over chains selected for agreeing:
+     max R-hat over model parameters 1.067 at logit_R; min bulk ESS 144
+     cycle_length 41.053 [40.793, 41.406];  R 17.58 [16.08, 19.28]
+
+6. THE FAILURE PATTERN ACROSS THIS FAMILY, for the record. Every fit
+   with the hierarchical per-series inoculum run so far, by mesh:
+
+   n_c 384:  entry 79 FAIL (max R-hat 17.662, 1 of 8 chains off, the
+             Beta shapes nearly reversed), entry 82 -- see above.
+   n_c 768:  entry 75 PASS (1.026), entry 78 PASS (1.015), both with
+             zero divergences and an lp__ spread under 2.
+   If the coarse mesh is where the second mode lives, that is a reason
+   to prefer the fine one that is independent of both the Park et al.
+   anchor and the simulation bias argument.
+
+DONE

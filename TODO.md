@@ -25,7 +25,28 @@ whether elpd separates the rungs at all (the 2026-10-09 saturation result
 predicts it will not, which is why the choice is being made from Park et
 al. and the simulations rather than from elpd).
 
-**SLURM 35622**, a 2-chain 20-iteration smoke test of the ncgap arm.
+**Entry 82 (`n_c` 384) FINISHED and FAILS the gate** at max R-hat 16.748,
+one chain of eight at `lp__` -688.5 against the other seven at ~-537. It is
+the SAME spurious mode entry 79 found: `start_alpha` 13.056 against 79's
+13.061, `start_beta` 1.063 against 1.059, `cycle_length` 36.106 against
+36.095 -- different seeds, different Stan programs, same mesh. `n_c` 768 has
+not visited it in two fits. See `claude/findings.md`, "The `n_c` ladder
+inside the entry-78 family". **This is a third argument for the finer mesh,
+independent of Park et al. and of the simulation bias work.**
+
+**SLURM 35623, the ncgap arm, RUNNING** (submitted 2026-12-05 after the
+smoke test passed): 64 CPUs, 16 pinned workers, 960 chains from
+`_data/unitsim/study/tasks-ncgap.txt`, frozen
+`_data/unitsim/unitsim-run-10.R`. Projected ~34 h from 0.3 h per chain at
+fit 512 and 0.83 h at fit 768 (the `n_c^2.50` exponent). Workers claim tasks
+from the shared list with an atomic `mkdir`, so a SECOND job can be added to
+the same list to speed it up once 80 and 81 free their CPUs. When it ends:
+`UNITSIM_MODE=merge Rscript --vanilla _data/unitsim/unitsim-run-10.R`, then
+a reader pairing each new cell with the existing `g1024-fix-ptruth` fit-384
+cell on the same datasets.
+
+**SLURM 35622**, a 2-chain 20-iteration smoke test of the ncgap arm, PASSED
+(both chains wrote; 49 s and 41 s at 20 iterations).
 
 **The ncgap simulation arm** (item 3): generate at `n_c` 1024, fit at 512
 and 768, against the EXISTING fit-384 cell on the same datasets --
