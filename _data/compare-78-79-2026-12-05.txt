@@ -1,0 +1,119 @@
+ENTRIES 78 AND 79 SIDE BY SIDE
+Generated 2026-12-05 06:56 by _scripts/compare-78-79.R
+======================================================================================================================== 
+
+ENTRY 78 IS A POSTERIOR. ENTRY 79 IS NOT -- it fails the gate at max
+R-hat 17.662 on one stuck chain. Its `all` rows are the failed fit as it
+stands; its `good` rows condition on the 7 chains that agree, which is a
+distribution given a mode, not a posterior. Neither is reportable.
+They also differ in THREE ways at once (R pooling, n_c, error grouping),
+so a difference between them is not attributable to any one of them.
+
+Same 1130 observations in the same order: TRUE (asserted).
+
+1. THE DESIGN. Cells: the grouping sizes each data list carries, the
+   Stan program, and dof -- degrees of freedom in the parameters block
+   (_scripts/par-count.R, _data/par-count-2026-12-05.txt).
+
+   entry   program            n_c   grp_init  grp_R  grp_cl  grp_sd  grp_t0   dof
+    78    pooled_both        768         14     13      13      13     177   196
+    79    pooled_cl          384         14     13      13      27     177   224
+
+   (grp_R is 13 in both data lists, but pooled_both IGNORES it and fits
+    a single logit_R, broadcasting it to 13. Only 79 has a hierarchy.)
+
+2. PER-CHAIN lp__, checked before anything else so one stuck chain is
+   not read as a general mixing failure. Cells: each chain's mean lp__
+   over its 1000 post-warmup draws, and the spread.
+
+   78     -539.2   -539.5   -539.5   -539.6   -538.7   -539.8   -539.9   -538.8  spread    1.1
+   79     -493.4    -495.0    -494.1    -493.2    -634.5*   -492.9    -494.1    -492.7   spread  141.8
+   (* = off mode, 141 lp units below the other seven)
+
+3. DIAGNOSTICS. Cells, over the chains in the set: max R-hat over ALL
+   monitored quantities (the project's gate, < 1.05; includes the 1130
+   log_lik entries and lp__) and over the MODEL'S OWN parameters, which
+   differ by a lot here and must not be mixed; smallest bulk and tail
+   effective sample size over the model's parameters; the parameter
+   holding the worst R-hat; divergent transitions; and percent of
+   iterations at max_treedepth 12.
+
+   set        chains   R-hat (gate)   R-hat (params)   ESS bulk   ESS tail   worst parameter   divergent   at max
+   78            8      1.015 PASS            1.015        370        680   logit_R                  0     0.0%
+   79 all        8     17.662 FAIL            1.314         20         22   delta_total0[1]          0     0.0%
+   79 good       7             n/a            1.017        328        614   delta_total0[1]          0     0.0%
+
+   Per-transition behaviour and cost. Cells: mean treedepth; mean
+   adapted step size; mean accept_stat against a 0.99 target; minimum
+   per-chain E-BFMI (below 0.3 flags poor energy exploration); mean
+   leapfrog steps per post-warmup iteration; the longest chain's wall
+   hours; and its sampling seconds per leapfrog, in milliseconds.
+
+   set        treedepth   stepsize   accept   min E-BFMI   leapfrog/iter   wall (h)   ms/grad
+   78              6.30     0.0503    0.992        0.846              84       5.10      81.5
+   79 all          6.21     0.0558    0.987        0.871              83       0.91      14.4
+   79 good         6.28     0.0511    0.989        0.871              84       0.91      14.4
+
+4. ESTIMATES. Cells: posterior mean over the draws in the set, its
+   Monte Carlo standard error, and 2.5-97.5%% quantiles. cycle_length in
+   hours. R is the per-cycle multiplication factor: a SINGLE pooled
+   value in 78, a mean over the 13-trial hierarchy in 79, so the two
+   are not the same quantity. delta_total0 is the grand mean of the 177
+   log10 inoculum sizes and sigma_total0 their between-series sd, both
+   in log10(parasites/mL). start_alpha and start_beta are the shared
+   Beta shapes on [0, 24 h].
+
+   parameter        78                                      79 all                                  79 good
+   cycle_length      41.358 (0.0021) [ 41.095,  41.659]      40.359 (0.5677) [ 36.055,  41.274]      40.968 (0.0022) [ 40.721,  41.286]  
+   R                 17.292 (0.0393) [ 15.874,  18.885]      16.991 (0.4388) [ 12.064,  21.442]      17.460 (0.0477) [ 12.793,  21.546]  
+   delta_total0      -1.203 (0.0035) [ -1.351,  -1.062]      -1.296 (0.0945) [ -2.081,  -1.056]      -1.195 (0.0040) [ -1.340,  -1.052]  
+   sigma_total0       0.420 (0.0003) [  0.371,   0.475]       0.366 (0.0032) [  0.312,   0.423]       0.369 (0.0004) [  0.321,   0.425]  
+   start_alpha        1.051 (0.0005) [  1.002,   1.172]       2.624 (1.3893) [  1.005,  13.755]       1.133 (0.0016) [  1.004,   1.437]  
+   start_beta         3.189 (0.0033) [  2.726,   3.651]       4.494 (0.4578) [  1.014,   5.796]       4.985 (0.0053) [  4.226,   5.823]  
+
+   sd_iRBC, the measurement error on log10(iRBC + 1). The two fits use
+   DIFFERENT groupings -- 13 trial groups in 78, 27 trial x cohort in
+   79 -- so these summarise different numbers of parameters and are not
+   paired. Cells: group count, then the mean over group posterior
+   means, their range, and the between-group sd.
+
+   set          groups     mean      range           between sd
+   78              13     0.397   0.268-0.742        0.126
+   79 all          27     0.427   0.250-0.767        0.132
+   79 good         27     0.420   0.238-0.761        0.133
+
+5. PREDICTION. Leave-one-observation-out PSIS-LOO over the same 1130
+   observations. Entry 78's is the saved LOO object; entry 79's `all`
+   row is its saved object and its `good` row is recomputed from the 7
+   retained chains with r_eff from those chains. Cells: elpd_loo and
+   its standard error, higher better; p_loo, the effective number of
+   parameters, against dof; and counts of the 1130 pointwise Pareto k
+   by band, with the largest. k above 0.7 means that point's
+   contribution is unreliable.
+
+   set         dof   elpd_loo        se     p_loo   k<=0.5  0.5-0.7  0.7-1   k>1    max k
+   78          196     -692.1      32.7     167.3    1105       21      3     1     1.06
+   79 all      224     -730.3      32.9     216.0    1073       41     14     2     1.41
+   79 good     224     -691.6      33.4     184.2    1092       30      6     2     1.28
+
+   PAIRED DIFFERENCES, over the 1130 paired pointwise contributions.
+   POSITIVE means entry 78 predicts better. se_diff is the paired
+   standard error and z their ratio.
+
+   comparison                       elpd_diff   se_diff       z
+   78  -  79 all                      38.1       8.7     4.4
+   78  -  79 good                     -0.6       7.8    -0.1
+
+   Entry 78 has the higher pointwise elpd at 597 of 1130 (52.8%)
+   against entry 79's good mode; median paired difference +0.008.
+
+6. THE BOTTOM LINE, stated so it is not over-read. Entry 78 and entry
+   79's good mode predict the SAME: the paired difference is inside one
+   standard error. They reach it with different machinery -- 78 pools R
+   and spends n_c 768, 79 keeps the R hierarchy at n_c 384 -- and 79
+   does it in a fifth of the wall time. What they share, the per-series
+   inoculum, is what separates both from entry 71. But entry 79 FAILS
+   THE GATE, so this is a direction to confirm with a reseed, not a
+   result.
+
+DONE

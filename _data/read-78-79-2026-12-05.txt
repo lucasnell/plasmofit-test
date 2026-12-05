@@ -1,5 +1,5 @@
 ENTRIES 78 AND 79, READ
-Generated 2026-12-05 06:36 by _scripts/read-78-79.R
+Generated 2026-12-05 06:57 by _scripts/read-78-79.R
 ======================================================================================================================== 
 
 0. THE DATA. All fits below are over the SAME 1130 observations, which
@@ -182,7 +182,7 @@ Generated 2026-12-05 06:36 by _scripts/read-78-79.R
 
    good-mode chains: 1,2,3,4,6,7,8 (7 of 8)
    max R-hat over model parameters on those chains: 1.017 at delta_total0[1]
-   cycle_length 40.968 [40.721, 41.286];  R 13.27 [11.44, 15.34]
+   cycle_length 40.968 [40.721, 41.286];  R 17.46 [12.79, 21.55]
    elpd_loo -691.6 (se 33.4), p_loo 184.2, dof 224
 
    contrast                                                        elpd_diff   se_diff       z

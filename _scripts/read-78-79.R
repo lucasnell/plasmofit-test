@@ -344,7 +344,14 @@ pars79 <- setdiff(f79@model_pars, c("log_lik", "lp__"))
 pars79 <- pars79[vapply(pars79, \(p) prod(f79@par_dims[[p]]) > 0, TRUE)]
 a79 <- extract(f79, pars = pars79, permuted = FALSE)[, good79, , drop = FALSE]
 cl79 <- as.vector(g79("cycle_length")[, good79, 1])
-rr79 <- as.vector(g79("R")[, good79, 1])
+## ALL 13 elements, not [, , 1]. `R` is a per-trial VECTOR in pooled_cl, so
+## indexing element 1 reports ONE TRIAL and not the mean over the hierarchy.
+## That slip put 13.27 in the first version of this section and in
+## claude/findings.md on 2026-12-05; the mean over 13 trials is 17.46, which
+## is NOT meaningfully different from entry 78's pooled 17.29. cycle_length
+## is a broadcast scalar in both programs, so [, , 1] is correct for it.
+rr79 <- as.vector(g79("R")[, good79, , drop = FALSE])
+stopifnot(dim(g79("R"))[3] == 13L)
 cat(sprintf("   good-mode chains: %s (%d of 8)\n", paste(good79, collapse = ","), length(good79)))
 cat(sprintf("   max R-hat over model parameters on those chains: %.3f at %s\n",
             max(apply(a79, 3, posterior::rhat), na.rm = TRUE),

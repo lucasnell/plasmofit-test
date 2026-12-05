@@ -7278,11 +7278,17 @@ The practical consequence is large. Entry 79 ran in **0.91 h** against entry
 reseed confirms this, the per-series inoculum can be carried at `n_c` 384
 and every further model in this family becomes a one-hour fit.
 
-Two cautions. `R` is not the same quantity across these rows: 13.27 on entry
-79's good mode (mean over the per-trial hierarchy) against 17.51 pooled in
-entry 75 and 17.29 in entry 78, so pooling `R` moves it by about 4 while
-costing elpd -- consistent with the settled 2026-09-24 finding that `R` is
-not identified by these data. And **`cycle_length` has not moved**: 40.968
+Two cautions. **`R` is not the same quantity across these rows** -- a single
+pooled value in 75 and 78, a mean over the 13-trial hierarchy in 79 and 71
+-- but it does not move much between them: **17.46 on entry 79's good mode,
+17.29 in entry 78, 17.51 in entry 75**. (A first version of this section
+gave 13.27 for entry 79 and concluded that pooling `R` shifts it by about
+4. That was an indexing slip -- `R` is a per-trial vector in `pooled_cl`
+and element 1 is ONE TRIAL, not the mean over 13. CORRECTED 2026-12-05;
+`_scripts/read-78-79.R` now asserts the length. Entry 71's 15.01 is a
+genuine mean over 13 and is the one low value here, with a 2.5-97.5%
+interval of 6.83 to 23.18, which is the width the 2026-09-24 finding that
+`R` is not identified predicts.) And **`cycle_length` has not moved**: 40.968
 (79 good mode), 41.358 (78), 41.242 (75), 41.022 (71). Every converged model
 in this project remains **2.2 to 2.6 h above Wockner et al.'s 38.8 h**, and
 moving elpd by 204 did not change that.
