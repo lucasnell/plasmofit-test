@@ -12,8 +12,23 @@ its code defects are now fixed and the rest are listed there.
 (package `c7764c8`, which also fixes the length-1 grouping bug). The
 temporary `-t0` driver is folded back and deleted.
 
-**The best model is entry 75** (`pb_t0series_sd27_nc768`): one `R`, one
-`cycle_length`, a shared Beta start on [0, 24 h], `n_c` 768, and a
+**2026-12-05: the whole gain is the PER-SERIES INOCULUM, and nothing else
+in entry 75 is buying anything.** Entry 79 (entry 71 with the per-series
+inoculum and NOTHING else, `n_c` 384) indicates +204.3 elpd (se 21.9) over
+entry 71 on its 7 good-mode chains -- more than entry 75's +198.1 over the
+same baseline -- while `n_c` 768 plus a pooled `R` are worth -6.3 (se 4.2)
+and the error grouping nothing beyond trial level. Entry 79 FAILS the gate
+on one stuck chain in a mirror mode of the start (`start_alpha` 13.06
+against the good mode's 1.13), so that is indicative and a reseed would
+settle it. It ran in **0.91 h**: if it holds, this family becomes one-hour
+fits at `n_c` 384. **Entry 78** (entry 75 with 13 TRIAL error groups) PASSES
+at max R-hat 1.015 with zero divergences and ties entry 75 at -5.7 elpd
+(se 6.6) with 14 fewer parameters; the trial x cohort split estimates
+almost nothing (within-trial spread 0.056 against a posterior sd of 0.053).
+`claude/findings.md`, "Entries 78 and 79".
+
+**Entry 75** (`pb_t0series_sd27_nc768`) was the best model as of 12-03: one
+`R`, one `cycle_length`, a shared Beta start on [0, 24 h], `n_c` 768, and a
 per-SERIES hierarchical `log10_total0`. It passes at max R-hat 1.026 with
 zero divergences and beats entry 63 by **+154.7 elpd (se 26.7)**, the first
 decisive gain in this project. **cycle_length 41.242 h [40.990, 41.523],

@@ -49,7 +49,26 @@ silently-ignored override.
       `cycle_length` move. Watch `phase_vec` specifically: entries 73 and 74
       both failed on circular parameters with no stuck chain, so if 77 fails
       that way the fix is more iterations, not a reseed.
-- [ ] **Entry 78, `pb_t0series_sd13_nc768`: the MIDDLE RUNG of the
+- [x] **Entry 78 READ 2026-12-05: PASSES, and 13 is the right rung.** Max
+      R-hat 1.015, zero divergences, 5.10 h, elpd -692.1 against entry 75's
+      -697.8 -- a tie at -5.7 (se 6.6) with 14 FEWER parameters. Going from
+      1 group to 13 recovers 109% of the 61.4 elpd and 83% of the 0.698 h;
+      13 to 27 gives back -5.7. The within-trial spread of entry 75's 27
+      cohort scales is 0.056 against a mean posterior sd of 0.053, ratio
+      1.06, so the cohort split estimates almost nothing. **The claim that
+      the 27 groups earn their keep is WITHDRAWN**; 13 do.
+      `_scripts/read-78-79.R`, `_data/read-78-79-2026-12-05.txt`.
+- [x] **Entry 79 READ 2026-12-05: FAILS the gate at 17.662 on ONE stuck
+      chain**, which sits in a mirror mode of the start (`start_alpha`
+      13.06, `start_beta` 1.06 against the good mode's 1.13, 4.98 -- the
+      inoculum at the late end of the window instead of the early end) and
+      pays 141 lp units for it. The other 7 agree at max R-hat 1.017. On
+      those 7, DIAGNOSTIC ONLY: **the per-series inoculum ALONE is worth
+      +204.3 elpd (se 21.9) over entry 71**, more than entry 75's +198.1,
+      while `n_c` 768 plus a pooled `R` are -6.3 (se 4.2) and the error
+      grouping nothing past trial level. **It ran in 0.91 h.** A reseed
+      would convert the attribution into a result; see "Do these first".
+- [ ] (original entry) **Entry 78, `pb_t0series_sd13_nc768`: the MIDDLE RUNG of the
       `sd_iRBC` ladder.** Entry 75 exactly, with `grp_sd = "trial"` (13
       groups) instead of trial x cohort (27). dof 196. Its data list
       differs from entry 75's in `n_grp_sd` and `grp_sd` and nothing else,
@@ -80,6 +99,29 @@ silently-ignored override.
 Lucas gets the email. Nothing to do until then.
 
 ### Do these first, in this order
+
+- [ ] **DECIDE: reseed entry 79, and how.** It failed on ONE stuck chain in
+      a clearly inferior mode (141 lp units worse), which by
+      `claude/gotchas.md` wants a seed or more warmup, not a
+      reparameterisation. It is the cheapest fit in the project at **0.91 h**
+      and it is the one that converts the +204.3 attribution from a
+      good-mode diagnostic into a result. Three ways, and they are not
+      exclusive: (a) a plain reseed, 0.91 h, which the 1-in-8 rate says has
+      about a 1 in 3 chance of hitting the same mode again somewhere in 8
+      chains; (b) a reseed with longer warmup, which attacks the cause
+      rather than resampling it; (c) more chains, which makes the mode's
+      frequency measurable rather than incidental -- entry 67's second mode
+      was quantified at "roughly 1 chain in 8" exactly this way. Lucas's
+      call, as every reseed in this project has been. **Pre-register the
+      verdict before submitting**, as entries 67 and 76 were.
+- [ ] **Reconsider `n_c` 768 in light of entry 79.** `n_c` 768 plus a pooled
+      `R` are worth -6.3 elpd (se 4.2) against `n_c` 384 with a per-trial
+      `R`, so the 768 mesh is not paying for its 5x wall time ON PREDICTION.
+      That does not settle it -- `n_c` is a biological assumption, not a
+      numerical one (2026-10-06), Park et al. put it at 450-1009, and
+      raising it from 384 to 768 widened the implied starting-age sd from
+      3.54 to 4.42 h. But every further model in this family could be a
+      one-hour fit at 384, and that changes what is worth running.
 
 - [ ] **READ `claude/audit-2026-12-04.md`.** Four claims from 12-03/04 are
       retracted. Do not quote the recovery test's -0.81 h bias, the implied

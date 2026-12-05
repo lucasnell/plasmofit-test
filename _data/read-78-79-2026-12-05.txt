@@ -1,0 +1,193 @@
+ENTRIES 78 AND 79, READ
+Generated 2026-12-05 06:36 by _scripts/read-78-79.R
+======================================================================================================================== 
+
+0. THE DATA. All fits below are over the SAME 1130 observations, which
+   is what makes the paired elpd differences meaningful. Asserted here
+   rather than assumed.
+
+   y identical across 71, 75, 78, 79: TRUE; 1130 observations, 177 series
+   78 vs 75 data differs in: n_grp_sd 27 -> 13, grp_sd; nothing else (preflight)
+   79 vs 75 data differs in: n_c 768 -> 384; nothing else (preflight)
+1. THE GATE. Cells: max R-hat over ALL monitored quantities, which is
+   the project's gate (< 1.05) and includes the 1130 log_lik entries
+   and lp__; the smallest n_eff over the same; divergent transitions
+   out of 8000 post-warmup; percent of iterations at max_treedepth 12;
+   and the longest chain's warmup plus sampling in hours.
+
+   entry   max R-hat        n_eff min   divergent   at max   wall (h)
+    78        1.015 PASS         363           0     0.0%       5.10
+    79       17.662 FAIL           4           0     0.0%       0.91
+    75        1.026 PASS         288           0     0.0%       4.94
+    71        1.002 PASS        3166           0     0.0%       1.47
+
+   Per-chain mean lp__, to tell one stuck chain from a general mixing
+   failure before diagnosing anything. 8 chains, 1000 draws each.
+
+    78      -539.2   -539.5   -539.5   -539.6   -538.7   -539.8   -539.9   -538.8   spread 1.1
+    79      -493.4   -495.0   -494.1   -493.2   -634.5   -492.9   -494.1   -492.7   spread 141.8
+    75      -535.5   -536.6   -537.3   -535.9   -536.0   -536.5   -536.4   -536.4   spread 1.8
+
+2. MIXING ON THE MODEL'S OWN PARAMETERS, log_lik and lp__ excluded.
+   Reported because the two conventions differ by a lot in this family
+   (entry 76 is 15.474 by the gate and 1.335 here) and the numbers must
+   not be mixed. Cells: max R-hat, minimum bulk and tail effective
+   sample size, and the parameter holding the worst R-hat.
+
+   entry   max R-hat   ESS bulk   ESS tail   worst parameter
+    78        1.015        370        680   logit_R
+    79        1.314         20         22   delta_total0[1]
+    75        1.026        303        439   logit_R
+    71        1.002       4110       4339   sd_iRBC[26]
+
+3. THE ESTIMATES. Cells: posterior mean, Monte Carlo standard error of
+   that mean, and 2.5-97.5%% quantiles over 8000 draws. cycle_length in
+   hours; R is the per-cycle multiplication factor (a single pooled
+   value in 75 and 78, a mean over 13 trials in 79 and 71, which have a
+   per-trial hierarchy). Entry 76's row is its GOOD-MODE value from
+   _scripts/read-7576-goodmode-elpd.R and is NOT a posterior.
+
+   entry   sd groups   cycle_length                       mcse        R
+    78        13       41.358 [ 41.095,  41.659]     0.0021    17.29 [15.87, 18.89]
+    79        27       40.359 [ 36.055,  41.274]     0.5677    16.99 [12.06, 21.44]
+    75        27       41.242 [ 40.990,  41.523]     0.0021    17.51 [16.01, 19.09]
+    71        27       41.022 [ 40.706,  41.431]     0.0023    15.01 [ 6.83, 23.18]
+    76       1      41.940 [ 41.627,  42.288]     0.0028   17.56 [15.77, 19.49]  (good mode, NOT a posterior)
+
+4. PREDICTION. Leave-one-observation-out PSIS-LOO over the same 1130
+   observations, from the saved LOO objects (the `observation`
+   element, not the list). elpd_diff is relative to the best row and
+   more negative is worse; a gap inside about two se_diff is not a
+   separation. n_par is degrees of freedom in the Stan parameters
+   block (_scripts/par-count.R, _data/par-count-2026-12-05.txt);
+   p_loo is the effective number of parameters, to be read against it.
+
+   (entry 79 fails the gate, excluded)
+
+   fit                                             n_par   elpd_diff   se_diff      elpd_loo        se     p_loo
+   78 pooled R+cl, per-series t0, 13 sd, n_c 768    196         0.0       0.0        -692.1      32.7     167.3
+   75 pooled R+cl, per-series t0, 27 sd, n_c 768    210        -5.7       6.6        -697.8      33.6     186.8
+   63 per-unit phase, unit t0, 13 h window           87      -160.4      26.6        -852.5      28.6      80.0
+   54 per-unit wrapped Beta, unit t0                 99      -162.5      26.9        -854.7      28.4      84.9
+   72 pooled cl, unit t0, 27 h window, n_c 384       59      -203.6      22.9        -895.7      28.8      57.8
+   71 pooled cl, unit t0, 27 sd, n_c 384             59      -203.8      22.9        -895.9      28.8      58.1
+   70 pooled cl, unit t0, 18 h window, n_c 384       59      -204.5      22.9        -896.7      29.0      57.9
+   69 pooled cl, unit t0, 13 h window, n_c 384       59      -213.1      23.3        -905.2      29.0      57.9
+
+   THE TWO DESIGNED CONTRASTS, paired over the 1130 pointwise
+   contributions. POSITIVE means the first entry predicts better.
+
+   contrast                                                        elpd_diff   se_diff       z
+   79 - 71   THE ATTRIBUTION: per-series inoculum, one change           0.0        NA      NA
+   75 - 79   what n_c 768 plus a pooled R add on top                    0.0        NA      NA
+   75 - 78   27 error groups against 13                                -5.7       6.6    -0.9
+   78 - 71   both changes at 13 error groups                          203.8      22.9     8.9
+   75 - 71   all three changes together                               198.1      22.9     8.7
+
+5. THE sd_iRBC LADDER, which is entry 78's question. Rungs: 1 group
+   (entry 76, FAILED the gate, good-mode values only), 13 trial groups
+   (entry 78), 27 trial x cohort groups (entry 75). Everything else is
+   identical across the three. Cells: dof; elpd_loo; the paired elpd
+   difference from entry 75 with its standard error; cycle_length; and
+   the mean, range and between-group sd of the fitted error scales on
+   log10(iRBC + 1).
+
+   rung                       dof    elpd_loo   vs 75 (se)        cycle_length   sd_iRBC mean   range          between sd
+    1 group  (76, FAILED)     184     -759.2   -61.4 (18.0)        41.940       0.439      --              --
+   13 groups (78)             196     -692.1    +5.7 ( 6.6)        41.358       0.397      0.268-0.742     0.126
+   27 groups (75)             210     -697.8     0.0  (0.0)        41.242       0.424      0.247-0.820     0.147
+
+   (the 1-group row is entry 76's GOOD-MODE value from
+    _scripts/read-7576-goodmode-elpd.R, not a posterior; it is here for
+    the shape of the ladder and must not be quoted as entry 76's elpd.)
+
+   RECOVERY FRACTIONS, the question this rung was run to answer.
+   Of the 61.4 elpd that 27 groups buy over 1, going from 1 to 13
+   recovers 67.1 (109%) and 13 to 27 the remaining -5.7 (-9%).
+   Of the 0.698 h that 27 groups move cycle_length from 1 group's
+   41.940 h, 13 groups give 0.582 h (83%), leaving 0.116 h (17%).
+
+6. IS THERE REAL COHORT STRUCTURE INSIDE A TRIAL? Entry 75's 27 scales
+   nest inside entry 78's 13 (every cohort belongs to one trial). If
+   the cohort split were noise, entry 75's scales would scatter around
+   their trial's value by no more than their own posterior uncertainty.
+   Cells, per trial: entry 78's single fitted scale; the number of
+   cohorts entry 75 splits it into and the range of their scales; the
+   sd of those cohort scales; and the mean posterior sd of one cohort
+   scale. A spread well above the posterior sd is real structure.
+
+   trial                      78's scale   cohorts   75's range       sd    mean post sd   ratio
+   Mefloquine                    0.742       3   0.682-0.820    0.070        0.089    0.78
+   OZ439                         0.529       3   0.443-0.590    0.079        0.067    1.17
+   DSM265                        0.344       2   0.261-0.405    0.102        0.049    2.06
+   Piperaquine                   0.424       4   0.319-0.487    0.077        0.055    1.40
+   Ferroquine                    0.356       1   0.351-0.351    0.000        0.035      NA
+   ACT451840                     0.268       1   0.268-0.268    0.000        0.032      NA
+   MMV048_PIB                    0.282       1   0.277-0.277    0.000        0.038      NA
+   OZ439/DSM265                  0.375       2   0.370-0.384    0.010        0.049    0.21
+   EFITA_OZGAM                   0.291       3   0.247-0.327    0.040        0.036    1.12
+   KAE609                        0.369       1   0.369-0.369    0.000        0.039      NA
+   DSMOZ_2                       0.385       1   0.388-0.388    0.000        0.049      NA
+   SJ733IBSMCS                   0.348       3   0.281-0.414    0.072        0.053    1.34
+   MMV048_PartB                  0.451       2   0.412-0.488    0.054        0.045    1.18
+
+   Pooled within-trial sd of the 27 cohort scales: 0.056, against a
+   mean posterior sd of one scale of 0.053 -- a ratio of 1.06.
+
+7. PARETO k. With 177 per-series intercepts over 4-8 observations each,
+   leaving one out is a large perturbation and PSIS can fail, which
+   would make section 4 unreportable. Cells: counts of the 1130
+   pointwise k by band, and the largest.
+
+   entry   k<=0.5   0.5-0.7   0.7-1   k>1    max k
+    78      1105        21      3     1     1.06
+    75      1088        33      9     0     1.00
+    71      1126         3      1     0     0.95
+    72      1124         5      1     0     0.84
+    70      1124         4      2     0     0.87
+    69      1125         3      1     1     1.08
+    63      1120         7      3     0     0.93
+    54      1120         8      2     0     0.85
+
+8. WHY ENTRY 79 FAILED, and what its good mode says. ONE chain in
+   eight is off; the other seven agree tightly. Cells, per chain: mean
+   lp__; cycle_length in hours; delta_total0, the grand mean of the 177
+   log10 inoculum sizes; and start_alpha, start_beta, the shared Beta
+   shapes on [0, 24 h].
+
+   chain       lp__   cycle_length   delta_total0   start_alpha   start_beta
+     1       -493.4         40.972         -1.210         1.135        4.998
+     2       -495.0         40.975         -1.208         1.134        4.999
+     3       -494.1         40.965         -1.193         1.124        4.960
+     4       -493.2         40.969         -1.184         1.138        4.984
+     5       -634.5         36.095         -2.005        13.061        1.059   <- OFF MODE
+     6       -492.9         40.969         -1.200         1.134        4.979
+     7       -494.1         40.966         -1.181         1.137        4.987
+     8       -492.7         40.962         -1.187         1.134        4.984
+
+   The off-mode chain is not a slow-mixing chain in the same region:
+   it has the Beta shapes nearly REVERSED (alpha 13.06, beta 1.06
+   against the good mode's 1.13, 4.98), which puts the inoculum at
+   the LATE end of the 24 h window instead of the early end, and it
+   pays 141 log units for it. That is one stuck chain in a clearly
+   inferior mode, which the project's own rule says wants a seed or
+   more warmup, not a reparameterisation (claude/gotchas.md).
+
+   DIAGNOSTIC ONLY, NOT REPORTABLE -- entry 79 restricted to its 7
+   good-mode chains, for what it indicates about the attribution while
+   a reseed is pending. Conditioning on the chains that agree is not a
+   posterior, and a LOO computed from them is a NARROWER predictive
+   that flatters entry 79. Entry 79 FAILS the gate at 17.662 and no
+   number here is a result.
+
+   good-mode chains: 1,2,3,4,6,7,8 (7 of 8)
+   max R-hat over model parameters on those chains: 1.017 at delta_total0[1]
+   cycle_length 40.968 [40.721, 41.286];  R 13.27 [11.44, 15.34]
+   elpd_loo -691.6 (se 33.4), p_loo 184.2, dof 224
+
+   contrast                                                        elpd_diff   se_diff       z
+   79 good - 71    THE ATTRIBUTION, indicative only                   204.3      21.9     9.3
+   75 - 79 good    n_c 768 plus a pooled R, indicative                 -6.3       4.2    -1.5
+   78 - 79 good    the same plus 13 error groups                       -0.6       7.8    -0.1
+
+DONE

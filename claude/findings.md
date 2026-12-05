@@ -7126,6 +7126,167 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+## Entries 78 and 79: the whole gain is the per-series inoculum, and the error scale varies by TRIAL
+
+SLURM 35616 tasks 78 and 79, finished 2026-12-04, read 2026-12-05 by
+`_scripts/read-78-79.R`, output `_data/read-78-79-2026-12-05.txt`. Task 77
+of the same array was still running. All four fits compared here are over
+the same 1130 observations, asserted in the reader, and the data lists were
+pre-flighted before submission (`_scripts/preflight-77-79.R`): entry 78
+differs from entry 75's list in `n_grp_sd` and `grp_sd` alone, and entry 79
+in `n_c` alone.
+
+### The gate
+
+Cells: max R-hat over ALL monitored quantities, which is the project's gate
+(< 1.05) and includes the 1130 `log_lik` entries and `lp__`; smallest
+`n_eff` over the same; divergent transitions out of 8000 post-warmup;
+longest chain's warmup plus sampling.
+
+| entry | what | max R-hat | n_eff min | divergent | wall (h) |
+|---|---|---|---|---|---|
+| **78** | entry 75 with 13 trial error groups | **1.015 PASS** | 363 | 0 | 5.10 |
+| **79** | entry 71 with the per-series inoculum | **17.662 FAIL** | 4 | 0 | 0.91 |
+| 75 | 27 trial x cohort error groups, `n_c` 768 | 1.026 PASS | 288 | 0 | 4.94 |
+| 71 | unit-level inoculum, `n_c` 384 | 1.002 PASS | 3166 | 0 | 1.47 |
+
+### Entry 78 passes, ties entry 75 on prediction, and is 14 parameters simpler
+
+Leave-one-observation-out PSIS-LOO over the same 1130 observations.
+`elpd_diff` is relative to the best row, more negative worse; `n_par` is dof
+in the Stan parameters block (`_scripts/par-count.R`,
+`_data/par-count-2026-12-05.txt`).
+
+| fit | n_par | elpd_diff | se_diff | elpd_loo | p_loo |
+|---|---|---|---|---|---|
+| **78, 13 error groups** | 196 | **0.0** | 0.0 | **-692.1** | 167.3 |
+| 75, 27 error groups | 210 | -5.7 | 6.6 | -697.8 | 186.8 |
+| 63, per-unit phase | 87 | -160.4 | 26.6 | -852.5 | 80.0 |
+| 54, per-unit wrapped Beta | 99 | -162.5 | 26.9 | -854.7 | 84.9 |
+| 71, unit-level inoculum | 59 | -203.8 | 22.9 | -895.9 | 58.1 |
+
+**78 against 75 is -5.7 (se 6.6), well inside one standard error: a tie.**
+Entry 78 reaches it with 14 fewer parameters and a `p_loo` of 167.3 against
+186.8, so it is the simpler of two models that predict the same.
+
+### The `sd_iRBC` ladder, and the cohort split is fitting noise
+
+Rungs: 1 group (entry 76, FAILED the gate, good-mode values only from
+`_scripts/read-7576-goodmode-elpd.R` and not a posterior), 13 trial groups
+(entry 78), 27 trial x cohort groups (entry 75). Everything else is
+identical across the three. Cells: dof; `elpd_loo`; the paired elpd
+difference from entry 75 with its standard error; `cycle_length` in hours;
+and the mean, range and between-group sd of the fitted error scales on
+log10(iRBC + 1).
+
+| rung | dof | elpd_loo | vs 75 (se) | cycle_length | sd_iRBC mean | range | between sd |
+|---|---|---|---|---|---|---|---|
+| 1 (76, failed) | 184 | -759.2 | -61.4 (18.0) | 41.940 | 0.439 | -- | -- |
+| **13 (78)** | 196 | **-692.1** | **+5.7 (6.6)** | 41.358 | 0.397 | 0.268-0.742 | 0.126 |
+| 27 (75) | 210 | -697.8 | 0.0 | 41.242 | 0.424 | 0.247-0.820 | 0.147 |
+
+**Of the 61.4 elpd that 27 groups buy over 1, going from 1 to 13 recovers
+67.1 -- 109% of it -- and 13 to 27 gives back -5.7.** Of the 0.698 h that
+27 groups move `cycle_length` away from one group's 41.940 h, 13 groups give
+**0.582 h (83%)** and the cohort split the remaining 0.116 h.
+
+**So the right reading of the 2026-12-04 comparison was never 27 against 1.**
+That comparison established that a single error scale is wrong, which stands
+at 61.4 elpd. It did not establish the resolution, and the resolution is
+**trial, not trial x cohort**. The claim that "the 27 groups earn their keep
+in prediction" is WITHDRAWN: 13 do, and the 14 extra parameters of the
+cohort split buy nothing.
+
+### Why: there is no cohort structure inside a trial
+
+Entry 75's 27 scales nest inside entry 78's 13, every cohort belonging to
+exactly one trial. If the cohort split were noise, entry 75's scales would
+scatter around their trial's value by no more than their own posterior
+uncertainty. Cells, per trial: entry 78's single fitted scale; the number of
+cohorts entry 75 splits it into; the sd of those cohort scales; the mean
+posterior sd of one cohort scale; and their ratio. The six trials entry 75
+does not split are omitted; the full table is in the saved output.
+
+| trial | 78's scale | cohorts | sd of 75's | mean post sd | ratio |
+|---|---|---|---|---|---|
+| DSM265 | 0.344 | 2 | 0.102 | 0.049 | 2.06 |
+| Piperaquine | 0.424 | 4 | 0.077 | 0.055 | 1.40 |
+| SJ733IBSMCS | 0.348 | 3 | 0.072 | 0.053 | 1.34 |
+| MMV048_PartB | 0.451 | 2 | 0.054 | 0.045 | 1.18 |
+| OZ439 | 0.529 | 3 | 0.079 | 0.067 | 1.17 |
+| EFITA_OZGAM | 0.291 | 3 | 0.040 | 0.036 | 1.12 |
+| Mefloquine | 0.742 | 3 | 0.070 | 0.089 | 0.78 |
+| OZ439/DSM265 | 0.375 | 2 | 0.010 | 0.049 | 0.21 |
+
+**Pooled within-trial sd of the 27 cohort scales: 0.056, against a mean
+posterior sd of one scale of 0.053 -- a ratio of 1.06.** Noise-corrected,
+the within-trial component is 0.018, against a between-trial spread of
+0.126. The cohort refinement is estimating almost nothing.
+
+This is the third quantity in this project to go the same way, and the
+pattern is now worth stating as a rule. A per-series or per-cohort
+refinement survives only where the data identify the quantity sharply
+enough per unit: the inoculum does (signal to noise about 3:1 per series,
+"At what level does each quantity vary?"), the phase does not (about 1:1,
+audit item 4), and the error scale does not below trial level (ratio 1.06
+here). **Check the ratio of the observed spread of per-unit estimates to
+their own posterior uncertainty BEFORE adding a level**, not after.
+
+### Entry 79 failed on one stuck chain, in a mirror mode of the start
+
+Cells, per chain: mean `lp__` over 1000 post-warmup draws; `cycle_length`
+in hours; `delta_total0`, the grand mean of the 177 log10 inoculum sizes;
+and `start_alpha`, `start_beta`, the shared Beta shapes on [0, 24 h].
+
+| chain | lp__ | cycle_length | delta_total0 | start_alpha | start_beta |
+|---|---|---|---|---|---|
+| 1, 2, 3, 4, 6, 7, 8 | -492.7 to -495.0 | 40.962-40.975 | -1.18 to -1.21 | ~1.13 | ~4.98 |
+| **5** | **-634.5** | **36.095** | **-2.005** | **13.061** | **1.059** |
+
+**The off-mode chain has the Beta shapes nearly REVERSED**, putting the
+inoculum at the late end of the 24 h window instead of the early end, and
+pays 141 log units for it. That is one stuck chain in a clearly inferior
+mode, which by this project's own rule wants a seed or more warmup, not a
+reparameterisation (`claude/gotchas.md`). On its seven good-mode chains the
+fit is well behaved: max R-hat 1.017 over the model's parameters, minimum
+bulk ESS 328.
+
+### What entry 79 indicates about the attribution (DIAGNOSTIC, not reportable)
+
+Entry 79 restricted to its 7 good-mode chains, with PSIS-LOO recomputed from
+them. Conditioning on the chains that agree is not a posterior and the LOO
+is a narrower predictive that flatters entry 79, so none of this is a
+result; entry 79 fails the gate and the reseed is what would settle it.
+Paired over the 1130 pointwise contributions, positive favouring the first.
+
+| contrast | elpd_diff | se_diff | z |
+|---|---|---|---|
+| **79 good - 71**, the per-series inoculum ALONE | **+204.3** | 21.9 | 9.3 |
+| 75 - 79 good, `n_c` 768 plus a pooled `R` | -6.3 | 4.2 | -1.5 |
+| 78 - 79 good, the same plus 13 error groups | -0.6 | 7.8 | -0.1 |
+
+**The whole gain is the per-series inoculum.** Changing that one thing
+against entry 71, at `n_c` 384 with the per-trial `R` hierarchy left alone,
+is worth +204.3 elpd -- more than entry 75's +198.1 over the same baseline
+and more than the +154.7 over entry 63 that has been the headline since
+2026-12-03. **Raising `n_c` from 384 to 768 and pooling `R` buy nothing
+detectable**, -6.3 (se 4.2), and the error grouping buys nothing beyond
+trial level.
+
+The practical consequence is large. Entry 79 ran in **0.91 h** against entry
+75's 4.94 h and entry 78's 5.10 h, because `n_c` 384 halves the mesh. If the
+reseed confirms this, the per-series inoculum can be carried at `n_c` 384
+and every further model in this family becomes a one-hour fit.
+
+Two cautions. `R` is not the same quantity across these rows: 13.27 on entry
+79's good mode (mean over the per-trial hierarchy) against 17.51 pooled in
+entry 75 and 17.29 in entry 78, so pooling `R` moves it by about 4 while
+costing elpd -- consistent with the settled 2026-09-24 finding that `R` is
+not identified by these data. And **`cycle_length` has not moved**: 40.968
+(79 good mode), 41.358 (78), 41.242 (75), 41.022 (71). Every converged model
+in this project remains **2.2 to 2.6 h above Wockner et al.'s 38.8 h**, and
+moving elpd by 204 did not change that.
+
 ## Entry 75 against entry 76's good mode, on PREDICTION (DIAGNOSTIC, not reportable)
 
 At Lucas's request, 2026-12-04, following the section above: "compare the
@@ -7334,6 +7495,15 @@ ratio is not a clean measure of a group's true dispersion.
 
 ### What this does and does not establish
 
+**SUPERSEDED IN PART, 2026-12-05.** Entry 78 (the same model with 13 trial
+error groups) passes the gate and TIES entry 75 at -5.7 elpd (se 6.6) with
+14 fewer parameters, and going from 1 group to 13 recovers 109% of the 61.4
+below. So the 61.4 is a real statement that ONE scale is wrong, and the
+0.698 h a real consequence of it, but neither is an argument for 27 groups:
+the resolution is TRIAL. The within-trial spread of entry 75's 27 cohort
+scales is 0.056 against a mean posterior sd of 0.053, a ratio of 1.06, so
+the cohort split estimates almost nothing. See "Entries 78 and 79" below.
+
 **Does:** the error grouping is the single thing separating these two fits,
 and it moves `cycle_length` by 0.698 h with a Monte Carlo error of 0.0035 h,
 costs 61.4 elpd when collapsed to one scale even on its own good mode,
@@ -7346,7 +7516,9 @@ groups is the RIGHT resolution -- only that 1 is too few. The `sd_iRBC`
 grouping ladder on `TODO.md` (1 / 13 / 27, everything else at entry 75's
 settings) is still the thing that would answer that, and this section
 sharpens its motivation: an intermediate grouping is now predicted to
-recover most of the 61.4 and most of the 0.70 h.
+recover most of the 61.4 and most of the 0.70 h. **That prediction was
+made here and has since been TESTED AND CONFIRMED** -- entry 78 recovers
+109% of the 61.4 and 83% of the 0.70 h (2026-12-05).
 
 **And a caution for the cycle-length headline.** A choice nobody framed as
 being about the cycle length -- how many groups the measurement error gets --

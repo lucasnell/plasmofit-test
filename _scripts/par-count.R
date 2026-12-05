@@ -37,7 +37,7 @@ PB <- c("b_shape_free", "b_off_vec", "start_alpha", "start_beta", "phase_vec",
         "z_sd_iRBC")
 
 FITS <- data.frame(
-    entry = c(54, 63, 64, 65, 66, 67, 69, 70, 71, 72, 73, 74, 75, 76),
+    entry = c(54, 63, 64, 65, 66, 67, 69, 70, 71, 72, 73, 74, 75, 76, 78, 79),
     cfg = c("np_wide_total0_nc384_t",
             "np_start13phase_ncp_ad99_nc384_t",
             sprintf("np_startw%d_ncp_ad99_nc384_t-pinned", c(13, 18, 24, 27)),
@@ -45,7 +45,9 @@ FITS <- data.frame(
             "pcl_start13phase_ad99_nc384_t-pinned",
             "pcl_wide_total0_nc384_t-pinned",
             "pb_t0series_sd27_nc768-pinned",
-            "pb_t0series_sd1_nc768-pinned"),
+            "pb_t0series_sd1_nc768-pinned",
+            "pb_t0series_sd13_nc768-pinned",
+            "pcl_startw24_t0series_nc384-pinned"),
     stringsAsFactors = FALSE)
 
 cat("Free parameters per fit. `dof` counts degrees of freedom in the Stan\n")
