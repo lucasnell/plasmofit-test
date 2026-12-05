@@ -9,6 +9,45 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
+**SLURM 35619, tasks 80-82, submitted 2026-12-05** (Lucas: "do 1-3"). The
+`n_c` ladder inside the entry-78 family, ONLY `n_c` changed: **1024, 1536
+and 384** against entry 78's 768. 8 pinned chains each,
+`--cpus-per-task=64 --mem=64G --time=7-00:00:00 --array=80-82%3`, seed
+20261205. Pre-flighted by `_scripts/preflight-80-82.R`
+(`_data/preflight-80-82-2026-12-05.txt`): all three data lists differ from
+entry 78's in `n_c` and nothing else, parameter count 196 throughout, combo
+count 14 throughout, gradients against finite differences 1.7e-9 to 3.1e-9.
+**Projected 10.5 h (1024), 28.8 h (1536), 0.9 h (384)** from a cost
+exponent of `n_c^2.50` measured between entries 78 and 79 -- NOT the
+`n_c^1.26` of the old series benchmark, which would have put 1536 at 12 h.
+Reading: the gate first, then what `cycle_length` does along the ladder and
+whether elpd separates the rungs at all (the 2026-10-09 saturation result
+predicts it will not, which is why the choice is being made from Park et
+al. and the simulations rather than from elpd).
+
+**SLURM 35622**, a 2-chain 20-iteration smoke test of the ncgap arm.
+
+**The ncgap simulation arm** (item 3): generate at `n_c` 1024, fit at 512
+and 768, against the EXISTING fit-384 cell on the same datasets --
+`claude/findings.md` flagged this cell as the gap ("there is no gen 1024 /
+fit 512 cell, which is exactly where Park's figure would put the real
+fit"). `b_shape` FIXED at the generating truth so it cannot absorb the mesh
+misfit, and the TRUTH-CENTRED `cycle_length` prior, since the production
+prior's 48 h centre is the largest single bias source in this unit. Both
+windows, 60 reps: 240 fits, 960 chains,
+`_data/unitsim/study/tasks-ncgap.txt`, frozen script
+`_data/unitsim/unitsim-run-10.R` (md5 fbd3be0e). Inputs validated: `y` and
+the observation times identical to the fit-384 reference, `b_shape_data`
+9.5396 equal to the truth, prior centre 42.844 equal to the truth.
+`_scripts/unitsim.R` needed two changes to allow it -- the token regex now
+takes `-f768`, and the guard that restricted a nonstandard fit `n_c` to gen
+384 now admits gen 1024 (a nonstandard PIN is still gen 384 only, since the
+pin levels were defined against that truth).
+
+**SLURM 35616, task 77 still running** at ~14.5 h, past twice entry 75's
+wall time, consistent with its circular phases mixing slowly as in entries
+63, 73 and 74.
+
 **SLURM 35616, tasks 77-79, submitted 2026-12-04** (Lucas: "6, then 3-5").
 Three fits, 8 pinned chains each, `--cpus-per-task=64 --mem=48G
 --time=7-00:00:00 --array=77-79%3`, seed 20261204, suffix `-pinned`. That
@@ -100,7 +139,45 @@ Lucas gets the email. Nothing to do until then.
 
 ### Do these first, in this order
 
-- [ ] **DECIDE: reseed entry 79, and how.** It failed on ONE stuck chain in
+- [ ] **AFTER 80-82 AND THE ncgap ARM: revisit the continuous age
+      distribution with an explicit desynchronisation-rate parameter**
+      (Lucas, 2026-12-05). His argument: if `n_c` has to go above ~1000 the
+      cost bites -- measured scaling is `n_c^2.50`, so 1536 is ~29 h and
+      2048 ~59 h against entry 78's 5.10 h at 768 -- and `n_c` is doing two
+      jobs at once, which the 2026-10-07 finding states outright ("`n_c`
+      sets both the numerical mesh and the desynchronisation rate, and the
+      model has no separate parameter for the rate").
+      **This is a DIFFERENT argument from the one closed on 2026-10-09**,
+      which rested on (1) both dispersion profiles saturating, so `sigma_d`
+      would return at a boundary; (2) a cost argument that did not apply,
+      because the convolution forward map measured 5x SLOWER through
+      `grad_log_prob`; and (3) non-uniform stage rates only ADDING
+      dispersion above the Erlang floor. Leg 2 is genuinely weakened by the
+      `n_c^2.50` measurement, which was not known then. Leg 1 needs
+      re-examining too: the gamma-IPM profile that saturated was run at a
+      FIXED MESH OF 192, a value since established as wrong, so it may say
+      nothing about behaviour at a fine mesh. And leg 3 may now cut the
+      other way -- the data want LESS dispersion than the chain's Erlang
+      floor allows, which a chain can only chase by raising `n_c`, while a
+      kernel reaches it with `sigma_d` near zero at a cheap mesh.
+      Against it: the 2026-10-08 finding that the stage at time t is exactly
+      Poisson, a lattice distribution, so a continuous kernel is a DIFFERENT
+      MODEL whose tails differ by 0.06 log10 units at the deepest trough
+      **and growing with `n_c`** -- which is the regime being proposed. And
+      a `sigma_d` pressed to zero is still a boundary estimate, even if zero
+      is the right answer.
+      **Do not re-open before 80-82 land**: the `n_c` ladder is the direct
+      evidence on whether the data want a mesh finer than 768, which is the
+      premise of the whole argument. `claude/ipm-decision.md` holds the
+      original case.
+- [x] **NO RESEED of entry 79** (Lucas, 2026-12-05: "I see no point in doing
+      4"). Recorded so it is not picked up again. The attribution it would
+      have settled -- the per-series inoculum worth +204.3 elpd (se 21.9)
+      over entry 71 -- stands as a GOOD-MODE DIAGNOSTIC only and must be
+      written up that way. Entry 79 fails the gate at 17.662 and is not a
+      posterior.
+- [ ] **DECIDE: reseed entry 79, and how.** SUPERSEDED by the line above;
+      kept for the diagnosis. Original text: It failed on ONE stuck chain in
       a clearly inferior mode (141 lp units worse), which by
       `claude/gotchas.md` wants a seed or more warmup, not a
       reparameterisation. It is the cheapest fit in the project at **0.91 h**

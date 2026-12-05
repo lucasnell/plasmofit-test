@@ -275,21 +275,30 @@ fit_path <- function(nm) sprintf("%sfit-%s.rds", PFX, nm)
 sum_path <- function(nm) sprintf("%ssum-%s.rds", PFX, nm)
 
 parse_fit <- function(nm) {
-    m <- regmatches(nm, regexec("^w(168|192)-g([0-9]+)-(est|fix)-rep([0-9]+)(-bslow|-bconst)?(-pinx2|-pinhalf|-pinmatch)?(-f288|-f512)?(-ptruth|-pwide)?$", nm))[[1]]
+    m <- regmatches(nm, regexec("^w(168|192)-g([0-9]+)-(est|fix)-rep([0-9]+)(-bslow|-bconst)?(-pinx2|-pinhalf|-pinmatch)?(-f288|-f512|-f768)?(-ptruth|-pwide)?$", nm))[[1]]
     if (length(m) != 9L) stop("bad fit name: ", nm)
     if (m[6] == "-bconst" && m[3] != "1024") stop("bconst is fitted at gen 1024 only: ", nm)
     pin <- if (nzchar(m[7])) sub("^-pin", "", m[7]) else "truth"
     fit_nc <- if (nzchar(m[8])) as.integer(sub("^-f", "", m[8])) else FIT_NC
-    if ((pin != "truth" || fit_nc != FIT_NC) &&
-        (m[4] != "fix" || m[3] != "384" || nzchar(m[6])))
-        stop("pins and fit n_c other than 384 are for main-truth gen 384 fix fits only: ", nm)
+    ## RELAXED 2026-12-05 (Lucas, "do 1-3"): a fit n_c other than 384 is now
+    ## allowed at gen 1024 as well as gen 384, which is the cell
+    ## claude/findings.md flagged as missing -- "there is no gen 1024 / fit
+    ## 512 cell, which is exactly where Park's figure would put the real
+    ## fit". A nonstandard PIN is still gen 384 only; nothing has ever
+    ## exercised a pin at gen 1024 and the pin levels were defined against
+    ## the gen 384 truth.
+    if (pin != "truth" && (m[4] != "fix" || m[3] != "384" || nzchar(m[6])))
+        stop("pins are for main-truth gen 384 fix fits only: ", nm)
+    if (fit_nc != FIT_NC &&
+        (m[4] != "fix" || !(m[3] %in% c("384", "1024")) || nzchar(m[6])))
+        stop("a fit n_c other than 384 is for main-truth gen 384 or 1024 fix fits only: ", nm)
     if (pin == "match" && fit_nc == FIT_NC) stop("match at fit n_c 384 is the truth pin: ", nm)
     list(window = as.integer(m[2]), unit = UNIT, gen_nc = as.integer(m[3]),
          method = m[4], rep = as.integer(m[5]),
          truth_set = if (nzchar(m[6])) sub("^-", "", m[6]) else "main",
          pin = pin, fit_nc = fit_nc,
          ## the main-study fit with the same data (pin and fit n_c removed)
-         ref_name = sub("-f(288|512)", "", sub("-pin(x2|half|match)", "", nm)),
+         ref_name = sub("-f(288|512|768)", "", sub("-pin(x2|half|match)", "", nm)),
          prior = if (nzchar(m[9])) sub("^-p", "", m[9]) else "prod", name = nm)
 }
 
@@ -602,11 +611,28 @@ if (MODE == "tasks") {
     ## rep-major, chains innermost
     nms <- STUDY$name
     which_tasks <- Sys.getenv("UNITSIM_TASKS", "main")
-    stopifnot(which_tasks %in% c("main", "prior", "bslow", "bconst", "pwide", "pins"))
+    stopifnot(which_tasks %in% c("main", "prior", "bslow", "bconst", "pwide",
+                                 "pins", "ncgap"))
     if (which_tasks == "prior") nms <- paste0(nms, "-ptruth")
     if (which_tasks == "pwide") nms <- paste0(nms, "-pwide")
     if (which_tasks == "bslow") nms <- paste0(nms, "-bslow")
     if (which_tasks == "bconst") nms <- paste0(nms[STUDY$gen_nc == 1024L], "-bconst")
+    ## ncgap (Lucas, 2026-12-05): the cell claude/findings.md flagged as
+    ## missing -- "there is no gen 1024 / fit 512 cell, which is exactly
+    ## where Park's figure would put the real fit". Generate at 1024, fit at
+    ## 512 and 768, against the EXISTING fit-384 cell on the same datasets.
+    ## b_shape FIXED at the generating truth so it cannot absorb the mesh
+    ## misfit, and the TRUTH-CENTRED cycle_length prior, because the
+    ## production prior's 48 h centre is the largest single bias source in
+    ## this unit and would swamp the effect being measured
+    ## (findings.md, "Single-unit follow-ups"). Both windows, 60 reps:
+    ## 2 x 2 x 60 = 240 fits.
+    if (which_tasks == "ncgap") {
+        base <- STUDY$name[STUDY$gen_nc == 1024L & STUDY$method == "fix"]
+        stopifnot(length(base) == 120L)
+        nms <- paste0(as.vector(t(outer(base, paste0("-f", c(512L, 768L)), paste0))),
+                      "-ptruth")
+    }
     if (which_tasks == "pins") {
         g <- expand.grid(pin = c("truth", "x2", "half", "match"), f = c(288L, 384L, 512L),
                          stringsAsFactors = FALSE) |>

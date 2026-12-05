@@ -962,7 +962,69 @@ CONFIGS <- list(
                                                    anchor_log10_total0 = rep(0, 177),
                                                    sd_bs_total0 = 1),
                                        control = list(adapt_delta = 0.99,
-                                                      max_treedepth = 12))
+                                                      max_treedepth = 12)),
+    ## ---- 80-82: the n_c LADDER inside the entry-78 family -----------------
+    ## (Lucas, 2026-12-05.) Entry 78 with ONLY n_c changed: 1024, 1536, 384.
+    ## Everything else -- pooled_both, per-series hierarchical log10_total0,
+    ## shared Beta start on [0, 24 h] cap 14, 13 trial error groups,
+    ## adapt_delta 0.99 -- is entry 78 exactly, so these four fits are a
+    ## clean one-factor ladder and the data lists differ in `n_c` alone.
+    ##
+    ## WHY UP, AND WHY THIS WAY. Entry 79 ties entry 78 on elpd, but that is
+    ## not evidence the two mesh sizes are equivalent: the 2026-10-09 result
+    ## is that both dispersion profiles SATURATE, so the data bound stage
+    ## dispersion from above and not below, and a flat elpd above 384 is what
+    ## saturation predicts. The choice has to come from outside the data.
+    ## Two things outside it point UP. Park et al. (2020) measure the
+    ## per-cycle duration CV of 3D7 in two synchronized replicates, implying
+    ## n_c 450 and 1009 (claude/references.md). And the single-unit
+    ## simulations say the risk is ONE-SIDED (findings.md, "Choosing fit
+    ## `n_c` from outside the data"): mean |bias| in cycle_length is 0.69 h
+    ## overshooting a 384 truth by a third, 0.79 h correct, and 3.39-3.70 h
+    ## undershooting a 1024 truth -- and undershooting biases LONG, which is
+    ## the direction of our whole 2.2-2.6 h discrepancy with Wockner et al.
+    ##
+    ## 82, n_c 384, is the cheap control. No clean real-data n_c contrast has
+    ## ever been run inside one model family, and the confounded comparisons
+    ## available move the OPPOSITE way to the simulations (768 fits sit at
+    ## 41.24-41.36 h against 384's 40.97-41.02, where raising fit n_c
+    ## SHORTENS the estimate in simulation, 119 of 119 pairs). 82 settles
+    ## whether that is an n_c effect or came from the other things those
+    ## pairs differed in.
+    ##
+    ## COST. Measured from entries 78 and 79, which share everything but n_c
+    ## and the R pooling: 14.4 ms per gradient at 384 against 81.5 at 768, so
+    ## cost goes as n_c^2.5, NOT the n_c^1.26 of the old series benchmark.
+    ## Expect ~0.9 h (384), ~10.5 h (1024), ~29 h (1536) against entry 78's
+    ## 5.10 h. All three need --time well past the 3-day default only if
+    ## something goes wrong, but the default would not kill them.
+    pb_t0series_sd13_nc1024 = list(model = "pooled_both", chains = 8L,
+                                   data = list(sd_log10_total0 = 1, n_c = 1024L,
+                                               start_dist = 1L, start_window = 24,
+                                               start_shape_cap = 14, center_cl = 0L,
+                                               grp_t0 = "id", grp_sd = "trial",
+                                               anchor_log10_total0 = rep(0, 177),
+                                               sd_bs_total0 = 1),
+                                   control = list(adapt_delta = 0.99,
+                                                  max_treedepth = 12)),
+    pb_t0series_sd13_nc1536 = list(model = "pooled_both", chains = 8L,
+                                   data = list(sd_log10_total0 = 1, n_c = 1536L,
+                                               start_dist = 1L, start_window = 24,
+                                               start_shape_cap = 14, center_cl = 0L,
+                                               grp_t0 = "id", grp_sd = "trial",
+                                               anchor_log10_total0 = rep(0, 177),
+                                               sd_bs_total0 = 1),
+                                   control = list(adapt_delta = 0.99,
+                                                  max_treedepth = 12)),
+    pb_t0series_sd13_nc384 = list(model = "pooled_both", chains = 8L,
+                                  data = list(sd_log10_total0 = 1, n_c = 384L,
+                                              start_dist = 1L, start_window = 24,
+                                              start_shape_cap = 14, center_cl = 0L,
+                                              grp_t0 = "id", grp_sd = "trial",
+                                              anchor_log10_total0 = rep(0, 177),
+                                              sd_bs_total0 = 1),
+                                  control = list(adapt_delta = 0.99,
+                                                 max_treedepth = 12))
 )
 
 # log_lik is needed for loo/waic but roughly triples the size of a stored fit.

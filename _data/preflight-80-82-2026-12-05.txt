@@ -1,0 +1,54 @@
+library: /home/lan68/R/x86_64-pc-linux-gnu-library/4.6/plasmofit 
+
+1. GROUPS AND PARAMETERS. Cells: the four grouping sizes the data list
+   carries; `upars` is rstan's free-parameter count for that list;
+   `expected` is the same count derived here from the declarations.
+   They must agree -- a mismatch is the sizing bug that start_dist 4
+   once had, where 14 unused parameters were carried silently.
+
+   entry  config                        init   R   cl   sd    t0   start_dist   upars  expected    dof
+    78    pb_t0series_sd13_nc768         14  13   13   13   177            1     196       196    196
+    80    pb_t0series_sd13_nc1024        14  13   13   13   177            1     196       196    196
+    81    pb_t0series_sd13_nc1536        14  13   13   13   177            1     196       196    196
+    82    pb_t0series_sd13_nc384         14  13   13   13   177            1     196       196    196
+
+2. ONE FACTOR, AND ONLY ONE. This is the assertion the ladder rests on:
+   each of 80, 81 and 82 must differ from entry 78's data list in `n_c`
+   and NOTHING else. Cells: the names of every element that differs,
+   compared on value with attributes stripped. `y`, `ts` and the
+   observation counts must NEVER appear -- all four fit the same 1130
+   observations -- and nothing but n_c and any n_c-derived field should
+   appear at all.
+
+   80 vs 78 differs in: n_c
+   81 vs 78 differs in: n_c
+   82 vs 78 differs in: n_c
+
+3. LOG_PROB, GRADIENT AND THE FORWARD-MAP CROSS-CHECK. Cells:
+   log_prob at a fixed random unconstrained point (finite, no scale
+   meaning); the worst relative error of the analytic gradient against
+   central finite differences over 12 random coordinates, which must
+   be below 1e-5; and max_rel_diff, the Erlang-window series against
+   an independent matrix exponential, run at n_c 96 so matrix_exp is
+   affordable, which must be below 1e-8.
+
+   entry   log_prob        grad vs FD    max_rel_diff
+    78       -59722.6      8.85e-10        4.76e-13
+    80       -57967.8      3.11e-09        4.76e-13
+    81       -55952.5      2.75e-09        4.76e-13
+    82       -65710.5      1.70e-09        4.76e-13
+
+4. COMBOS AND PROJECTED COST. The trajectory deduplication key is
+   (grp_init, grp_R, grp_cl), so the combo count must be 14 for all
+   four -- only n_c changes. Projected wall time uses the exponent
+   measured from entries 78 and 79, which share everything but n_c and
+   the R pooling: 14.4 ms per gradient at 384 against 81.5 at 768, so
+   cost goes as n_c^2.50, against entry 78's measured 5.10 h.
+
+   entry    n_c   combos   projected wall (h)   projected ms/grad
+    78      768       14                  5.1                81.5
+    80     1024       14                 10.5               167.3
+    81     1536       14                 28.8               461.0
+    82      384       14                  0.9                14.4
+
+ALL CHECKS PASSED
