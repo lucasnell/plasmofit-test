@@ -7247,10 +7247,52 @@ like from the inside.
 
 ### What this settles, and what to use
 
-- **`n_c` 1024 is the best-justified rung.** It passes the gate with zero
-  divergences, ties 768 on prediction, sits inside Park et al.'s 450-1009,
-  and is below the mesh at which the start family starts failing. 7.96 h.
-  **`cycle_length` 41.474 h [41.210, 41.794], `R` 17.13 [15.68, 18.73].**
+- **CORRECTED 2026-12-06, after Lucas asked why 1024 over 768.** The first
+  version of this section called `n_c` 1024 "the best-justified rung" and
+  gave as a reason that it "sits inside Park et al.'s 450-1009". **That is
+  wrong twice.** Park's two synchronized replicates imply 1009 and 450, so
+  1024 is just ABOVE the upper one, and 768 is the MIDPOINT of the interval
+  -- containment favours 768 if it favours anything. On every quantity
+  measured, 768 is equal or better:
+
+  | | 78, `n_c` 768 | 80, `n_c` 1024 |
+  |---|---|---|
+  | max R-hat | **1.015** | 1.028 |
+  | min `n_eff` | **363** | 241 |
+  | divergences | 0 | 0 |
+  | `elpd_loo` | **-692.1** | -693.0 |
+  | paired elpd against the other | **+0.9 (se 1.0)** | -0.9 |
+  | `p_loo` | 167.3 | 167.2 |
+  | wall time | **5.10 h** | 7.96 h |
+  | start, % of the uniform ceiling | **65.3%** | 69.4% |
+
+  The elpd difference is nothing (0.9 units at se 1.0). But nothing in the
+  data prefers 1024, it costs 56% more wall time, and its slightly worse
+  R-hat, lower `n_eff` and closer approach to the uniform boundary all point
+  the same way as entry 81's failure.
+
+  **The one real argument for 1024** is the single-unit simulations'
+  measured overshoot cell: fitting at 512 against a 384 truth, a 1.33x
+  overshoot, gave mean |bias| 0.69 h against 0.79 h for the correctly
+  specified fit. 768 -> 1024 is the same 1.33x ratio. So IF the truth is
+  near 768, the finer rung should be very slightly less biased. That is weak
+  -- `findings.md` itself calls the effect "partly luck", since the residual
+  long bias of the correct fit and the shortening from a too-fine mesh
+  cancel -- and it is one cell.
+
+  **The argument that would settle it is running.** The ncgap arm (SLURM
+  35623) measures gen 1024 fitted at 512 and 768, the 0.50x and 0.75x
+  undershoots, against the existing fit-384 cell. Until it lands, the
+  honest position is: **768 and 1024 are indistinguishable on these data,
+  768 is cheaper and marginally better behaved, and 1024 is the
+  risk-averse choice only if one believes Park's upper replicate over the
+  lower.** Report whichever is used with the ladder, as the `b_shape` pin
+  has always been reported.
+- **Entry 80 as it stands:** passes the gate with zero divergences in
+  7.96 h. **`cycle_length` 41.474 h [41.210, 41.794], `R` 17.13
+  [15.68, 18.73].** Entry 78: **41.358 h [41.095, 41.659], `R` 17.29
+  [15.87, 18.89].** The two differ by 0.116 h, which is 35 times the Monte
+  Carlo error of the difference and is a real mesh effect, not noise.
 - **384 is ruled out on three independent grounds** now: outside Park's
   interval, the direction the single-unit simulations say is the expensive
   one to get wrong, and the mesh at which a reproducible spurious mode
