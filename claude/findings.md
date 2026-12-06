@@ -7153,6 +7153,112 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+## The recovery test, cheap arm rebuilt: the sine-wave's bias is a wave, and on this generator Wockner et al.'s 38.8 h needs no explaining
+
+2026-12-06. `_scripts/recovery-gen.R` (the shared generator),
+`_scripts/recovery-cheap-matched.R`, output
+`_data/recovery-cheap-matched-2026-12-06.txt`. The expensive arm, SLURM
+35624, fits our model to the same datasets and is running.
+
+**The design.** Pak et al.'s structure with Kriek/Archer sequestration --
+NOT our model, so both methods face an independent process -- at `beta` 22,
+per-cycle growth G 16, generating mesh 768, with **entry 78's own fitted
+inoculum, Beta(1.0510, 3.1890) on [0, 24 h]**, observed on the real
+177-series design over 72-216 h with per-series level sd 0.4197 and
+observation sd 0.3973, both from entry 78. The two arms draw their data
+from the same function with the same seeds, so they are exactly paired.
+This repairs the 2026-12-04 audit's first retraction: the original cheap
+arm ran on the simulate function's defaults, `Beta(1,1)` on [0,13].
+
+### The two truths the expensive arm fits
+
+Bias in hours, estimate minus truth, positive = long. The matched set is
+the 12 replicates the cluster is fitting; the precision set is 200
+replicates and contains the matched 12 as its first 12, with identical data.
+
+| truth | method | matched 12, bias (se) | precision 200, bias (se) |
+|---|---|---|---|
+| 38.8 h | sine-wave | +0.063 (0.217) | **+0.169 (0.046)** |
+| 38.8 h | peak-to-peak | -3.113 (0.177) | -3.130 (0.055) |
+| 41.4 h | sine-wave | -1.591 (0.091) | **-1.618 (0.021)** |
+| 41.4 h | peak-to-peak | -2.054 (0.165) | -2.084 (0.073) |
+
+### The bias is a smooth WAVE in the truth, not a constant and not a slope
+
+200 replicates at each of 13 truths from 38 to 44 h in 0.5 h steps. Cells:
+the sine-wave's mean report with the standard error of that mean, and the
+bias.
+
+| truth | reports | bias | | truth | reports | bias |
+|---|---|---|---|---|---|---|
+| 38.0 | 36.990 (0.034) | -1.010 | | 41.5 | 40.012 (0.022) | -1.488 |
+| 38.5 | 37.708 (0.045) | -0.792 | | 42.0 | 41.549 (0.029) | -0.451 |
+| 39.0 | 39.770 (0.042) | +0.770 | | 42.5 | 42.726 (0.028) | +0.226 |
+| 39.5 | 40.484 (0.039) | **+0.984** | | 43.0 | 43.117 (0.025) | +0.117 |
+| 40.0 | 39.626 (0.033) | -0.374 | | 43.5 | 43.709 (0.026) | +0.209 |
+| 40.5 | 39.012 (0.022) | -1.488 | | 44.0 | 44.675 (0.024) | +0.675 |
+| 41.0 | 39.167 (0.020) | **-1.833** | | | | |
+
+**It rises to +0.98 at 39.5 h, falls to -1.83 at 41.0 h, and recovers.**
+Only 4 of 11 steps change the sign of the step-to-step change, so the curve
+is SMOOTH, not noisy -- but it is nowhere near a line. A least-squares fit
+gives slope 1.111 with R^2 0.851 and **residuals up to 1.492 h, which is 75
+times that cell's standard error**. The cell means are known to ~0.03 h, so
+none of the shape is Monte Carlo error. The bias spans **2.816 h** over a
+6 h range of truths.
+
+So the right description is a **deterministic, strongly non-monotone
+function of the true cycle length**. It cannot be corrected without knowing
+the truth, and replication does not reduce it: a single published estimate
+carries of order +/- 1.4 h of systematic uncertainty from this alone.
+
+**TWO FRAMINGS OF MINE ARE WITHDRAWN, both stated to Lucas today before
+this grid existed.** First, "strongly attenuated, slope 0.31": that came
+from two points on a curve, and the 13-point slope is 1.111. Second,
+"erratic": the 0.5 h grid shows a smooth wave, and the 1 h grid only looked
+jagged because it was under-sampling it. The script's own section-5
+narration asserted the attenuation conclusion in prose written before the
+grid ran; it has been rewritten to state the question, report the numbers
+and give the read both ways before any of them appear.
+
+### Inverting it, which is the question their 38.8 h poses
+
+Crossings found by checking each adjacent pair of grid points, since the
+curve is not monotone and a fitted line must not be used here.
+
+| | |
+|---|---|
+| their report of 38.8 h implies a truth of | **38.77 h** (the only crossing in 38-44 h) |
+| a truth of 38.8 h would make them report | **38.945 h** |
+| a truth of 41.4 h would make them report | **39.843 h** |
+| for them to report our 41.358 h the truth would have to be | 41.94 h |
+
+**This does not favour us, and the direction has flipped from what the
+2026-12-04 audit left standing.** Their method is close to unbiased near
+38.8 h and biased LOW by ~1.5 h near 41.4 h. So their published 38.8 is
+exactly what a truth near 38.8 produces, while a truth of 41.4 would have
+made them report about 39.8 -- a degree higher than they did. On this
+generator **their estimate is self-consistent and ours is the one that
+needs explaining.**
+
+### What would weaken it, and what settles it
+
+The generator gives every simulated subject the SAME noiseless trajectory,
+differing only in level and noise; real subjects differ in phase, and entry
+63's per-unit phases span 7.75-38.92 h. Phase spread blurs the population
+oscillation and should degrade a PERIOD estimator specifically, which our
+model is not. So this is the sine-wave at its best, not a neutral
+comparison, and the curve above is a best case for it. It is also one
+generator, with our own fitted inoculum: the mapping is a property of that
+construction, not of the data.
+
+**The expensive arm is now the decisive test rather than a confirmation.**
+The cell that matters is truth 38.8 h -> what our model returns. If it
+returns ~41.4 h there, our real-data estimate is our method and not the
+biology, and that is the finding. If it returns ~38.8 h while the sine-wave
+returns 38.945 on the same data, both methods agree at that truth and the
+real-data gap has to come from somewhere neither arm has touched.
+
 ## Does freeing the start flip the `n_c` direction? Yes, and that is why the simulations disagree with the fits
 
 Lucas, 2026-12-06: "The bias argument doesn't make total sense to me given

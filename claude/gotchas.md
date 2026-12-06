@@ -1012,3 +1012,12 @@ oscillation out of an OLS slope. Verify against a reference implementation
 and gate it, and compare the WHOLE profile rather than the argmin -- two of
 the six cells here differed by only 0.13 h and would have passed a loose
 tolerance on the minimum alone.
+
+## The login node IS the compute node here, so heavy R competes with SLURM
+
+`cbsugreischar` is a single machine. A 2,600-fit cheap-arm grid run at the
+prompt while SLURM 35624 held 192 CPUs slowed the array's tasks from a
+projected 5.1 h to a measured 5.9 h, about 15%. Nothing failed and no result
+is affected, but login-node work is not free while an array is running: keep
+it light, or submit it, or accept the slowdown knowingly. Noticed
+2026-12-06.
