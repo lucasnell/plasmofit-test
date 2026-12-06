@@ -75,3 +75,5 @@ unitsim/
 !compare-78-79-*.txt
 !read-nc-ladder-78-*.txt
 !nc-direction-mechanism-*.txt
+!recovery-cheap-matched-*.txt
+!recovery-expensive-progress.txt

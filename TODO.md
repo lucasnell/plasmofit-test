@@ -93,6 +93,49 @@ pin levels were defined against that truth).
 ("kill entry 77"). It wrote nothing, as a timed-out task would not have
 either. The diagnosis follows.
 
+**SLURM 35624, THE EXPENSIVE ARM, RUNNING** (submitted 2026-12-06). 24
+tasks, `--array=1-24%3 --cpus-per-task=64 --mem=64G --time=1-00:00:00`,
+`WOCKFIT_SCRIPT=_scripts/recovery-expensive.R`, 8 pinned chains each.
+2 truths x 12 replicates, ~5.1 h per task, 3 at a time: **~41 h, so ~Monday
+00:45**, comfortably before Wednesday.
+
+- **One task is one replicate**, so its fit, data and summary are written
+  the moment it finishes, and each one APPENDS a line to
+  `_data/recovery-expensive-progress.txt` with the recovered cycle length,
+  its interval, the bias, whether the interval covers the truth, max R-hat,
+  divergences and wall time. `cat` that file for progress; nothing has to
+  be loaded and nothing waits for the rest (Lucas: write output as each one
+  finishes).
+- **The truths alternate.** `task_cell()` maps odd tasks to 38.8 h and even
+  to 41.4 h, so after any even number of completions the two truths have
+  equal replicate counts (Lucas: don't let one truth finish all its reps
+  first).
+- **The cheap arm ran FIRST and is already done** (Lucas: don't let the
+  cheap jobs be preceded by the expensive ones). It runs on the login node
+  in minutes, on BYTE-IDENTICAL datasets, so the two arms are exactly
+  paired. `_scripts/recovery-cheap-matched.R`,
+  `_data/recovery-cheap-matched-2026-12-06.txt`.
+- **THE PRIOR IS A JUDGEMENT CALL I MADE AND IT MAY NOT BE THE ONE
+  INTENDED.** Lucas asked for "the wide one given previous simulation
+  results". The single-unit study's own `-pwide` arm is `sd_logit_cl` 1.49
+  at the production 48 h CENTRE -- but that study's conclusion is that
+  "the prior's centre, not its width, carried the shift", and widening at
+  48 h moved the estimate by only +0.04 to -0.41 h. So the width was not
+  what the simulations indicted. **The default here is the NEAR-FLAT prior,
+  `mean_logit_cl` 0 and `sd_logit_cl` 1.7**, verified in check mode to be
+  within **1.205x of flat** over 35.5-49.5 h. Its centre is 42.5 h, ABOVE
+  both truths, so a fit that learned nothing would read as biased LONG and
+  the prior cannot flatter the result. `RECOV_PRIOR=wide48` runs the other
+  reading and `RECOV_PRIOR=prod` the production prior; either is a
+  resubmission with one changed variable.
+- **A caveat the write-up must carry.** The generator gives every simulated
+  subject the same noiseless trajectory, differing only in level and noise.
+  Real subjects differ in PHASE. That makes the oscillation more coherent
+  than reality and so helps a PERIOD estimator -- the current methods --
+  more than it helps our model, which does not estimate the period from the
+  oscillation. The two arms are therefore not equally flattered, and the
+  comparison has to say so rather than reporting a clean head-to-head.
+
 **NEXT STUDY FIXED 2026-12-06 (Lucas).** Of the three candidates: (c) the
 EXPENSIVE ARM of the recovery test -- our own model fitted to the Pak
 generator's data -- as a FULL-MODEL study, truth from ENTRY 78, and NO

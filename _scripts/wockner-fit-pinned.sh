@@ -20,6 +20,11 @@
 #   cd _data && WOCKFIT_MODE=merge SLURM_ARRAY_TASK_ID=<i> SLURM_CPUS_PER_TASK=4 \
 #       WOCKFIT_SEED=<seed> WOCKFIT_SUFFIX=<suffix> Rscript --vanilla ../_scripts/wockner-fit.R
 #
+# WOCKFIT_SCRIPT=<path relative to the repo root> runs another driver with the
+# same chain/merge contract instead of _scripts/wockner-fit.R; the array index
+# then means whatever that script says it means. Used by
+# _scripts/recovery-expensive.R, where one task is one (truth, replicate).
+#
 # WOCKFIT_CHAINS=<n> runs n chains instead of 4; n whole L3 groups must be in
 # the allocation, so pass --cpus-per-task=8n on the sbatch line as well
 # (8 CPUs per L3 group here). Used by config 62 with n = 8 and 64 CPUs.
@@ -103,7 +108,7 @@ for k in $(seq 1 "$N_CHAINS"); do
     nthr=$(tr ',' '\n' <<< "$cores" | wc -l)
     echo "chain $k -> cores $cores ($nthr threads)"
     WOCKFIT_MODE=chain WOCKFIT_CHAIN=$k WOCKFIT_THREADS=$nthr \
-        taskset -c "$cores" Rscript --vanilla ../_scripts/wockner-fit.R \
+        taskset -c "$cores" Rscript --vanilla "../${WOCKFIT_SCRIPT:-_scripts/wockner-fit.R}" \
         > "wock-pin-${TAG}-chain${k}.log" 2>&1 &
     PIDS+=($!)
 done
@@ -115,4 +120,4 @@ done
 [ "$FAIL" -eq 0 ] || { echo "ERROR: a chain failed; see wock-pin-${TAG}-chain*.log" >&2; exit 1; }
 
 echo "all chains done; merging"
-WOCKFIT_MODE=merge Rscript --vanilla ../_scripts/wockner-fit.R
+WOCKFIT_MODE=merge Rscript --vanilla "../${WOCKFIT_SCRIPT:-_scripts/wockner-fit.R}"
