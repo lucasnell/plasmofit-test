@@ -12,6 +12,25 @@ its code defects are now fixed and the rest are listed there.
 (package `c7764c8`, which also fixes the length-1 grouping bug). The
 temporary `-t0` driver is folded back and deleted.
 
+**2026-12-06: the `n_c` ladder is read, and `n_c` 1024 (entry 80) is the
+best-justified fit in the project.** Entry 78 with only `n_c` changed, at
+384 / 768 / 1024 / 1536: **both ends FAIL and both interior rungs PASS**,
+at opposite boundaries of the Beta start family -- 384 puts one chain at
+reversed shapes (late inoculum, 36.1 h) and 1536 puts two at uniform shapes
+(46.9 h). Entry 80 passes at max R-hat 1.028 with zero divergences, ties
+entry 78 on elpd (-0.9, se 1.0, which is saturation showing up exactly
+where 2026-10-09 said it would), and sits inside Park et al.'s 450-1009.
+**cycle_length 41.474 h [41.210, 41.794], R 17.13 [15.68, 18.73].**
+
+**But `cycle_length` does NOT saturate: it rises monotonically with the
+mesh** -- 41.053, 41.358, 41.474, 41.577 -- linearly in 1/sqrt(`n_c`)
+(R^2 0.9988), extrapolating to **42.11 h** at an infinitely fine mesh. So
+refining the mesh moves the estimate AWAY from Wockner et al.'s 38.8 h.
+The mechanism is the settled total-spread trade-off, now confirmed to
+**1.22%** across the rungs at `n_c` >= 768 while the initial share of the
+variance goes from 36% to 82%. `claude/findings.md`, "The `n_c` ladder, all
+four rungs".
+
 **2026-12-05: the whole gain is the PER-SERIES INOCULUM, and nothing else
 in entry 75 is buying anything.** Entry 79 (entry 71 with the per-series
 inoculum and NOTHING else, `n_c` 384) indicates +204.3 elpd (se 21.9) over

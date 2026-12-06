@@ -230,6 +230,105 @@ for (i in seq_len(nrow(LAD))) {
                 e, LAD$n_c[i], length(ch), if (fails) " good" else "",
                 a, b, mu, sdv, 100 * sdv / (W / sqrt(12)), 1 / sqrt(LAD$n_c[i])))
 }
+cat("\n4b. THE TOTAL STAGE SPREAD, which is what the data actually fix. The\n")
+cat("   settled 2026-10-09 finding is that these data constrain the TOTAL\n")
+cat("   spread at the end of the window, not its split between what the\n")
+cat("   inoculum brought and what the cycle accumulated. In cycles, with\n")
+cat("   k = 216 / cycle_length cycles elapsed at the last observation:\n")
+cat("     sd_init = (start sd in hours) / cycle_length\n")
+cat("     sd_acc  = sqrt(k / n_c), the Erlang accumulation over k cycles\n")
+cat("     sd_tot  = sqrt(sd_init^2 + sd_acc^2)\n")
+cat("   If the data fix the total, sd_tot should be nearly constant along\n")
+cat("   the ladder while its two parts trade off. Entries 82 and 81 use\n")
+cat("   their good-mode chains, as above.\n\n")
+cat("   entry   n_c   sd_init (cyc)   sd_acc (cyc)   sd_tot (cyc)   init share of variance\n")
+SPR <- data.frame()
+for (i in seq_len(nrow(LAD))) {
+    e <- as.character(LAD$entry[i]); f <- F[[e]]
+    s <- summary(f)$summary
+    fails <- max(s[is.finite(s[, "Rhat"]), "Rhat"]) >= 1.05
+    lp <- apply(extract(f, "lp__", permuted = FALSE)[, , 1, drop = FALSE], 2, mean)
+    ch <- if (fails) which(lp >= max(lp) - 20) else seq_along(lp)
+    a <- mean(extract(f, "start_a", permuted = FALSE)[, ch, , drop = FALSE])
+    b <- mean(extract(f, "start_b", permuted = FALSE)[, ch, , drop = FALSE])
+    cl <- mean(extract(f, "cycle_length", permuted = FALSE)[, ch, 1, drop = FALSE])
+    sdh <- W * sqrt(a * b / ((a + b)^2 * (a + b + 1)))
+    si <- sdh / cl; k <- 216 / cl; sa <- sqrt(k / LAD$n_c[i])
+    st <- sqrt(si^2 + sa^2)
+    SPR <- rbind(SPR, data.frame(n_c = LAD$n_c[i], st = st))
+    cat(sprintf("    %-3s  %5d   %13.4f   %12.4f   %12.4f   %21.1f%%\n",
+                e, LAD$n_c[i], si, sa, st, 100 * si^2 / st^2))
+}
+if (nrow(SPR) >= 3) {
+    o <- order(SPR$n_c); S <- SPR[o, ]
+    hi <- S[S$n_c >= 768, ]
+    cat(sprintf("\n   sd_tot across ALL rungs: %.4f to %.4f, a span of %.1f%% of the mean.\n",
+                min(S$st), max(S$st), 100 * (max(S$st) - min(S$st)) / mean(S$st)))
+    cat(sprintf("   Across the rungs at n_c >= 768 only: %.4f to %.4f, a span of %.2f%%.\n",
+                min(hi$st), max(hi$st), 100 * (max(hi$st) - min(hi$st)) / mean(hi$st)))
+    cat("   The 2026-10-09 result put this span at 12.7% over 9 rungs of the\n")
+    cat("   exact chain in a different model family.\n")
+}
+cat("\n   THE CEILING THIS IMPLIES. The start is Beta(a, b) on [0, 24 h] with\n")
+cat("   both shapes >= 1, so the widest it can be is uniform, sd 24/sqrt(12)\n")
+cat("   = 6.928 h. If the mesh were infinitely fine, sd_acc would be 0 and\n")
+cat("   the start would have to carry the whole total on its own.\n\n")
+if (nrow(SPR) >= 3) {
+    stbar <- mean(hi$st)
+    clbar <- 41.5
+    need <- stbar * clbar
+    cat(sprintf("   Taking the settled sd_tot of %.4f cycles and a %.1f h cycle, a\n", stbar, clbar))
+    cat(sprintf("   start carrying it alone needs sd %.3f h, which is %.1f%% of the\n",
+                need, 100 * need / 6.928))
+    cat("   uniform maximum. So the window does NOT run out of room, but it\n")
+    cat("   gets close, and the approach is what section 5's n_c 1536 failure\n")
+    cat("   looks like from the inside: its two off-mode chains sit at\n")
+    cat("   start_alpha 1.011, start_beta 1.014 -- a UNIFORM start -- with a\n")
+    cat("   46.9 h cycle. At a fine enough mesh the compensation the model\n")
+    cat("   needs is a start it can only just represent, and a chain that\n")
+    cat("   overshoots lands on the boundary of the family.\n")
+}
+
+cat("\n4c. WHERE THE LADDER IS HEADING, as an extrapolation and nothing more.\n")
+cat("   The Erlang accumulation enters as sqrt(k / n_c), so if cycle_length\n")
+cat("   is being moved by the mesh through that term it should be close to\n")
+cat("   linear in 1/sqrt(n_c), and the limit of an infinitely fine mesh is\n")
+cat("   the intercept at zero. DIAGNOSTIC: two of the four rungs are\n")
+cat("   good-mode summaries rather than posteriors, four points cannot\n")
+cat("   establish a functional form, and nothing here is a fitted model of\n")
+cat("   the real quantity -- it is a straight line through four numbers.\n")
+cat("   Cells: 1/sqrt(n_c); cycle_length in hours; and the residual from\n")
+cat("   the least-squares line.\n\n")
+CLX <- data.frame()
+for (i in seq_len(nrow(LAD))) {
+    e <- as.character(LAD$entry[i]); f <- F[[e]]
+    s <- summary(f)$summary
+    fails <- max(s[is.finite(s[, "Rhat"]), "Rhat"]) >= 1.05
+    lp <- apply(extract(f, "lp__", permuted = FALSE)[, , 1, drop = FALSE], 2, mean)
+    ch <- if (fails) which(lp >= max(lp) - 20) else seq_along(lp)
+    CLX <- rbind(CLX, data.frame(entry = e, n_c = LAD$n_c[i],
+                                 x = 1 / sqrt(LAD$n_c[i]), good = fails,
+                                 cl = mean(extract(f, "cycle_length",
+                                                   permuted = FALSE)[, ch, 1, drop = FALSE])))
+}
+if (nrow(CLX) >= 3) {
+    fitl <- lm(cl ~ x, data = CLX)
+    cat("   entry   n_c   1/sqrt(n_c)   cycle_length   residual\n")
+    for (i in seq_len(nrow(CLX)))
+        cat(sprintf("    %-3s  %5d   %11.5f   %12.3f   %8.4f%s\n", CLX$entry[i], CLX$n_c[i],
+                    CLX$x[i], CLX$cl[i], resid(fitl)[i],
+                    if (CLX$good[i]) "   (good mode)" else ""))
+    cat(sprintf("\n   Slope %.2f h per unit of 1/sqrt(n_c), R^2 %.4f, largest residual\n",
+                coef(fitl)[2], summary(fitl)$r.squared))
+    cat(sprintf("   %.4f h. INTERCEPT AT 1/sqrt(n_c) = 0: %.2f h.\n",
+                max(abs(resid(fitl))), coef(fitl)[1]))
+    cat("   So within this family, refining the mesh moves cycle_length UP\n")
+    cat("   and appears to be heading for roughly that value, which is\n")
+    cat(sprintf("   %.1f h ABOVE Wockner et al.'s 38.8 h. Refining the mesh does\n",
+                coef(fitl)[1] - 38.8))
+    cat("   not close the discrepancy; it widens it.\n")
+}
+
 cat("\n   For reference, entry 75 (27 error groups, otherwise this family at\n")
 cat("   n_c 768) gave an implied starting-age sd of 4.42 h, and entry 71\n")
 cat("   (unit-level inoculum, n_c 384) gave 3.54 h on the same 24 h window\n")
@@ -282,12 +381,19 @@ if (!anyfail) cat("\n   (no rung fails the gate)\n")
 
 cat("\n6. THE FAILURE PATTERN ACROSS THIS FAMILY, for the record. Every fit\n")
 cat("   with the hierarchical per-series inoculum run so far, by mesh:\n\n")
-cat("   n_c 384:  entry 79 FAIL (max R-hat 17.662, 1 of 8 chains off, the\n")
-cat("             Beta shapes nearly reversed), entry 82 -- see above.\n")
-cat("   n_c 768:  entry 75 PASS (1.026), entry 78 PASS (1.015), both with\n")
-cat("             zero divergences and an lp__ spread under 2.\n")
-cat("   If the coarse mesh is where the second mode lives, that is a reason\n")
-cat("   to prefer the fine one that is independent of both the Park et al.\n")
-cat("   anchor and the simulation bias argument.\n")
+cat("   n_c  384:  entry 79 FAIL (17.662), entry 82 FAIL (16.748). Both have\n")
+cat("              ONE chain of eight at REVERSED Beta shapes (alpha ~13.06,\n")
+cat("              beta ~1.06), the inoculum at the LATE end of the window,\n")
+cat("              cycle_length ~36.1 h.\n")
+cat("   n_c  768:  entry 75 PASS (1.026), entry 78 PASS (1.015).\n")
+cat("   n_c 1024:  entry 80 PASS (1.028).\n")
+cat("   n_c 1536:  entry 81 FAIL (23.804). TWO chains of eight at UNIFORM\n")
+cat("              shapes (alpha 1.011, beta 1.014), cycle_length 46.9 h --\n")
+cat("              a DIFFERENT mode from the coarse one, at the other\n")
+cat("              boundary of the same Beta family.\n\n")
+cat("   Both ends of the ladder fail, at opposite boundaries of the start\n")
+cat("   family, and the two interior rungs converge. That is a reason to\n")
+cat("   prefer 768-1024 which owes nothing to the Park et al. anchor or to\n")
+cat("   the simulation bias work -- and it brackets Park's 450-1009.\n")
 
 cat("\nDONE\n")

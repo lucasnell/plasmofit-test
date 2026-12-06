@@ -7126,7 +7126,144 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
-## The `n_c` ladder inside the entry-78 family: 384 fails, and it fails at the same spurious mode as entry 79
+## The `n_c` ladder, all four rungs: both ends fail at opposite boundaries, and `cycle_length` rises with the mesh
+
+SLURM 35619 complete, read 2026-12-06 by `_scripts/read-nc-ladder-78.R`,
+output `_data/read-nc-ladder-78-2026-12-06.txt`. All four rungs are entry 78
+with ONLY `n_c` changed, asserted before submission
+(`_scripts/preflight-80-82.R`): same 1130 observations, 196 parameters, 14
+trajectory combos, 13 trial error groups, per-series hierarchical
+`log10_total0`, shared Beta start on [0, 24 h] cap 14.
+
+### The gate
+
+Cells: max R-hat over all monitored quantities (gate < 1.05); smallest
+`n_eff`; divergences out of 8000 post-warmup; longest chain's wall hours;
+its sampling seconds per leapfrog in milliseconds.
+
+| entry | `n_c` | max R-hat | n_eff min | divergent | wall (h) | ms/grad |
+|---|---|---|---|---|---|---|
+| 82 | 384 | **16.748 FAIL** | 4 | 0 | 1.51 | 21.1 |
+| 78 | 768 | **1.015 PASS** | 363 | 0 | 5.10 | 81.5 |
+| 80 | 1024 | **1.028 PASS** | 241 | 0 | 7.96 | 133.4 |
+| 81 | 1536 | **23.804 FAIL** | 4 | 0 | 13.75 | 235.8 |
+
+**Both ends fail and both interior rungs pass, and the two failures are at
+OPPOSITE boundaries of the same Beta start family.**
+
+| | `n_c` 384 (entries 79, 82) | `n_c` 1536 (entry 81) |
+|---|---|---|
+| chains off | 1 of 8, both fits | **2** of 8 |
+| `start_alpha` | 13.06 | **1.011** |
+| `start_beta` | 1.06 | **1.014** |
+| what that start is | reversed: inoculum at the LATE end | **uniform** on [0, 24 h] |
+| `cycle_length` there | 36.1 h | **46.9 h** |
+| `lp__` penalty | 141-150 units | **588 units** |
+
+So the coarse mesh's spurious mode is a late, narrow inoculum with a short
+cycle, and the fine mesh's is a flat inoculum with a long one. They are not
+the same pathology, and neither is a sampler nuisance to be reseeded away:
+each is the start family running into a wall, in opposite directions.
+
+### Prediction saturates, exactly as predicted
+
+PSIS-LOO over the same 1130 observations; failing rungs excluded. dof 196 at
+every rung.
+
+| rung | dof | elpd_diff | se_diff | elpd_loo | p_loo |
+|---|---|---|---|---|---|
+| 78, `n_c` 768 | 196 | 0.0 | 0.0 | -692.1 | 167.3 |
+| 80, `n_c` 1024 | 196 | -0.9 | 1.0 | -693.0 | 167.2 |
+
+**-0.9 (se 1.0): a dead heat.** This is the 2026-10-09 saturation result
+showing up where it was expected to -- the data bound stage dispersion from
+above and not below, so prediction cannot separate meshes at or above 768.
+It confirms that the `n_c` choice has to be made from outside the data, and
+retrospectively justifies not having used elpd for it.
+
+### But `cycle_length` does NOT saturate; it rises monotonically with the mesh
+
+Entries 82 and 81 are their good-mode chains and are DIAGNOSTIC, not
+posteriors; 78 and 80 pass the gate.
+
+| entry | `n_c` | `cycle_length` (h) | step |
+|---|---|---|---|
+| 82 | 384 | 41.053 (good mode) | -- |
+| 78 | 768 | 41.358 | +0.305 |
+| 80 | 1024 | 41.474 | +0.117 |
+| 81 | 1536 | 41.577 (good mode) | +0.103 |
+
+The Erlang accumulation enters as sqrt(k / `n_c`), so if the mesh is moving
+`cycle_length` through that term the relationship should be close to linear
+in 1/sqrt(`n_c`). It is, to a degree that is hard to dismiss: **slope -20.73
+h per unit of 1/sqrt(`n_c`), R^2 0.9988, largest residual 0.011 h**, and the
+intercept at 1/sqrt(`n_c`) = 0 is **42.11 h**.
+
+**Treat 42.11 as an extrapolation and nothing more** -- four points cannot
+establish a functional form, two of them are good-mode summaries, and this
+is a straight line through four numbers, not a model of anything. But the
+direction is not in doubt, and it matters: **refining the mesh moves
+`cycle_length` AWAY from Wockner et al.'s 38.8 h, not toward it.** The
+family's apparent limit is 3.3 h above their estimate. No amount of mesh
+refinement closes this gap; it widens it.
+
+This also resolves the sign disagreement flagged on 2026-12-05. The
+single-unit simulations shorten `cycle_length` as the fit `n_c` rises
+(fit 512 - fit 384 = -0.59 h, 119 of 119 pairs); the real data lengthen it,
+monotonically, over a 4x range of mesh. The two are not measuring the same
+thing -- the simulations vary the fit mesh against a FIXED known truth,
+while on real data the start absorbs what the mesh stops supplying -- but
+the real-data direction is now established within one family over four
+rungs, which is what entry 82 was run for.
+
+### Why it rises: the total spread is fixed to 1.22%, and the start pays
+
+In cycles, with k = 216 / `cycle_length` cycles elapsed at the last
+observation: `sd_init` = (start sd in hours) / `cycle_length`; `sd_acc` =
+sqrt(k / `n_c`); `sd_tot` their quadrature sum.
+
+| entry | `n_c` | `sd_init` | `sd_acc` | **`sd_tot`** | init share of variance |
+|---|---|---|---|---|---|
+| 82 | 384 | 0.0873 | 0.1171 | **0.1460** | 35.8% |
+| 78 | 768 | 0.1095 | 0.0825 | **0.1370** | 63.8% |
+| 80 | 1024 | 0.1159 | 0.0713 | **0.1361** | 72.5% |
+| 81 | 1536 | 0.1223 | 0.0582 | **0.1354** | 81.5% |
+
+**`sd_tot` spans 1.22% across the rungs at `n_c` >= 768** while its two
+parts trade off completely -- the initial share of the variance goes from
+36% to 82%. The 2026-10-09 finding put this span at 12.7% over 9 rungs of
+the exact chain in a different model family; here it is an order of
+magnitude tighter. This is the cleanest confirmation of that result the
+project has.
+
+And it says where the failures come from. The start is Beta(a, b) on
+[0, 24 h] with both shapes >= 1, so the widest it can be is uniform, sd
+6.928 h. Holding `sd_tot` at 0.1362 cycles with a 41.5 h cycle, a start
+carrying the whole total alone needs **sd 5.651 h, 81.6% of that maximum**.
+The implied start is already at 73.4% of it at `n_c` 1536. **The window does
+not run out of room, but it gets close** -- and entry 81's two off-mode
+chains sitting exactly at the uniform boundary is what the approach looks
+like from the inside.
+
+### What this settles, and what to use
+
+- **`n_c` 1024 is the best-justified rung.** It passes the gate with zero
+  divergences, ties 768 on prediction, sits inside Park et al.'s 450-1009,
+  and is below the mesh at which the start family starts failing. 7.96 h.
+  **`cycle_length` 41.474 h [41.210, 41.794], `R` 17.13 [15.68, 18.73].**
+- **384 is ruled out on three independent grounds** now: outside Park's
+  interval, the direction the single-unit simulations say is the expensive
+  one to get wrong, and the mesh at which a reproducible spurious mode
+  appears in 2 of 2 fits.
+- **1536 is not usable as this model stands.** Its failure is informative
+  rather than fixable by a reseed: 2 of 8 chains went to the boundary, and
+  the boundary is where the model has to go as the mesh refines.
+- **The gap to Wockner et al. is not a mesh artefact**, and the mesh is the
+  last of the model's own settings with a plausible claim on it. That
+  pushes the remaining explanation onto the comparison itself, which is
+  what the recovery test exists to do.
+
+## The `n_c` ladder, PARTIAL READ 2026-12-05 (entry 82 only; superseded by the full read above)
 
 SLURM 35619, entries 80-82, submitted 2026-12-05 after Lucas corrected the
 framing: `n_c` 768 is anchored to Park et al.'s single-cell CV (450-1009),

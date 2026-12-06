@@ -9,6 +9,30 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
+**SLURM 35619 FINISHED, all four rungs read 2026-12-06**
+(`_scripts/read-nc-ladder-78.R`, `_data/read-nc-ladder-78-2026-12-06.txt`).
+82 (384) FAILS at 16.748, 78 (768) PASSES at 1.015, 80 (1024) PASSES at
+1.028, 81 (1536) FAILS at 23.804. Both failures are at opposite boundaries
+of the Beta start family. **Entry 80 is the best-justified fit in the
+project**: inside Park's 450-1009, passes with zero divergences, ties 78 on
+elpd. `cycle_length` 41.474 h. The ladder's `cycle_length` is linear in
+1/sqrt(`n_c`) with R^2 0.9988 and extrapolates to 42.11 h, so the mesh moves
+the estimate AWAY from 38.8 h. Open after this:
+
+- [ ] **Does the start family need widening past 24 h, or a different
+      shape?** Entry 81's failure is the start hitting its uniform boundary,
+      and holding the settled total spread with no mesh contribution at all
+      would need 81.6% of the uniform maximum. The window ladder (entries
+      64-72) closed at "nothing is bought past 18 h" -- but that was at
+      `n_c` 384, where the start only had to supply 36% of the variance.
+      **That conclusion may not survive at `n_c` >= 1024, where it supplies
+      72-82%.** Re-running one wider-window rung at `n_c` 1024 is ~8 h and
+      is the direct test.
+- [ ] **Nothing further at `n_c` 1536 as the model stands.** Its failure is
+      not a reseed candidate: 2 of 8 chains went to the boundary the model
+      has to approach as the mesh refines. It becomes interesting again only
+      if the start family changes.
+
 **SLURM 35619, tasks 80-82, submitted 2026-12-05** (Lucas: "do 1-3"). The
 `n_c` ladder inside the entry-78 family, ONLY `n_c` changed: **1024, 1536
 and 384** against entry 78's 768. 8 pinned chains each,

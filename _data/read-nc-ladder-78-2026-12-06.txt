@@ -1,0 +1,225 @@
+THE n_c LADDER INSIDE THE ENTRY-78 FAMILY
+Generated 2026-12-06 06:05 by _scripts/read-nc-ladder-78.R
+======================================================================================================================== 
+
+Rungs present: 82, n_c 384; 78, n_c 768; 80, n_c 1024; 81, n_c 1536
+
+0. THE DATA. All rungs fit the same 1130 observations; only `n_c`
+   differs. Asserted here rather than assumed.
+
+   y identical across all 4 rungs: TRUE; n_c carried: 384, 768, 1024, 1536
+
+1. THE GATE. Cells: max R-hat over ALL monitored quantities (the
+   project's gate, < 1.05; includes the 1130 log_lik entries and
+   lp__); smallest n_eff over the same; divergent transitions out of
+   8000 post-warmup; percent of iterations at max_treedepth 12; the
+   longest chain's wall hours; and its sampling seconds per leapfrog
+   in milliseconds.
+
+   entry   n_c    max R-hat        n_eff min   divergent   at max   wall (h)   ms/grad
+    82     384      16.748 FAIL          4           0     0.0%       1.51      21.1
+    78     768       1.015 PASS        363           0     0.0%       5.10      81.5
+    80    1024       1.028 PASS        241           0     0.0%       7.96     133.4
+    81    1536      23.804 FAIL          4           0     0.0%      13.75     235.8
+
+   Per-chain mean lp__, so one stuck chain is not read as a general
+   mixing failure. 8 chains, 1000 post-warmup draws each.
+
+    82      -537.5   -537.7   -538.4   -538.0   -536.8   -536.9   -538.3   -688.5   spread  151.6
+    78      -539.2   -539.5   -539.5   -539.6   -538.7   -539.8   -539.9   -538.8   spread    1.1
+    80      -540.9   -540.1   -541.4   -540.2   -540.1   -540.1   -541.5   -539.6   spread    1.9
+    81      -543.4  -1132.2   -543.2   -542.3  -1130.2   -542.7   -544.0   -542.6   spread  590.0
+
+2. THE ESTIMATES ALONG THE LADDER, which is question 2. Cells:
+   posterior mean, its Monte Carlo standard error, and 2.5-97.5%%
+   quantiles over 8000 draws. cycle_length in hours; R is the single
+   pooled per-cycle multiplication factor; sd_iRBC is the mean over
+   the 13 trial error groups on log10(iRBC + 1); sigma_total0 is the
+   between-series sd of log10 inoculum size.
+
+   entry   n_c    cycle_length                      mcse        R                      sd_iRBC   sigma_total0
+    82     384    40.435 [ 36.066,  41.392]    0.5763    17.10 [13.30, 19.22]      0.405        0.418
+    78     768    41.358 [ 41.095,  41.659]    0.0021    17.29 [15.87, 18.89]      0.397        0.420
+    80    1024    41.474 [ 41.210,  41.794]    0.0025    17.13 [15.68, 18.73]      0.398        0.419
+    81    1536    42.917 [ 41.312,  47.036]    0.8178    17.56 [15.44, 22.44]      0.477        0.409
+
+   Step-by-step change in cycle_length, hours, with the Monte Carlo
+   error of the difference. The single-unit simulations predict a
+   NEGATIVE step (raising fit n_c shortens the estimate; fit 512 -
+   fit 384 = -0.59 h, negative in 119 of 119 pairs).
+
+   step                 d cycle_length   mc error of the difference
+   n_c  384 ->  768            0.923                       0.5763
+   n_c  768 -> 1024            0.117                       0.0033
+   n_c 1024 -> 1536            1.443                       0.8178
+
+3. PREDICTION, which is question 3. Leave-one-observation-out PSIS-LOO
+   over the same 1130 observations, from the saved LOO objects.
+   elpd_diff is relative to the best rung, more negative worse; a gap
+   inside about two se_diff is not a separation. dof is 196 at every
+   rung. Saturation predicts no separation.
+
+   (entry 82 fails the gate, excluded)
+   (entry 81 fails the gate, excluded)
+
+   rung              dof   elpd_diff   se_diff      elpd_loo        se     p_loo
+   78, n_c 768       196         0.0       0.0        -692.1      32.7     167.3
+   80, n_c 1024      196        -0.9       1.0        -693.0      32.8     167.2
+
+   Paired against the FINEST rung present, over the 1130 pointwise
+   contributions. POSITIVE means the finest rung predicts better.
+
+   comparison                         elpd_diff   se_diff       z
+   80, n_c 1024     - 78, n_c 768           -0.9       1.0    -0.9
+
+   PARETO k. Counts of the 1130 pointwise k by band, and the largest.
+
+   rung              k<=0.5   0.5-0.7   0.7-1   k>1    max k
+   78, n_c 768        1105        21      3     1     1.06
+   80, n_c 1024       1110        18      1     1     1.19
+
+4. WHERE THE DISPERSION GOES, which is question 4. A finer mesh
+   supplies less per-cycle spread, and the settled 2026-10-09 finding
+   is that the data fix the TOTAL stage spread, so the shared start
+   should widen to compensate. The start is Beta(start_a, start_b) on
+   [0, 24 h]; for Beta(a, b) on [0, W] the mean is W a/(a+b) and the
+   sd is W sqrt(ab / ((a+b)^2 (a+b+1))). Cells: the two shared shapes;
+   the implied mean and sd of the starting ages in hours; that sd as a
+   percent of the 6.93 h a UNIFORM start on [0, 24] would give; and
+   1/sqrt(n_c), the per-cycle coefficient of variation of one
+   parasite's transit, which is what the mesh sets.
+
+   entry   n_c   chains   start_a   start_b   mean (h)   sd (h)   % of uniform   1/sqrt(n_c)
+    82     384   7 good    1.150     4.820      4.622    3.585           51.7%        0.0510
+    78     768   8         1.051     3.189      5.949    4.527           65.3%        0.0361
+    80    1024   8         1.037     2.843      6.414    4.808           69.4%        0.0312
+    81    1536   6 good    1.024     2.541      6.896    5.083           73.4%        0.0255
+
+4b. THE TOTAL STAGE SPREAD, which is what the data actually fix. The
+   settled 2026-10-09 finding is that these data constrain the TOTAL
+   spread at the end of the window, not its split between what the
+   inoculum brought and what the cycle accumulated. In cycles, with
+   k = 216 / cycle_length cycles elapsed at the last observation:
+     sd_init = (start sd in hours) / cycle_length
+     sd_acc  = sqrt(k / n_c), the Erlang accumulation over k cycles
+     sd_tot  = sqrt(sd_init^2 + sd_acc^2)
+   If the data fix the total, sd_tot should be nearly constant along
+   the ladder while its two parts trade off. Entries 82 and 81 use
+   their good-mode chains, as above.
+
+   entry   n_c   sd_init (cyc)   sd_acc (cyc)   sd_tot (cyc)   init share of variance
+    82     384          0.0873         0.1171         0.1460                    35.8%
+    78     768          0.1095         0.0825         0.1370                    63.8%
+    80    1024          0.1159         0.0713         0.1361                    72.5%
+    81    1536          0.1223         0.0582         0.1354                    81.5%
+
+   sd_tot across ALL rungs: 0.1354 to 0.1460, a span of 7.7% of the mean.
+   Across the rungs at n_c >= 768 only: 0.1354 to 0.1370, a span of 1.22%.
+   The 2026-10-09 result put this span at 12.7% over 9 rungs of the
+   exact chain in a different model family.
+
+   THE CEILING THIS IMPLIES. The start is Beta(a, b) on [0, 24 h] with
+   both shapes >= 1, so the widest it can be is uniform, sd 24/sqrt(12)
+   = 6.928 h. If the mesh were infinitely fine, sd_acc would be 0 and
+   the start would have to carry the whole total on its own.
+
+   Taking the settled sd_tot of 0.1362 cycles and a 41.5 h cycle, a
+   start carrying it alone needs sd 5.651 h, which is 81.6% of the
+   uniform maximum. So the window does NOT run out of room, but it
+   gets close, and the approach is what section 5's n_c 1536 failure
+   looks like from the inside: its two off-mode chains sit at
+   start_alpha 1.011, start_beta 1.014 -- a UNIFORM start -- with a
+   46.9 h cycle. At a fine enough mesh the compensation the model
+   needs is a start it can only just represent, and a chain that
+   overshoots lands on the boundary of the family.
+
+4c. WHERE THE LADDER IS HEADING, as an extrapolation and nothing more.
+   The Erlang accumulation enters as sqrt(k / n_c), so if cycle_length
+   is being moved by the mesh through that term it should be close to
+   linear in 1/sqrt(n_c), and the limit of an infinitely fine mesh is
+   the intercept at zero. DIAGNOSTIC: two of the four rungs are
+   good-mode summaries rather than posteriors, four points cannot
+   establish a functional form, and nothing here is a fitted model of
+   the real quantity -- it is a straight line through four numbers.
+   Cells: 1/sqrt(n_c); cycle_length in hours; and the residual from
+   the least-squares line.
+
+   entry   n_c   1/sqrt(n_c)   cycle_length   residual
+    82     384       0.05103         41.053    -0.0003   (good mode)
+    78     768       0.03608         41.358    -0.0054
+    80    1024       0.03125         41.474     0.0111
+    81    1536       0.02552         41.577    -0.0054   (good mode)
+
+   Slope -20.73 h per unit of 1/sqrt(n_c), R^2 0.9988, largest residual
+   0.0111 h. INTERCEPT AT 1/sqrt(n_c) = 0: 42.11 h.
+   So within this family, refining the mesh moves cycle_length UP
+   and appears to be heading for roughly that value, which is
+   3.3 h ABOVE Wockner et al.'s 38.8 h. Refining the mesh does
+   not close the discrepancy; it widens it.
+
+   For reference, entry 75 (27 error groups, otherwise this family at
+   n_c 768) gave an implied starting-age sd of 4.42 h, and entry 71
+   (unit-level inoculum, n_c 384) gave 3.54 h on the same 24 h window
+   (claude/findings.md).
+
+5. ANY RUNG THAT FAILS THE GATE, diagnosed. A finer mesh costs wall
+   time, not geometry, so a failure here is news. Cells, per chain:
+   mean lp__; cycle_length in hours; the shared Beta shapes on
+   [0, 24 h]; and delta_total0, the grand mean of the 177 log10
+   inoculum sizes. A chain more than 20 log units below the best is
+   marked.
+
+   ENTRY 82, n_c 384:
+   chain       lp__   cycle_length   start_alpha   start_beta   delta_total0
+     1       -537.5         41.062         1.157        4.810         -1.245
+     2       -537.7         41.049         1.148        4.819         -1.223
+     3       -538.4         41.042         1.146        4.808         -1.208
+     4       -538.0         41.053         1.147        4.831         -1.245
+     5       -536.8         41.054         1.152        4.833         -1.239
+     6       -536.9         41.055         1.144        4.836         -1.263
+     7       -538.3         41.056         1.152        4.804         -1.230
+     8       -688.5         36.106        13.056        1.063         -2.054   <- OFF MODE
+
+   DIAGNOSTIC ONLY, NOT A POSTERIOR -- restricted to the 7 chains
+   within 20 log units of the best, which is a distribution given a
+   mode and an R-hat over chains selected for agreeing:
+     max R-hat over model parameters 1.067 at logit_R; min bulk ESS 144
+     cycle_length 41.053 [40.793, 41.406];  R 17.58 [16.08, 19.28]
+
+   ENTRY 81, n_c 1536:
+   chain       lp__   cycle_length   start_alpha   start_beta   delta_total0
+     1       -543.4         41.573         1.024        2.547         -1.158
+     2      -1132.2         46.939         1.011        1.014         -1.067   <- OFF MODE
+     3       -543.2         41.581         1.024        2.537         -1.152
+     4       -542.3         41.575         1.024        2.543         -1.156
+     5      -1130.2         46.939         1.011        1.014         -1.078   <- OFF MODE
+     6       -542.7         41.562         1.025        2.552         -1.135
+     7       -544.0         41.591         1.025        2.528         -1.152
+     8       -542.6         41.578         1.025        2.538         -1.146
+
+   DIAGNOSTIC ONLY, NOT A POSTERIOR -- restricted to the 6 chains
+   within 20 log units of the best, which is a distribution given a
+   mode and an R-hat over chains selected for agreeing:
+     max R-hat over model parameters 1.015 at logit_R; min bulk ESS 242
+     cycle_length 41.577 [41.292, 41.887];  R 16.73 [15.37, 18.24]
+
+6. THE FAILURE PATTERN ACROSS THIS FAMILY, for the record. Every fit
+   with the hierarchical per-series inoculum run so far, by mesh:
+
+   n_c  384:  entry 79 FAIL (17.662), entry 82 FAIL (16.748). Both have
+              ONE chain of eight at REVERSED Beta shapes (alpha ~13.06,
+              beta ~1.06), the inoculum at the LATE end of the window,
+              cycle_length ~36.1 h.
+   n_c  768:  entry 75 PASS (1.026), entry 78 PASS (1.015).
+   n_c 1024:  entry 80 PASS (1.028).
+   n_c 1536:  entry 81 FAIL (23.804). TWO chains of eight at UNIFORM
+              shapes (alpha 1.011, beta 1.014), cycle_length 46.9 h --
+              a DIFFERENT mode from the coarse one, at the other
+              boundary of the same Beta family.
+
+   Both ends of the ladder fail, at opposite boundaries of the start
+   family, and the two interior rungs converge. That is a reason to
+   prefer 768-1024 which owes nothing to the Park et al. anchor or to
+   the simulation bias work -- and it brackets Park's 450-1009.
+
+DONE
