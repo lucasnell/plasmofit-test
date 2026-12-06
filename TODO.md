@@ -184,6 +184,28 @@ Lucas gets the email. Nothing to do until then.
 
 ### Do these first, in this order
 
+- [ ] **THE SIMULATION EVIDENCE ON `n_c` DOES NOT TRANSFER, and the ncgap
+      arm inherits the problem** (Lucas, 2026-12-06: the simulations "may
+      not be capturing something important"). Every single-unit fit uses
+      `start_dist` 0 with `b_shape` PINNED in the block the -0.59 h comes
+      from, so the start cannot widen; entries 75-82 have a FREE windowed
+      start that absorbs the whole mesh change. That difference predicts
+      the sign flip and is tested in
+      `_scripts/nc-direction-mechanism.R`.
+      **Consequence for SLURM 35623, running:** it measures gen 1024 fitted
+      at 512 and 768 with `b_shape` fixed and `start_dist` 0, so it will
+      fill the gap `findings.md` documented but will NOT settle `n_c` 768
+      against 1024 for the entry-78 family. Letting it finish (it is ~2/3
+      through and cheap to complete), but it must be written up as a
+      pinned-start result.
+      **What would settle it:** the same ladder with a FREE windowed start.
+      Two routes. (a) Extend `unitsim.R` to `start_dist` 1 and generate from
+      entry 78's or 80's posterior -- a real but modest change, and the
+      single-unit setting keeps it cheap. (b) The full-model study
+      `_scripts/simstudy2.R`, which is ON HOLD and runs only on Lucas's
+      explicit say-so. (a) is the smaller step and tests the thing that
+      matters; (b) is the one that would also carry the hierarchy and the
+      per-series inoculum.
 - [ ] **AFTER 80-82 AND THE ncgap ARM: revisit the continuous age
       distribution with an explicit desynchronisation-rate parameter**
       (Lucas, 2026-12-05). His argument: if `n_c` has to go above ~1000 the

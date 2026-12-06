@@ -4770,6 +4770,33 @@ of shortening and no accuracy, while if the truth is near 1024 staying at
 grounds, independent of what it does to the headline number, and it should
 be reported with the whole ladder either way.
 
+**QUALIFIED 2026-12-06, and the qualification is severe (Lucas: the
+simulations "may not be capturing something important").** Every number in
+this section comes from fits with the start PINNED. `build_unit()` in
+`_scripts/unitsim.R` never passes `start_dist`, so all of them use
+`start_dist` 0, the wrapped Beta over the whole cycle; and block A, which
+is where the -0.59 h and the "overshooting is cheap" result come from,
+requires `method = "fix"`, so `b_shape` is held at a pin and the start
+cannot widen at all. **The model family this evidence is now being used to
+choose a mesh for -- entries 75-82 -- has a FREE start**, a shared Beta on
+[0, 24 h] with both shapes estimated, and the `n_c` ladder shows that start
+absorbing the entire mesh change (initial share of the end-of-window
+variance 36% -> 82% from `n_c` 384 to 1536, total fixed to 1.22%).
+
+That difference predicts the sign flip. With the start pinned, raising the
+fit `n_c` removes accumulated dispersion with no compensation available,
+and the only remaining lever on total spread is the cycle length itself --
+`sd_acc` = sqrt(k / `n_c`) with k = t / `cycle_length`, so a SHORTER cycle
+puts more cycles in the window and recovers some of what the mesh took
+away. With the start free, the start absorbs it and the cycle length is not
+needed as a dispersion lever. Tested directly on the real data in
+"Does freeing the start flip the `n_c` direction?" below.
+
+**So this section does not transfer to the entry-78 family**, and the
+"risk is one-sided" argument should not be used to choose between `n_c`
+768 and 1024 there. It remains valid for what it measured: a pinned-start
+model.
+
 ### The inoculum's ages, 2026-11-09: a circulating, ring-only, single-donor inoculum is far more constrained than the fitted start, which puts 7-42% of it in sequestered schizonts
 
 Lucas: the inoculum was circulating iRBCs, so nearly all should be under
@@ -7125,6 +7152,89 @@ full-fit posterior mean against the good-mode one.
 One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
+
+## Does freeing the start flip the `n_c` direction? Yes, and that is why the simulations disagree with the fits
+
+Lucas, 2026-12-06: "The bias argument doesn't make total sense to me given
+that we're finding increasing `n_c` causes `cycle_length` to increase in the
+real-data fits, in contrast to the simulation fits. This suggests that those
+simulations may not be capturing something important."
+`_scripts/nc-direction-mechanism.R`, output
+`_data/nc-direction-mechanism-2026-12-06.txt`.
+
+**The code fact.** `build_unit()` in `_scripts/unitsim.R` never passes
+`start_dist`, so every single-unit simulation fit uses `start_dist` 0, the
+wrapped Beta over the whole cycle. Block A of the `n_c`-choice analysis --
+the block the -0.59 h and the "overshooting is cheap" numbers come from --
+requires `method = "fix"`, so `b_shape` is held at a pin and the start
+cannot widen at all. Entries 75-82 use `start_dist` 1, a shared Beta on
+[0, 24 h] with both shapes free.
+
+**The predicted mechanism.** With the start pinned, raising the fit `n_c`
+removes accumulated dispersion with no compensation available, and the only
+remaining lever on total spread is the cycle length: `sd_acc` =
+sqrt(k / `n_c`) with k = t / `cycle_length`, so a SHORTER cycle puts more
+cycles in the window and recovers some of what the mesh took away. With the
+start free, the start absorbs it and `cycle_length` is not needed as a
+dispersion lever.
+
+**The test, on the real data, no new sampling.** Profile the log posterior
+over `cycle_length` at `n_c` 384 and 1024, holding it at a grid value and
+maximising every other coordinate by L-BFGS-B on the unconstrained scale
+with analytic gradients, started from entry 78's posterior means. The FREE
+arm re-optimises the two start shapes; the FIXED arm holds them at entry
+78's values. The read was fixed before running: the hypothesis predicts FREE
+positive and FIXED negative, and anything else refutes it.
+
+Cells: the profile's peak `cycle_length` in hours, by quadratic
+interpolation through the best three grid points, and the step across the
+mesh change.
+
+| arm | `n_c` 384 | `n_c` 1024 | step |
+|---|---|---|---|
+| **FREE** (start re-optimised) | 41.078 | 41.460 | **+0.383** |
+| **FIXED** (start at entry 78's shapes) | 41.544 | 41.307 | **-0.237** |
+
+**CONFIRMED: freeing the start flips the sign.** The FREE arm moves +0.383 h
+and the FIXED arm -0.237 h over the same mesh change, on the same data, in
+the same model, with only the two start shapes treated differently.
+
+**And the FREE arm reproduces the MCMC**, which is what makes the profile
+trustworthy here: its peaks are 41.078 and 41.460 against the fits' 41.053
+(entry 82, good mode) and 41.474 (entry 80), agreeing to 0.03 h and 0.01 h.
+The implied starting-age sd at the peaks is 3.609 h and 4.797 h against the
+fits' 3.585 and 4.808. The profile is tracking the same surface the sampler
+explored.
+
+**What this settles.**
+
+- The real data's direction and the simulations' direction are not in
+  conflict and neither is wrong. **They are different experiments**, and
+  the thing that differs is whether the starting age distribution can
+  absorb the mesh change.
+- **The `n_c` bias evidence in "Choosing fit `n_c` from outside the data"
+  does not transfer to the entry-78 family**, which has a free start. That
+  includes the "risk is one-sided" argument, and the use of it on
+  2026-12-05 and 2026-12-06 to argue for a finer mesh. Both are withdrawn
+  as applied to this family; the section stands for what it measured, a
+  pinned-start model.
+- **The ncgap arm (SLURM 35623) inherits the problem.** It is gen 1024
+  fitted at 512 and 768 with `b_shape` fixed and `start_dist` 0, so it
+  fills the gap the notes documented but says nothing about `n_c` 768
+  against 1024 here. It must be written up as a pinned-start result.
+- The remaining arguments for any particular mesh are the Park et al.
+  anchor, which contains both 768 and 1024, and the convergence behaviour
+  of the ladder itself, which favours the interior rungs. Prediction
+  saturates and cannot choose. **So the mesh is currently chosen by
+  external measurement and sampler behaviour, not by any bias argument.**
+
+**The caveat this does not escape.** A profile with the other coordinates
+re-optimised is a penalised profile of the posterior, not a marginal, and
+its maximum is not the posterior mean -- only the direction of the shift
+between meshes, and the difference between the two arms within a mesh pair,
+are being read. The agreement with the MCMC in both arms' FREE peaks is
+evidence that this is not misleading here, not a licence to quote profile
+peaks as estimates.
 
 ## The `n_c` ladder, all four rungs: both ends fail at opposite boundaries, and `cycle_length` rises with the mesh
 
