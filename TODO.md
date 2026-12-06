@@ -89,9 +89,27 @@ takes `-f768`, and the guard that restricted a nonstandard fit `n_c` to gen
 384 now admits gen 1024 (a nonstandard PIN is still gen 384 only, since the
 pin levels were defined against that truth).
 
-**SLURM 35616, task 77 still running** at ~14.5 h, past twice entry 75's
-wall time, consistent with its circular phases mixing slowly as in entries
-63, 73 and 74.
+**SLURM 35616, task 77: CANNOT FINISH. Needs Lucas's say-so to cancel.**
+At 1 d 13:55 (37.9 h) chain 1 is at 340 of 1700 iterations and chains 4 and
+8 at 170. That projects **7.9 days for the fastest chain and 15.8 days for
+the slowest, against a 7-day walltime**, and a timed-out task writes
+nothing (`claude/gotchas.md`). It is holding 64 CPUs that the simulation
+work wants.
+
+The cost is not the combo count. 27 trajectory combos against entry 78's 14
+is 1.93x, but chain 1 is running at ~402 s per iteration against entry 78's
+~10.8 s, a factor of 37. The remaining ~19x is the sampler: at
+`max_treedepth` 12 a saturating iteration costs 4096 gradients against
+entry 78's 84, which is 49x. **So entry 77 is saturating treedepth**, the
+same geometry problem the circular parameters caused in entries 73 and 74.
+
+**What this means for the per-cohort phase.** It is not a walltime problem
+to be fixed by a longer `--time`: 27 `unit_vector[2]` phases at `n_c` 768
+are not samplable at this cost. If the per-cohort phase is still wanted,
+it needs a different parameterisation (the phase as a bounded real rather
+than a unit vector, or a non-centred form), or a coarser mesh, and either
+is a package change. The audit's item 4 argued for a per-COHORT phase on
+the evidence; nothing about that argument changes, only its feasibility.
 
 **SLURM 35616, tasks 77-79, submitted 2026-12-04** (Lucas: "6, then 3-5").
 Three fits, 8 pinned chains each, `--cpus-per-task=64 --mem=48G
