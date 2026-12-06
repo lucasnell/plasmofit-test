@@ -89,7 +89,18 @@ takes `-f768`, and the guard that restricted a nonstandard fit `n_c` to gen
 384 now admits gen 1024 (a nonstandard PIN is still gen 384 only, since the
 pin levels were defined against that truth).
 
-**SLURM 35616, task 77: CANNOT FINISH. Needs Lucas's say-so to cancel.**
+**SLURM 35616, task 77: CANCELLED 2026-12-06 on Lucas's instruction**
+("kill entry 77"). It wrote nothing, as a timed-out task would not have
+either. The diagnosis follows.
+
+**NEXT STUDY FIXED 2026-12-06 (Lucas).** Of the three candidates: (c) the
+EXPENSIVE ARM of the recovery test -- our own model fitted to the Pak
+generator's data -- as a FULL-MODEL study, truth from ENTRY 78, and NO
+per-cohort phase. That is the study tied to the project goal: it is the
+only one that says whether we are better than the method we are trying to
+beat, rather than how our own estimate moves.
+
+**SLURM 35616, task 77: the diagnosis (cancelled, see above).**
 At 1 d 13:55 (37.9 h) chain 1 is at 340 of 1700 iterations and chains 4 and
 8 at 170. That projects **7.9 days for the fastest chain and 15.8 days for
 the slowest, against a 7-day walltime**, and a timed-out task writes
