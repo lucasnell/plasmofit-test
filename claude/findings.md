@@ -7153,6 +7153,112 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+## The expensive arm, first read: our model recovers both truths, and the gate failure is an initialisation basin
+
+SLURM 35624, read 2026-12-07 with 14 of 24 replicates finished (7 at each
+truth, because the array alternates them). `_scripts/read-recovery-expensive.R`,
+output `_data/read-recovery-expensive-2026-12-07.txt`. The arm fits entry
+78's model to the datasets `_scripts/recovery-cheap-matched.R` already ran
+the current methods on, so the two are exactly paired.
+
+### The gate fails almost everywhere, and the reason is not interesting
+
+**1 of 14 passes**, max R-hat 12-34 elsewhere, zero divergences anywhere.
+The per-chain picture is unambiguous. Cells: each chain's posterior mean,
+for one representative fit (truth 38.8 h, replicate 1).
+
+| chains | `lp__` | `cycle_length` | `start_a` | `start_b` | `R` |
+|---|---|---|---|---|---|
+| 1, 3, 5, 6, 7, 8 | ~-453 | **38.77** | 1.11 | 3.11 | 14.7 |
+| 2, 4 | **~-1195** | 47.8 | **1.007** | **1.25** | 32 |
+
+The off chains are **~750 log units** worse, at a near-UNIFORM start with
+both shapes at their lower bound of 1, a 47.8 h cycle and an `R` of 32
+against a true ~15. That is the boundary attractor entry 81 hit at `n_c`
+1536. At 750 units it is not a competing explanation of the data; it is a
+basin some chains initialise into and never leave, because Stan's default
+init is uniform(-2, 2) on the unconstrained scale and that reaches the
+bound. Median `lp__` spread over 8 chains is 729.8 and the median fit
+retains 6 of 8.
+
+### Recovery, DIAGNOSTIC ONLY
+
+Restricted to chains within 20 log units of the best. That is a
+distribution given a mode, not a posterior, and an R-hat over chains
+selected for agreeing -- but a 750-unit gap makes the selection
+unambiguous in a way a 2-unit gap would not. Cells: bias in hours,
+estimate minus truth, positive = long, over 7 replicates; its standard
+error and sd over replicates; and how many retained-chain 95% intervals
+contain the truth.
+
+| truth | n | mean bias | se | sd | cover |
+|---|---|---|---|---|---|
+| 38.8 h | 7 | **+0.167** | 0.098 | 0.260 | 7/7 |
+| 41.4 h | 7 | **+0.143** | 0.077 | 0.205 | 6/7 |
+
+**Our model recovers both truths to within about 0.17 h.** Against the
+sine-wave on the SAME datasets (its 200-replicate precision set):
+
+| truth | ours (diagnostic) | sine-wave |
+|---|---|---|
+| 38.8 h | +0.167 | +0.169 |
+| 41.4 h | **+0.143** | **-1.618** |
+
+They match at 38.8 and we are eleven times better at 41.4.
+
+### This reverses the inversion argument of 2026-12-06
+
+That argument used the sine-wave's evidence alone: its 38.8 h inverts to a
+truth of 38.77 h, so "their estimate is self-consistent and ours is the one
+that needs explaining". With our model's bias now measured, both published
+numbers have to be explained together.
+
+| if the truth is | we would report | they would report | residual |
+|---|---|---|---|
+| **41.4 h** | ~41.54 (we got 41.36) | ~39.8 (they got 38.8) | **1.0 h, theirs** |
+| **38.8 h** | ~38.97 (we got 41.36) | ~38.97 (they got 38.8) | **2.4 h, ours** |
+
+**A truth near 41.4 leaves a 1.0 h residual and a truth near 38.8 leaves
+2.4 h**, so 41.4 is the better explanation of the pair by more than a
+factor of two. The remaining 1.0 h sits in the direction the generator's
+known flattery of the sine-wave would push: coherent phase helps a period
+estimator, and real phase spread should make their method report lower.
+
+### The confound this arm assumes away, and the arm added to fix it
+
+**The generator's mesh and the fit's mesh are both 768**, matched
+deliberately. `pak_simulate()`'s `n` is the same construct as `n_c` -- an
+Erlang development chain of `n` compartments traversed at rate `n`/alpha --
+so the generator's per-parasite cycle-duration CV is 1/sqrt(768) = 3.61%,
+exactly the fit's assumption.
+
+That hands our model a correct structural assumption the sine-wave is not
+given, and it assumes away the one setting known to move the answer: the
+`n_c` ladder shifts `cycle_length` 41.05 -> 41.58 h across 384 -> 1536 on
+real data. So **"+0.15 h bias" is conditional on knowing the mesh**, which
+on real data we do not -- Park et al.'s two replicates imply 450 and 1009.
+
+The mesh arm (`RECOV_ARM=mesh`) generates at **450 and 1009** at the 41.4 h
+truth and still fits at 768: a 1.71x overshoot and a 1.31x undershoot of
+the only external measurement of this quantity. Until it reads, the
+head-to-head above is conditional and must be labelled so.
+
+**Also not comparable to the audit's figure.** The original cheap arm ran
+at generating mesh 384; everything from 2026-12-06 onward runs at 768. The
+audit's "-0.07 h at entry 75's start" and the numbers here are different
+quantities and must not be set side by side.
+
+### The fix, and what is running
+
+`RECOV_INIT=interior` initialises only the two shared start shapes in the
+interval every real-data fit occupies (`start_a` 1.10-1.60, `start_beta`
+2.20-4.60), identical at both truths, leaving `cycle_length` and everything
+else to Stan. It does not touch the quantity being recovered. SLURM 35642
+tests it on the worst case, task 13, where 5 of 8 chains went bad.
+
+**No headline recovery claim is reportable until fits pass the gate on all
+8 chains.** Everything above is a diagnostic.
+
 ## The recovery test, cheap arm rebuilt: the sine-wave's bias is a wave, and on this generator Wockner et al.'s 38.8 h needs no explaining
 
 2026-12-06. `_scripts/recovery-gen.R` (the shared generator),

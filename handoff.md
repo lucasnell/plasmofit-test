@@ -2,6 +2,43 @@
 
 ## State of play right now — read this first
 
+**2026-12-07: the recovery test is the live work, and it is the study tied
+to the project goal.** Lucas fixed it on 12-06 as (c) the expensive arm --
+our model fitted to the Pak generator -- full model, truth from entry 78,
+no per-cohort phase, 12 replicates, later trimmed to 8 to buy a
+generating-mesh arm.
+
+*What it says so far, and none of it is reportable yet.* Our model recovers
+a 38.8 h truth to +0.167 h (se 0.098) and a 41.4 h truth to +0.143 h
+(se 0.077); the sine-wave on the SAME datasets gives +0.169 and -1.618. So
+a truth near 41.4 explains both published numbers with a 1.0 h residual
+against 2.4 h for a truth near 38.8 -- which REVERSES the inversion
+argument of 12-06, made before our own bias was measured.
+
+*Why it is not reportable.* 1 of 14 fits passes the gate. The off chains
+sit ~750 log units down at a near-uniform start with both shapes on their
+lower bound -- entry 81's boundary attractor, reached because Stan's
+default init is uniform(-2, 2) unconstrained. `RECOV_INIT=interior` fixes
+the init without touching `cycle_length`; SLURM 35642 is testing it on the
+worst case before the rerun.
+
+*The confound.* Generator mesh and fit mesh are both 768, so the model was
+handed a correct assumption the sine-wave was not, and the one setting
+known to move the answer was assumed away. The mesh arm generates at Park
+et al.'s 450 and 1009 and still fits at 768.
+
+*Also.* The cheap arm was rebuilt on entry 78's own fitted inoculum and now
+runs at generating mesh 768, so its numbers are NOT comparable with the
+2026-12-04 audit's, which were at 384. The sine-wave's bias is a smooth
+wave in the truth spanning 2.816 h over 38-44 h, not a constant and not a
+slope; two framings of mine (attenuation, then erratic) are withdrawn in
+`findings.md`.
+
+*Dead ends.* Entry 77 (per-cohort phase) cancelled -- treedepth saturation,
+8-16 days against a 7-day walltime. Entry 81 (`n_c` 1536) fails at the
+start family's uniform boundary. Entry 79 not reseeded (Lucas).
+
+
 **2026-12-04 (later): housekeeping cleared and THREE FITS RUNNING as SLURM
 35616** (Lucas: "6, then 3-5"). `TODO.md` has each one's design, cost and
 reading rule.

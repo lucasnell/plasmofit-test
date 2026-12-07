@@ -1,9 +1,26 @@
 # plasmofit — malaria within-host dynamics — index
 
-**Status as of 2026-12-04. SLURM 35616 RUNNING: entries 77, 78 and 79**
-(a per-cohort phase on entry 75; the 13-group rung of the `sd_iRBC` ladder;
-entry 71 with the per-series inoculum and nothing else). Designs, costs and
-reading rules in `TODO.md`. Read `claude/audit-2026-12-04.md` BEFORE
+**Status as of 2026-12-07. THE RECOVERY TEST IS THE LIVE WORK.** SLURM
+35624 (the expensive arm, 14 of 24 read) and 35642 (an initialisation
+test); a rerun with interior inits plus a generating-mesh arm is built and
+waiting on 35642. Designs, costs and reading rules in `TODO.md`.
+
+**The headline so far, DIAGNOSTIC ONLY.** Our model fitted to an
+independent generator recovers a 38.8 h truth to **+0.167 h (se 0.098)**
+and a 41.4 h truth to **+0.143 h (se 0.077)**, against the sine-wave's
++0.169 and **-1.618** on the same datasets. But **1 of 14 fits passes the
+gate**: the rest have 2-3 chains of 8 stuck ~750 log units down in a
+near-uniform-start basin, which is an initialisation failure, not a
+competing mode. No recovery claim is reportable until fits pass on all 8
+chains. The comparison is also conditional on a correctly specified mesh
+(generator and fit are both `n_c` 768), which the mesh arm now tests at
+Park et al.'s 450 and 1009. `claude/findings.md`, "The expensive arm,
+first read".
+
+**Entries 77 and 81 are dead ends as configured.** 77 (a per-cohort phase,
+27 `unit_vector[2]` phases at `n_c` 768) was cancelled: it saturated
+treedepth and projected 8-16 days against a 7-day walltime. 81 (`n_c`
+1536) failed with 2 chains at the start family's uniform boundary. Read `claude/audit-2026-12-04.md` BEFORE
 anything else: an independent agent re-derived the 2026-12-03/04 work and
 four claims are retracted, including the recovery test's headline; four of
 its code defects are now fixed and the rest are listed there.

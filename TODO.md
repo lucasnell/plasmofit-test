@@ -13,9 +13,16 @@ match where a thread exists. This file is the actionable layer. -->
 (`_scripts/read-nc-ladder-78.R`, `_data/read-nc-ladder-78-2026-12-06.txt`).
 82 (384) FAILS at 16.748, 78 (768) PASSES at 1.015, 80 (1024) PASSES at
 1.028, 81 (1536) FAILS at 23.804. Both failures are at opposite boundaries
-of the Beta start family. **Entry 80 is the best-justified fit in the
-project**: inside Park's 450-1009, passes with zero divergences, ties 78 on
-elpd. `cycle_length` 41.474 h. The ladder's `cycle_length` is linear in
+of the Beta start family. **CORRECTED 2026-12-06, after Lucas asked why
+1024 over 768: nothing prefers 1024.** This line first called entry 80
+"the best-justified fit in the project" because it "sits inside Park's
+450-1009" -- wrong twice, since Park's replicates imply 1009 and 450 so
+1024 is just ABOVE the upper one, and 768 is the MIDPOINT. On max R-hat
+(1.015 vs 1.028), min `n_eff` (363 vs 241), elpd (-692.1 vs -693.0), wall
+time (5.10 h vs 7.96 h) and distance from the start's uniform ceiling
+(65.3% vs 69.4%), **entry 78 is equal or better**. Entry 78 is the working
+fit; entry 80 is the mesh sensitivity. `cycle_length` 41.358 h (78) and
+41.474 h (80). The ladder's `cycle_length` is linear in
 1/sqrt(`n_c`) with R^2 0.9988 and extrapolates to 42.11 h, so the mesh moves
 the estimate AWAY from 38.8 h. Open after this:
 
