@@ -263,6 +263,32 @@ Lucas gets the email. Nothing to do until then.
 
 ### Do these first, in this order
 
+- [ ] **REGENERATE WITH PER-SERIES PHASE JITTER.** One experiment answers
+      two open questions at once. (1) The expensive arm's gate failures are
+      a boundary MODE, not an initialisation basin -- chains starting in
+      the interior still migrate to `start_a`/`start_b` at their lower
+      limit with a ~47.8 h cycle, and the real-data fits at the same
+      settings pass. The one structural difference is that the generator
+      gives every subject ONE noiseless trajectory, so the oscillation is
+      perfectly coherent and a flat-start/long-cycle alias may be
+      competitive in a way phase-spread data would wash out. UNTESTED.
+      (2) That same simplification flatters the PERIOD estimators -- the
+      sine-wave and peak-to-peak biases are all lower bounds -- so the
+      head-to-head understates our margin by an unknown amount.
+      `_scripts/recovery-gen.R` applies a per-series LEVEL only
+      (`lev[d$id]`); adding a per-series phase means shifting each series'
+      sampling times through `gen_mu` instead of sharing one `mu` vector.
+      Entry 63's per-unit phases span 7.75-38.92 h, which is the scale to
+      draw at. Do it AFTER the mesh arm.
+- [ ] **Pass `n` to the calibration.** `pak_f_for_G()` and `pak_p_for_G()`
+      default to `n = 384L` and `_scripts/recovery-gen.R` calls them
+      without it while the simulation runs at 768, so the realised
+      asymptotic growth is 15.9204 against the 16.0 asked for, -0.50%. The
+      fitted datasets are not invalidated -- the truth is the realised
+      value, which `_scripts/recovery-truth-R.R` computes from the
+      simulation -- but anything generated from here should pass `n`. DO
+      NOT edit `recovery-gen.R` while SLURM 35653 is reading it.
+
 - [ ] **THE SIMULATION EVIDENCE ON `n_c` DOES NOT TRANSFER, and the ncgap
       arm inherits the problem** (Lucas, 2026-12-06: the simulations "may
       not be capturing something important"). Every single-unit fit uses

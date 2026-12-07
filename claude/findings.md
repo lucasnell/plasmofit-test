@@ -7153,6 +7153,76 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+### CORRECTED 2026-12-07: the gate failure is a boundary MODE, not an initialisation basin
+
+The section above diagnosed the expensive arm's gate failures as chains
+initialising into a bad region and never leaving, and
+`_scripts/recovery-expensive.R` gained `RECOV_INIT=interior` on that
+reading -- initialising the two shared start shapes in the interval every
+real-data fit occupies, `start_a` 1.10-1.60 and `start_beta` 2.20-4.60.
+**The diagnosis was wrong and the fix does not work.**
+
+Task 13 (truth 38.8 h, replicate 7) refitted with interior inits, against
+the same dataset with Stan's default random inits. Cells: each chain's
+posterior mean.
+
+| | random init | interior init |
+|---|---|---|
+| chains within 20 log units of the best | 3 of 8 | **2 of 8** |
+| max R-hat | 29.671 | 27.143 |
+| off-mode `start_a`, `start_b` | 1.007, 1.25 | **1.007, 1.25** |
+| off-mode `cycle_length` | 47.76 h | **47.76 h** |
+| off-mode `R` | 32-35 | 32-36 |
+
+**Chains that START in the interior still migrate to the boundary during
+warmup and stay there**, 750 log units down. The inits are not being
+ignored: pinning `start_alpha` and `start_beta` to 1.30 and to 9.00 and
+reading draw 1 back reproduces them exactly, so `rstan` honours a PARTIAL
+init list and the argument took effect.
+
+So the right description is **a second mode at the start family's lower
+boundary** -- both Beta shapes pressed to their lower limit of 1, giving a
+near-uniform inoculum, with a ~47.8 h cycle and an `R` near 34 against a
+true 15.8. It is a property of the posterior on these data, not of where
+the sampler was put down, and warmup adaptation does not escape it. A
+longer walltime or a reseed will not fix it; `RECOV_INIT` remains in the
+script because it is harmless and documents what was tried, but it should
+not be described as a fix.
+
+This is the same boundary attractor entry 81 hit at `n_c` 1536 on the REAL
+data (`findings.md`, "The `n_c` ladder, all four rungs"), where two chains
+of eight went to `start_alpha` 1.011, `start_beta` 1.014 with a 46.9 h
+cycle. There the mesh was fine enough that the start had to approach
+uniform to supply the dispersion; here the mesh is 768, where the real-data
+fits are comfortable.
+
+### Why the simulated data trigger it and the real data do not: a hypothesis, untested
+
+Entries 75, 78 and 80 fit the real data at these settings and PASS, with
+`lp__` spreads under 2 over 8 chains. The simulated data differ from the
+real data in one structural way that is written into the generator and
+stated in `_scripts/recovery-gen.R`: **every simulated subject shares ONE
+noiseless trajectory**, differing only in level and observation noise. Real
+subjects differ in PHASE -- entry 63's per-unit phases span 7.75 to
+38.92 h.
+
+With identical phase the population oscillation is perfectly coherent, and
+a flat start with a long cycle may alias onto it in a way that phase-spread
+data would wash out. That would explain why a mode which costs 750 log
+units is nonetheless reachable and stable here and absent there.
+
+**This is a hypothesis and nothing in the project tests it.** It is
+checkable: regenerate with per-series phase jitter and refit. That would
+also relax the simplification which currently flatters the period
+estimators -- coherent phase makes a period estimator's task easier, so
+every bias measured for the sine-wave and peak-to-peak is a lower bound --
+so the two questions share one experiment. It is the obvious next thing
+after the mesh arm.
+
+Until then the recovery numbers stand as good-mode DIAGNOSTICS, with the
+750-unit separation making the chain selection unambiguous, and no
+headline recovery claim is reportable.
+
 ## Multiplication rate: what the generator's truth for `R` is, and how our model compares with Wockner et al.'s own estimators
 
 2026-12-07, Lucas: "how did our method perform compared to others in
