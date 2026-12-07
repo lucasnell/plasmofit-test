@@ -58,6 +58,10 @@ claude/references.md, not as authorship. -->
   - `claude/references.md` — external papers that bear on the model
   - `claude/ipm-decision.md` — the age-structure design decision: chain plus
     a parameter, or an IPM, with the floor argument that settles it
+  - `claude/recovery-test-map.md` — **the entry point for the recovery
+    test**, which is the live work: what the arms are called, every script
+    in both repos, the output-naming tokens, which older simulation
+    scripts are superseded, and what a write-up must not claim yet
   - `claude/start-dist-design.md` — the proposed shared, one-sided starting
     age distribution: what the inoculum pins, what it does not, and the
     open decisions

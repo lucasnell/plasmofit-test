@@ -214,6 +214,8 @@ mask is appropriate. The convergence gate is max R-hat < 1.05.
 - Simulation study report (2026-10-21, for Lucas, statistics explained):
   `reports/simstudy-2026-10-21.html`, published privately at
   https://claude.ai/artifact/7seQba92rjtufpQgHxWn3H
+- **The recovery test, which is the live work: `claude/recovery-test-map.md`**
+  — arm names, every script in both repos, naming tokens, and the caveats
 - Age-structure design decision and the validated prototype: `claude/ipm-decision.md`
 - Prior art on the same confound: Greischar & Childs (2023) *Trends
   Parasitol* 39(8). PDFs at the repo root as `mmcm.pdf` / `mmc1.pdf`,
