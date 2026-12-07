@@ -1,0 +1,87 @@
+DOES PMRLC's ERROR WAVE IN THE TRUTH?
+Generated 2026-12-07 11:56 by _scripts/recovery-wockner-grid.R
+================================================================================================================================== 
+
+1. THE TARGET DOES NOT MOVE. R0 = beta*f*exp(-muR*alpha) with f chosen
+   to hit the growth target, which makes R0 = pak_R0_from_G(G, n),
+   independent of the cycle length. Asserted across the grid so the
+   wave check cannot be an artefact of a moving target. PMR_circ, the
+   realised circulating growth a fit can see, DOES move and is shown.
+
+   R0 across the 13 truths: 15.8414 to 15.8414 (span 3.55e-15) -- constant
+   PMR_circ across the same truths: 14.141 to 16.059 (span 1.917)
+
+2. RUNNING 6 replicates at each of 13 truths.
+
+3. PMRLC ACROSS THE TRUTH GRID. Cells: the mean over replicates of the
+   per-replicate median over 177 subjects, with its standard error;
+   the bias against the CONSTANT R0, in percent; the median fitted
+   life cycle in hours and its error against the truth, for comparison
+   with the period wave; and the median fitted growth rate per day.
+
+   truth    PMRLC      se   bias vs R0     fitted lc   lc error    growth m
+    38.0    16.940   0.392      +6.93%       36.63      -1.37       0.792
+    38.5    18.562   0.658     +17.18%       36.66      -1.84       0.812
+    39.0    19.525   0.571     +23.26%       38.45      -0.55       0.795
+    39.5    19.082   0.725     +20.46%       39.51      +0.01       0.770
+    40.0    17.245   0.520      +8.86%       39.11      -0.89       0.745
+    40.5    16.148   0.429      +1.94%       38.96      -1.54       0.739
+    41.0    16.632   0.263      +4.99%       39.18      -1.82       0.737
+    41.5    16.722   0.281      +5.56%       40.06      -1.44       0.717
+    42.0    15.713   0.318      -0.81%       41.92      -0.08       0.673
+    42.5    13.702   0.266     -13.51%       43.22      +0.72       0.629
+    43.0    12.850   0.136     -18.88%       43.33      +0.33       0.609
+    43.5    12.889   0.200     -18.63%       43.96      +0.46       0.609
+    44.0    12.099   0.303     -23.62%       43.75      -0.25       0.591
+
+4. IS IT A WAVE? Cells: the span of PMRLC's bias over the grid; a
+   least-squares line through it and its largest residual, expressed
+   in units of a cell's own standard error; and how many of the
+   step-to-step changes reverse sign. A residual many standard errors
+   wide, with few sign reversals, is a smooth wave rather than noise
+   -- which is what the period estimator showed.
+
+   PMRLC bias span over the grid:      -23.62% to +23.26% (span 46.88 points)
+   least-squares line: slope -7.127 %/h, R^2 0.8050
+   largest residual: 15.50 points = 6.6 standard errors of its cell
+   step-to-step sign reversals: 5 of 11 steps
+   typical cell standard error: 2.01 percentage points
+
+   For comparison, the CYCLE LENGTH estimator over the same grid
+   (`_data/recovery-cheap-matched-2026-12-06.txt`) spans 2.816 h with
+   residuals up to 75 standard errors and 4 of 11 sign reversals.
+
+5. WHERE THE TREND COMES FROM. PMRLC = 10^(m * period) with both
+   fitted. If both were recovered exactly, PMRLC would equal the
+   constant R0 at every truth. The TRUE growth rate is not constant:
+   a fixed per-cycle multiplication spread over a longer cycle is
+   slower per day, so m_true = log10(R0) / (cl/24). Cells: the true
+   growth rate; the fitted one; their ratio; the true and fitted
+   period as a ratio; and the product of the two ratios, which is
+   what PMRLC's bias is on the log scale. A product above 1 means the
+   two errors compound rather than cancel.
+
+   truth   m_true   m_fit   m ratio   lc ratio   log-scale product
+    38.0   0.7578  0.7915    1.0445     0.9639              1.0068
+    38.5   0.7479  0.8116    1.0852     0.9523              1.0334
+    39.0   0.7383  0.7953    1.0772     0.9859              1.0620
+    39.5   0.7290  0.7697    1.0558     1.0004              1.0562
+    40.0   0.7199  0.7448    1.0347     0.9776              1.0115
+    40.5   0.7110  0.7394    1.0400     0.9620              1.0005
+    41.0   0.7023  0.7373    1.0498     0.9557              1.0033
+    41.5   0.6939  0.7175    1.0341     0.9654              0.9983
+    42.0   0.6856  0.6733    0.9820     0.9982              0.9802
+    42.5   0.6775  0.6289    0.9283     1.0169              0.9440
+    43.0   0.6697  0.6089    0.9092     1.0076              0.9161
+    43.5   0.6620  0.6086    0.9193     1.0105              0.9290
+    44.0   0.6544  0.5909    0.9029     0.9943              0.8978
+
+   The product is what multiplies log10(R0), so a value of 1.10 means
+   PMRLC overstates R0 by a factor 10^(0.10 * log10(R0)) = R0^0.10.
+
+   CAVEAT. Same generator simplification as everywhere else: every
+   simulated subject shares one noiseless trajectory and differs only
+   in level and noise, so a growth-rate fit is cleaner here than on
+   real data.
+
+DONE

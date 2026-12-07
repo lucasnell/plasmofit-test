@@ -7258,6 +7258,91 @@ makes a growth-rate fit cleaner than reality, so their methods are shown
 at their best here and ours gains nothing comparable, since it does not
 read growth off an oscillation.
 
+### PMRLC's error across the truth grid: a steep TREND, not the period estimator's wave
+
+Lucas, 2026-12-07: "whether PMRLC changes across the same cycle lengths
+used to find the wave with their cycle_length estimator".
+`_scripts/recovery-wockner-grid.R`, output
+`_data/recovery-wockner-grid-2026-12-07.txt`. Same 13 truths from 38 to
+44 h in 0.5 h steps, 6 replicates each, the same driver through
+`wockner-sinewave.R`.
+
+**The test is clean because the target does not move.** `f` is chosen to
+hit the growth target, so `R0 = pak_R0_from_G(G, n)` exactly, independent
+of the cycle length; the script asserts it is constant across the grid to
+better than 1e-9. Any variation in PMRLC's bias is therefore the
+estimator, with nothing shifting underneath it. The observable `PMR_circ`
+does move, by contrast, over 14.5 to 16.0.
+
+Cells: the mean over 6 replicates of each replicate's median over 177
+subjects; the bias against the constant R0 in percent; and the median
+fitted life cycle against the truth.
+
+| truth | PMRLC | se | bias vs R0 | fitted lc | lc error |
+|---|---|---|---|---|---|
+| 38.0 | 16.940 | 0.392 | +6.93% | 36.63 | -1.37 |
+| 38.5 | 18.562 | 0.658 | +17.18% | 36.66 | -1.84 |
+| 39.0 | 19.525 | 0.571 | **+23.26%** | 38.45 | -0.55 |
+| 39.5 | 19.082 | 0.725 | +20.46% | 39.51 | +0.01 |
+| 40.0 | 17.245 | 0.520 | +8.86% | 39.11 | -0.89 |
+| 40.5 | 16.148 | 0.429 | +1.94% | 38.96 | -1.54 |
+| 41.0 | 16.632 | 0.263 | +4.99% | 39.18 | -1.82 |
+| 41.5 | 16.722 | 0.281 | +5.56% | 40.06 | -1.44 |
+| 42.0 | 15.713 | 0.318 | **-0.81%** | 41.92 | -0.08 |
+| 42.5 | 13.702 | 0.266 | -13.51% | 43.22 | +0.72 |
+| 43.0 | 12.850 | 0.136 | -18.88% | 43.33 | +0.33 |
+| 43.5 | 12.889 | 0.200 | -18.63% | 43.96 | +0.46 |
+| 44.0 | 12.099 | 0.303 | **-23.62%** | 43.75 | -0.25 |
+
+**It is a different shape from the period estimator's.** The bias spans
+**46.9 percentage points, -23.6% to +23.3%**, and is dominated by a steep
+monotone TREND: least squares gives **-7.13% per hour of truth with R^2
+0.805**. The period estimator over the same grid had no such trend -- its
+reported-against-truth slope is 1.111, i.e. roughly the identity -- and
+was pure wiggle.
+
+**A real wave sits on top of the trend.** The largest residual from that
+line is 15.50 percentage points, **6.6 times its cell's standard error**,
+with 5 of 11 step-to-step sign reversals and a typical cell standard error
+of 2.01 points. So the departure from a straight line is deterministic, as
+it was for the period, just smaller relative to the trend. (The period
+estimator's residuals reached 75 standard errors.)
+
+**PMRLC is unbiased only near a 41.9 h truth**, where the bias crosses
+zero, and reaches +/- 20% within about 3 h either side. At Wockner et
+al.'s own 38.8 h it would overstate R0 by roughly 20%; at our 41.4 h by
+about 5%.
+
+#### Why: the growth rate, not the period
+
+PMRLC = 10^(m * period), both fitted. If both were exact, PMRLC would be
+R0 at every truth. The TRUE growth rate is not constant across the grid --
+a fixed per-cycle multiplication spread over a longer cycle is slower per
+day, so m_true = log10(R0) / (cl/24). Cells: the ratio of the fitted to
+the true growth rate, the ratio of the fitted to the true period, and
+their product, which is what multiplies log10(R0).
+
+| truth | m ratio | lc ratio | product |
+|---|---|---|---|
+| 38.0 | **1.0445** | 0.9639 | 1.0068 |
+| 39.0 | **1.0772** | 0.9859 | 1.0620 |
+| 41.0 | 1.0498 | 0.9557 | 1.0033 |
+| 42.0 | 0.9820 | 0.9982 | 0.9802 |
+| 43.0 | **0.9092** | 1.0076 | 0.9161 |
+| 44.0 | **0.9029** | 0.9943 | 0.8978 |
+
+**The growth rate carries it.** Its ratio runs 1.045 down to 0.903 across
+the grid -- overestimated at short truths, underestimated at long -- while
+the period ratio stays within 0.956 to 1.017. The two errors do not
+cancel; the product tracks the bias. So PMRLC inherits little of the
+period's wave and most of a separate, larger problem in the growth term.
+
+That matters for how the comparison is read. Our model's `R` is biased
+-2.3% to -2.8% and barely moves between the two truths; PMRLC's bias moves
+by 18 percentage points between them. A gap quoted at a single truth
+understates how much more stable ours is across the range the truth
+plausibly occupies.
+
 ## The expensive arm, first read: our model recovers both truths, and the gate failure is an initialisation basin
 
 SLURM 35624, read 2026-12-07 with 14 of 24 replicates finished (7 at each
