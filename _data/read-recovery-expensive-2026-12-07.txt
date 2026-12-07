@@ -1,0 +1,65 @@
+THE EXPENSIVE ARM OF THE RECOVERY TEST, READ AS IT LANDS
+Generated 2026-12-07 05:47 by _scripts/read-recovery-expensive.R
+======================================================================================================================== 
+
+Finished: 14 of 24. Outstanding tasks: 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+
+1. EVERY FINISHED REPLICATE. Cells: max R-hat over all monitored
+   quantities (gate < 1.05); how many of the 8 chains are within 20
+   log units of the best, and the lp__ spread over all 8; max R-hat
+   over the model's own parameters on the retained chains; the
+   recovered cycle_length in hours over ALL chains and over the
+   retained ones, with the retained 2.5-97.5%% interval; and the bias
+   of each, estimate minus truth.
+
+   task truth rep   R-hat(8)  good   lp gap  R-hat(good)   cl(all)  bias(all)   cl(good)  bias(good)   [2.5%, 97.5%] good
+      1  38.8   1     30.078 F  6/8    742.4        1.049    41.025     +2.225     38.765      -0.035   [ 38.381,  39.211]
+      3  38.8   2     33.671 F  5/8    755.0        1.065    42.344     +3.544     39.083      +0.283   [ 38.691,  39.493]
+      5  38.8   3     28.540 F  6/8    719.7        1.080    41.416     +2.616     38.933      +0.133   [ 38.519,  39.405]
+      7  38.8   4     22.614 F  7/8    714.9        1.014    40.222     +1.422     39.142      +0.342   [ 38.751,  39.544]
+      9  38.8   5     28.797 F  6/8    740.0        1.039    41.094     +2.294     38.494      -0.306   [ 38.058,  39.031]
+     11  38.8   6     26.656 F  6/8    678.0        1.027    41.284     +2.484     39.111      +0.311   [ 38.689,  39.571]
+     13  38.8   7     29.671 F  3/8    749.6        1.052    44.839     +6.039     39.239      +0.439   [ 38.730,  39.775]
+      2  41.4   1      1.056 F  8/8      1.4        1.055    41.929     +0.529     41.929      +0.529   [ 41.490,  42.417]
+      4  41.4   2     27.973 F  6/8   1040.6        1.038    41.912     +0.512     41.540      +0.140   [ 41.221,  41.945]
+      6  41.4   3      1.049 P  8/8      1.1        1.049    41.269     -0.131     41.269      -0.131   [ 41.002,  41.627]
+      8  41.4   4     26.750 F  6/8    981.7        1.071    41.824     +0.424     41.419      +0.019   [ 41.152,  41.758]
+     10  41.4   5     12.386 F  6/8    205.2        1.054    40.146     -1.254     41.546      +0.146   [ 41.176,  42.024]
+     12  41.4   6     19.220 F  6/8    606.3        1.022    40.385     -1.015     41.625      +0.225   [ 41.289,  42.057]
+     14  41.4   7     31.328 F  5/8   1172.4        1.018    41.188     -0.212     41.476      +0.076   [ 41.194,  41.839]
+
+2. THE GATE, which is the honest verdict. Cells: how many finished
+   fits pass max R-hat < 1.05 on all 8 chains, and how many would pass
+   on their retained chains alone -- the second is not a convergence
+   statement, it is an agreement statistic over chains chosen for
+   agreeing.
+
+   pass on all 8 chains:        1 of 14
+   would pass on retained only: 8 of 14
+   median lp__ spread over 8 chains: 729.8; median retained 6 of 8
+
+3. RECOVERY, DIAGNOSTIC ONLY. Bias in hours, estimate minus truth,
+   positive = long, over the retained chains. Cells: replicates
+   finished at that truth; mean bias and its standard error over
+   replicates; the replicate sd; the range; and how many of the
+   retained-chain 95%% intervals contain the truth.
+
+   truth    n   mean bias       se        sd        min        max   cover
+    38.8    7      +0.167    0.098     0.260     -0.306     +0.439   7/7
+    41.4    7      +0.143    0.077     0.205     -0.131     +0.529   6/7
+
+4. THE COMPARISON THE STUDY EXISTS FOR, on the SAME datasets.
+   Cells: the truth; our model's mean recovered cycle_length over the
+   finished replicates (retained chains, DIAGNOSTIC); the sine-wave's
+   over its 200-replicate precision set from
+   `_data/recovery-cheap-matched-2026-12-06.txt`; and each one's bias.
+
+   truth    ours (diagnostic)   bias     sine-wave   bias
+    38.8              38.967  +0.167      38.969  +0.169
+    41.4              41.543  +0.143      39.782  -1.618
+
+   Read nothing final from this: our column is a good-mode diagnostic
+   and the sine-wave column is a posterior-free point estimate with no
+   convergence question attached. They are not yet on equal footing.
+
+DONE

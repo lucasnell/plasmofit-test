@@ -99,14 +99,21 @@ prior_args <- switch(PRIOR,
 
 TASK <- as.integer(Sys.getenv("SLURM_ARRAY_TASK_ID", "1"))
 cell <- task_cell(TASK)
-TOK  <- sprintf("%s-%s", cell_token(cell), PRIOR)
+## The TOKEN carries the init scheme, so an interior-init rerun writes to
+## NEW names and cannot overwrite the random-init run already on disk. The
+## untagged names belong to the first run, which the 2026-12-07 diagnostic
+## read is built from.
+INIT <- Sys.getenv("RECOV_INIT", "random")
+stopifnot(INIT %in% c("random", "interior"))
+TOK  <- sprintf("%s-%s%s", cell_token(cell), PRIOR,
+                if (INIT == "interior") "-init" else "")
 fit_path   <- sprintf("%sfit-%s.rds", OUT, TOK)
 data_path  <- sprintf("%sdata-%s.rds", OUT, TOK)
 sum_path   <- sprintf("%ssum-%s.rds", OUT, TOK)
 chain_path <- function(k) sprintf("%schain-%s-c%d.rds", OUT, TOK, k)
 
 build <- function() {
-    gd <- gen_data(cell$cl, cell$rep)
+    gd <- gen_data(cell$cl, cell$rep, cell$gen_nc)
     d <- do.call(archer_stan_data,
                  c(list(data = gd$d, series = "id", time = "time",
                         abundance = "para", grp_init = "inoc",
@@ -122,8 +129,8 @@ build <- function() {
     list(d = d, gd = gd)
 }
 
-cat(sprintf("recovery-expensive: task %d -> truth %.1f h, replicate %d, prior %s\n",
-            TASK, cell$cl, cell$rep, PRIOR))
+cat(sprintf("recovery-expensive: arm %s, task %d -> truth %.1f h, gen n_c %d, fit n_c 768, replicate %d, prior %s, init %s\n",
+            cell$arm, TASK, cell$cl, cell$gen_nc, cell$rep, PRIOR, INIT))
 
 if (MODE == "check") {
     b <- build(); d <- b$d
@@ -161,8 +168,32 @@ if (MODE == "chain") {
     stopifnot(k >= 1L, k <= N_CHAINS)
     if (file.exists(chain_path(k))) { cat("  chain", k, "exists; skipping\n"); quit(save = "no") }
     b <- build()
+    ## RECOV_INIT=interior (added 2026-12-07). The first run failed the gate
+    ## in 13 of 14 finished fits, and the per-chain picture is unambiguous:
+    ## the off chains sit ~750 log units below the rest at a near-UNIFORM
+    ## start (start_a ~1.007, start_b ~1.25, both at their lower bound of 1)
+    ## with cycle_length ~47.8 h and R ~32 against a true ~15. That is the
+    ## boundary attractor entry 81 hit at n_c 1536. At 750 units it is not a
+    ## competing explanation of the data; it is a basin some chains
+    ## initialise into and never leave, since Stan's default init is
+    ## uniform(-2, 2) on the unconstrained scale and that reaches the bound.
+    ##
+    ## The fix initialises the two SHARED start shapes in the interior and
+    ## leaves every other parameter to Stan. The interval is where every
+    ## real-data fit in this family sits (start_a 1.03-1.17, start_b
+    ## 2.5-4.8 in entries 75, 78, 80 and 82), it is the SAME at both truths
+    ## so it cannot bias the truth comparison, the chains stay dispersed
+    ## within it, and it does not touch cycle_length, the quantity being
+    ## recovered.
+    ini <- "random"
+    if (INIT == "interior") {
+        set.seed(SEED0 + 1000L * TASK + k)
+        ini <- list(list(start_alpha = array(runif(1, 1.10, 1.60), 1),
+                         start_beta  = array(runif(1, 2.20, 4.60), 1)))
+    }
     f <- archer_fit(b$d, model = "pooled_both", chains = 1L, iter = ITER,
                     warmup = WARMUP, seed = SEED0 + TASK, chain_id = k,
+                    init = ini,
                     control = list(adapt_delta = 0.99, max_treedepth = 12))
     saveRDS(list(fit = f, d = b$d, cell = cell, chain = k, prior = PRIOR,
                  truth = cell$cl), chain_path(k))
@@ -187,7 +218,8 @@ if (MODE == "merge") {
     et <- rstan::get_elapsed_time(f)
     lp <- apply(rstan::extract(f, "lp__", permuted = FALSE)[, , 1, drop = FALSE], 2, mean)
     row <- data.frame(
-        task = TASK, truth = cell$cl, rep = cell$rep, prior = PRIOR,
+        task = TASK, arm = cell$arm, truth = cell$cl, gen_nc = cell$gen_nc,
+        rep = cell$rep, prior = PRIOR, init = INIT,
         max_rhat = max(rh), min_neff = min(s[is.finite(s[, "n_eff"]), "n_eff"]),
         divergent = sum(unlist(lapply(sp, \(x) x[, "divergent__"]))),
         lp_spread = diff(range(lp)),
@@ -201,10 +233,11 @@ if (MODE == "merge") {
     saveRDS(row, sum_path)
 
     ## one human-readable line per finished replicate, appended immediately
-    line <- sprintf("%s  task %2d  truth %5.1f  rep %2d  %s  cl %7.3f [%7.3f, %7.3f]  bias %+6.3f  cover %d  Rhat %6.3f  div %4d  %5.2f h",
-                    format(Sys.time(), "%Y-%m-%d %H:%M"), TASK, cell$cl, cell$rep,
-                    PRIOR, row$cl_mean, row$cl_lo, row$cl_hi, row$bias,
-                    row$covers, row$max_rhat, row$divergent, row$wall_h)
+    line <- sprintf("%s  %-4s task %2d  truth %5.1f  gen_nc %4d  rep %2d  %s/%s  cl %7.3f [%7.3f, %7.3f]  bias %+6.3f  cover %d  Rhat %6.3f  div %4d  %5.2f h",
+                    format(Sys.time(), "%Y-%m-%d %H:%M"), cell$arm, TASK, cell$cl,
+                    cell$gen_nc, cell$rep, PRIOR, INIT, row$cl_mean, row$cl_lo,
+                    row$cl_hi, row$bias, row$covers, row$max_rhat, row$divergent,
+                    row$wall_h)
     cat(line, "\n", sep = "", file = PROG, append = TRUE)
     cat(line, "\n")
     quit(save = "no")

@@ -77,3 +77,4 @@ unitsim/
 !nc-direction-mechanism-*.txt
 !recovery-cheap-matched-*.txt
 !recovery-expensive-progress.txt
+!read-recovery-expensive-*.txt

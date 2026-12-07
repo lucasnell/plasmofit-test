@@ -58,8 +58,23 @@
 
 suppressPackageStartupMessages({library(readr); library(dplyr)})
 
+## ARMS (Lucas, 2026-12-07, option 3).
+##   main  the head-to-head: 2 truths x NREP replicates, generator mesh
+##         equal to the fit mesh of 768.
+##   mesh  the misspecification arm, which the head-to-head assumes away.
+##         ONE truth (41.4 h, ours) generated at Park et al.'s two
+##         synchronized replicates -- `n_c` 450 and 1009 -- and still
+##         FITTED at 768. That is a 1.71x overshoot and a 1.31x undershoot,
+##         the two ends of the only external measurement of this quantity.
+##         Without it, "we recover the truth" is conditional on knowing the
+##         mesh, which on real data we do not: the `n_c` ladder moves
+##         `cycle_length` 41.05 -> 41.58 h across 384 -> 1536.
+ARM      <- Sys.getenv("RECOV_ARM", "main")
+stopifnot(ARM %in% c("main", "mesh"))
 TRUTHS   <- c(38.8, 41.4)
-NREP     <- as.integer(Sys.getenv("RECOV_NREP", "12"))
+MESH_CL  <- 41.4
+MESH_NC  <- c(450L, 1009L)
+NREP     <- as.integer(Sys.getenv("RECOV_NREP", if (ARM == "main") "8" else "6"))
 GEN_BETA <- 22
 GEN_G    <- 16
 GEN_NC   <- 768L
@@ -94,34 +109,50 @@ stopifnot(nrow(RAW) == 1130L, length(unique(RAW$id)) == 177L,
 OT  <- sort(unique(RAW$time))
 IDS <- unique(RAW$id)
 
-## task index -> (truth, replicate), truths interleaved
+## task index -> cell. In BOTH arms the two levels of the varying factor
+## alternate, so one level never finishes all its replicates before the
+## other starts: odd tasks take level 1, even tasks level 2, and after any
+## even number of completions the two are level. In `main` the factor is
+## the truth; in `mesh` it is the generating mesh at a fixed truth.
 task_cell <- function(t) {
     t <- as.integer(t)
     stopifnot(t >= 1L, t <= 2L * NREP)
     i <- ((t - 1L) %% 2L) + 1L
-    list(truth_i = i, cl = TRUTHS[i], rep = ((t - 1L) %/% 2L) + 1L, task = t)
+    rep <- ((t - 1L) %/% 2L) + 1L
+    if (ARM == "main")
+        list(arm = "main", truth_i = i, cl = TRUTHS[i], gen_nc = GEN_NC,
+             rep = rep, task = t)
+    else
+        list(arm = "mesh", truth_i = 1L, cl = MESH_CL, gen_nc = MESH_NC[i],
+             rep = rep, task = t)
 }
+## The token carries the generating mesh only when it is NOT the fit mesh,
+## so every `main` name is unchanged from the first run and nothing on disk
+## can be overwritten by the new arms.
 cell_token <- function(cell)
-    sprintf("cl%s-rep%02d", sub("[.]", "p", format(cell$cl, nsmall = 1)), cell$rep)
+    sprintf("cl%s%s-rep%02d", sub("[.]", "p", format(cell$cl, nsmall = 1)),
+            if (identical(as.integer(cell$gen_nc), GEN_NC)) ""
+            else sprintf("-g%d", cell$gen_nc),
+            cell$rep)
 
 ## The noiseless circulating trajectory at a truth, parasites per mL at OT.
 ## Memoised: there are only two distinct trajectories, and the cheap arm
 ## asks for them hundreds of times.
 .MU_CACHE <- new.env(parent = emptyenv())
-gen_mu <- function(cl) {
-    key <- format(cl, nsmall = 4)
+gen_mu <- function(cl, gen_nc = GEN_NC) {
+    key <- paste(format(cl, nsmall = 4), as.integer(gen_nc))
     if (!is.null(.MU_CACHE[[key]])) return(.MU_CACHE[[key]])
-    v <- gen_mu_raw(cl)
+    v <- gen_mu_raw(cl, gen_nc)
     .MU_CACHE[[key]] <- v
     v
 }
-gen_mu_raw <- function(cl) {
+gen_mu_raw <- function(cl, gen_nc = GEN_NC) {
     f <- pak_f_for_G(GEN_G, GEN_BETA, cl / 24)
     if (!is.finite(f) || f > 0.85)
         stop("truth ", cl, " needs invasion fraction ", round(f, 3), " > 0.85")
     p <- pak_p_for_G(GEN_G, GEN_BETA, cl / 24)
     s <- pak_simulate(cl, NA, GEN_BETA, T0, START_A, START_B, START_W,
-                      GEN_NC, 240, 1 / 60, p = p, out_times = OT)
+                      as.integer(gen_nc), 240, 1 / 60, p = p, out_times = OT)
     yh <- setNames(s$circulating * 1000, s$time)
     mu <- log10(yh[as.character(OT)])
     stopifnot(all(is.finite(mu)))
@@ -131,8 +162,8 @@ gen_mu_raw <- function(cl) {
 
 ## One replicate's data: the real rows with `para` replaced by simulated
 ## values. Deterministic in (cl, rep) alone, independent of call order.
-gen_data <- function(cl, rep) {
-    g <- gen_mu(cl)
+gen_data <- function(cl, rep, gen_nc = GEN_NC) {
+    g <- gen_mu(cl, gen_nc)
     set.seed(REP_SEEDS[rep])
     lev <- setNames(rnorm(length(IDS), 0, SD_LEV), IDS)
     d <- RAW
