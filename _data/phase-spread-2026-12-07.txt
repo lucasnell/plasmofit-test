@@ -1,0 +1,114 @@
+PHASE SPREAD IMPLIED BY THE PER-UNIT FITS
+Generated 2026-12-07 14:05 by _scripts/phase-spread.R
+======================================================================================================================== 
+
+ENTRY 63 (np_start13phase_ncp_ad99_nc384_t), start_dist 4, windowed start at a per-unit phase, 14 units, mean cycle_length 40.839 h
+
+1. THE UNITS. Cells: each unit's posterior circular mean phase as a
+   fraction of a cycle and in hours; its own posterior circular sd in
+   hours; and its separation from the overall circular mean, measured
+   the SHORT way round, which is at most half a cycle.
+
+   unit   phase (frac)   phase (h)   post sd (h)   from mean (h)
+      6         0.0165       0.675         3.367           2.346
+     11         0.0271       1.105         3.713           2.776
+      7         0.0609       2.488         2.552           4.159
+      3         0.8752      35.743         3.861           3.426
+     13         0.9007      36.785         3.080           2.384
+      2         0.9143      37.340         2.927           1.828
+      1         0.9243      37.747         2.378           1.422
+     12         0.9354      38.202         2.563           0.967
+      9         0.9471      38.681         1.785           0.488
+      5         0.9489      38.754         2.939           0.414
+     14         0.9579      39.118         1.778           0.050
+      4         0.9615      39.266         2.891           0.098
+     10         0.9789      39.977         2.210           0.808
+      8         0.9826      40.127         3.393           0.959
+
+2. THE SPREAD. Cells: the circular mean; the circular sd (Mardia,
+   sqrt(-2 log Rbar)); the mean resultant length Rbar, which is 1 for
+   identical phases and 0 for phases spread evenly round the cycle;
+   the largest separation between ANY TWO units the short way round;
+   and the LINEAR min-to-max for continuity with the old note, which
+   is the number that should not be quoted.
+
+   circular mean                 39.168 h  (fraction 0.9591)
+   circular sd                    2.007 h  (4.9% of a cycle)
+   mean resultant length Rbar    0.9534
+   largest pairwise separation    7.585 h  (max possible 20.420 h)
+   LINEAR min-to-max             39.452 h  (0.675 to 40.127 h) -- misleading
+
+3. HOW MUCH IS REAL. A spread of point estimates is inflated by each
+   unit's own uncertainty. Cells: the between-unit circular variance
+   (circular sd squared, in h^2); the mean within-unit posterior
+   circular variance; their difference, floored at zero; and the
+   noise-corrected sd. A corrected sd near zero would mean the units
+   are consistent with sharing one phase.
+
+   between-unit variance           4.0299 h^2  (sd 2.007 h)
+   mean within-unit variance       8.3260 h^2  (sd 2.885 h)
+   corrected between variance      0.0000 h^2
+   NOISE-CORRECTED phase sd         0.000 h  (0.0% of a cycle)
+   ratio of between to within sd     0.70
+
+-------------------------------------------------------------------------------------------------------------- 
+
+ENTRY 54 (np_wide_total0_nc384_t), start_dist 0, wrapped Beta over the whole cycle, 14 units, mean cycle_length 41.815 h
+
+1. THE UNITS. Cells: each unit's posterior circular mean phase as a
+   fraction of a cycle and in hours; its own posterior circular sd in
+   hours; and its separation from the overall circular mean, measured
+   the SHORT way round, which is at most half a cycle.
+
+   unit   phase (frac)   phase (h)   post sd (h)   from mean (h)
+     14         0.0907       3.792         6.365           9.829
+      6         0.1398       5.846         4.805           7.776
+      2         0.1441       6.027         5.686           7.594
+     11         0.1469       6.142         5.121           7.479
+      7         0.2129       8.904         3.732           4.717
+     10         0.3362      14.058         3.915           0.437
+      8         0.3589      15.007         6.580           1.386
+      9         0.3633      15.190         3.399           1.569
+      1         0.4097      17.132         4.376           3.511
+     12         0.4216      17.631         3.756           4.010
+      5         0.4274      17.873         4.420           4.251
+      4         0.4422      18.492         4.361           4.871
+      3         0.4643      19.416         4.583           5.795
+     13         0.4662      19.493         4.489           5.872
+
+2. THE SPREAD. Cells: the circular mean; the circular sd (Mardia,
+   sqrt(-2 log Rbar)); the mean resultant length Rbar, which is 1 for
+   identical phases and 0 for phases spread evenly round the cycle;
+   the largest separation between ANY TWO units the short way round;
+   and the LINEAR min-to-max for continuity with the old note, which
+   is the number that should not be quoted.
+
+   circular mean                 13.621 h  (fraction 0.3257)
+   circular sd                    5.816 h  (13.9% of a cycle)
+   mean resultant length Rbar    0.6826
+   largest pairwise separation   15.701 h  (max possible 20.908 h)
+   LINEAR min-to-max             15.701 h  (3.792 to 19.493 h) -- misleading
+
+3. HOW MUCH IS REAL. A spread of point estimates is inflated by each
+   unit's own uncertainty. Cells: the between-unit circular variance
+   (circular sd squared, in h^2); the mean within-unit posterior
+   circular variance; their difference, floored at zero; and the
+   noise-corrected sd. A corrected sd near zero would mean the units
+   are consistent with sharing one phase.
+
+   between-unit variance          33.8255 h^2  (sd 5.816 h)
+   mean within-unit variance      22.8015 h^2  (sd 4.775 h)
+   corrected between variance     11.0239 h^2
+   NOISE-CORRECTED phase sd         3.320 h  (7.9% of a cycle)
+   ratio of between to within sd     1.22
+
+-------------------------------------------------------------------------------------------------------------- 
+
+FOR CONTEXT. The 2026-12-04 audit retracted the PER-SERIES phase on
+exactly this correction: an observed sd of 3.51 h against an rms
+sampling se of 2.72 h leaves 2.22 h, and the WITHIN-COHORT component
+vanishes entirely, so the evidence supports a per-COHORT phase and not
+a per-series one. The units here are `grp_init`, trial x inoculum,
+which is coarser than cohort.
+
+DONE

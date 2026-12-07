@@ -1,0 +1,62 @@
+NUISANCE RECOVERY IN THE EXPENSIVE ARM
+Generated 2026-12-07 14:48 by _scripts/recovery-nuisance.R
+============================================================================================================================= 
+
+Truths, all from entry 78's posterior and set in recovery-gen.R:
+   start_alpha 1.0510   start_beta 3.1890   sd_iRBC 0.3973 (homogeneous)
+   sigma_total0 0.4197   delta_total0 -1.2248
+
+1. PER REPLICATE, 16 fitted. Cells: posterior mean over good-mode
+   chains. `start_a`/`start_b` are the two shared Beta shapes;
+   `sd_iRBC` is summarised over the fit's 13 trial groups, whose truth
+   is one number for all of them.
+
+   truth rep good  start_a  start_b   sd_iRBC mean   (min-max)        sigma_total0  delta_total0
+    38.8   1  6/8   1.1082   3.1186        0.3813   (0.336-0.414)       0.4380       -1.0972
+    38.8   2  5/8   1.1034   2.8162        0.3668   (0.341-0.392)       0.4275       -1.2508
+    38.8   3  6/8   1.1313   3.2204        0.3796   (0.329-0.457)       0.3974       -1.0890
+    38.8   4  7/8   1.0661   2.7556        0.3883   (0.286-0.490)       0.4186       -1.2748
+    38.8   5  6/8   1.2369   4.1919        0.4001   (0.299-0.459)       0.4340       -1.0274
+    38.8   6  6/8   1.1008   2.7313        0.4030   (0.310-0.469)       0.4145       -1.1950
+    38.8   7  3/8   1.2653   2.9362        0.3788   (0.303-0.446)       0.3997       -1.1972
+    38.8   8  5/8   1.2952   3.0685        0.3990   (0.337-0.528)       0.4098       -1.0668
+    41.4   1  8/8   1.2007   2.7007        0.3806   (0.334-0.421)       0.4363       -1.1264
+    41.4   2  6/8   1.1412   3.3045        0.3673   (0.343-0.394)       0.4247       -1.2132
+    41.4   3  8/8   1.1214   3.6192        0.3806   (0.334-0.462)       0.3980       -1.0917
+    41.4   4  6/8   1.1105   3.6200        0.3867   (0.283-0.490)       0.4182       -1.2551
+    41.4   5  6/8   1.1298   2.8609        0.4002   (0.310-0.469)       0.4323       -1.1086
+    41.4   6  6/8   1.1306   3.2707        0.4017   (0.309-0.460)       0.4146       -1.1936
+    41.4   7  5/8   1.1018   3.2468        0.3786   (0.307-0.442)       0.3994       -1.1693
+    41.4   8  7/8   1.2798   3.0278        0.3996   (0.337-0.529)       0.4086       -1.0883
+
+2. RECOVERY. Cells: mean over replicates, its standard error over
+   replicates, the truth, and the bias as a percent of the truth.
+
+   start_alpha    truth  38.8     1.1634  se  0.0311   truth    1.0510     +10.70%
+   start_alpha    truth  41.4     1.1520  se  0.0211   truth    1.0510      +9.61%
+   start_beta     truth  38.8     3.1048  se  0.1674   truth    3.1890      -2.64%
+   start_beta     truth  41.4     3.2063  se  0.1168   truth    3.1890      +0.54%
+   sd_iRBC mean   truth  38.8     0.3871  se  0.0045   truth    0.3973      -2.56%
+   sd_iRBC mean   truth  41.4     0.3869  se  0.0044   truth    0.3973      -2.61%
+   sigma_total0   truth  38.8     0.4174  se  0.0053   truth    0.4197      -0.54%
+   sigma_total0   truth  41.4     0.4165  se  0.0050   truth    0.4197      -0.76%
+   delta_total0   truth  38.8    -1.1498  se  0.0323   truth   -1.2248      +6.12%
+   delta_total0   truth  41.4    -1.1558  se  0.0218   truth   -1.2248      +5.63%
+
+3. THE sd_iRBC SPREAD IS A NULL FOR THE REAL DATA. The generator's
+   observation error is one number for every observation, so any
+   spread the fit returns across its 13 trial groups is estimation
+   noise. Cells: pooled over all fitted replicates, the sd of the 13
+   group means within a replicate, and the range they cover.
+
+   replicates pooled                     16
+   sd across the 13 groups, mean         0.0398  (range 0.0146-0.0588)
+   widest group range in any replicate   0.283 to 0.529
+
+   On the REAL data entry 78's 13 trial groups span 0.268 to 0.742,
+   an sd of 0.126. Here, with a HOMOGENEOUS truth, the same fit
+   returns an sd of 0.0398. So the real spread is about 3.2 times
+   what pure estimation noise produces, which is the first null this
+   project has had for that question.
+
+DONE

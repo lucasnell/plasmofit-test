@@ -278,8 +278,26 @@ Lucas gets the email. Nothing to do until then.
       `_scripts/recovery-gen.R` applies a per-series LEVEL only
       (`lev[d$id]`); adding a per-series phase means shifting each series'
       sampling times through `gen_mu` instead of sharing one `mu` vector.
-      Entry 63's per-unit phases span 7.75-38.92 h, which is the scale to
-      draw at. Do it AFTER the mesh arm.
+      **The scale to draw at is about 3.3 h**, not the 7.75-38.92 h this
+      note first cited: that was a LINEAR range on a CIRCULAR quantity and
+      overstates the spread about fivefold. Corrected between-unit phase
+      sd is 3.3 h (entry 54) and ZERO (entry 63) --
+      `_scripts/phase-spread.R`. That weakens the hypothesis: 3.3 h of
+      jitter on a 41 h cycle may not de-cohere the oscillation enough to
+      matter. Still worth running, with lower expectations. Do it AFTER
+      the mesh arm.
+- [ ] **Fit a per-unit phase TOGETHER with the per-series inoculum.** No
+      fit has ever had both: entries 54 and 63 carry a per-unit phase with
+      `log10_total0` at `grp_init` level (14), and entries 75-82 carry the
+      per-series inoculum (177) with a shared start and no phase. Entry 77
+      would have been the first and was cancelled for treedepth
+      saturation. So entry 54's 3.3 h phase spread is estimated in a model
+      that cannot represent the 55% of inoculum variation that sits within
+      cohort -- worth +204 elpd and 0.522 -> 0.424 in `sd_iRBC` when
+      fixed. Whether that biases the phase is UNTESTED. Getting a clean
+      number needs the phase parameterisation solved first: the circular
+      `unit_vector[2]` is what made entries 73, 74 and 77 all mix badly, so
+      try a bounded real or a non-centred form.
 - [ ] **Pass `n` to the calibration.** `pak_f_for_G()` and `pak_p_for_G()`
       default to `n = 384L` and `_scripts/recovery-gen.R` calls them
       without it while the simulation runs at 768, so the realised

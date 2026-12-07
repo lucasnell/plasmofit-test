@@ -86,3 +86,5 @@ recovery-wockner/
 !recovery-pmr-compare-*.txt
 !recovery-wockner-arm-*.txt
 !recovery-wockner-grid-*.txt
+!recovery-nuisance-*.txt
+!phase-spread-*.txt

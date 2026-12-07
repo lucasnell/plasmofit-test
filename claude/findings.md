@@ -4191,7 +4191,10 @@ comparison that actually bears on the goal, against Wockner et al.'s
 sine-wave fit, has never been run.
 
 **But entry 63 is not a ring-only model, by construction and in the fit.**
-Its per-unit phases run 7.75 to 38.92 h of a ~40.8 h cycle, and **13 of 14
+Its per-unit phases run 7.75 to 38.92 h of a ~40.8 h cycle -- a LINEAR
+range on a CIRCULAR quantity, which overstates the spread about fivefold;
+the circular sd is 2.01 h and vanishes under noise correction, see "How
+much phase difference the per-unit fits actually implied" -- and **13 of 14
 units place their starting window beyond 13 h** -- trophozoites and
 schizonts, not rings, and not what survives Glycerolyte freezing
 (`claude/references.md`). It was built as the null for the delay, not as a
@@ -7153,6 +7156,146 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+### How much phase difference the per-unit fits actually implied: less than the notes have been saying
+
+Lucas, 2026-12-07: "When we fit multiple phases, how much of a difference
+among phases was implied by the fits?" `_scripts/phase-spread.R`, output
+`_data/phase-spread-2026-12-07.txt`.
+
+**The number this file has been quoting is wrong to quote.** Entry 63's
+per-unit phases "span 7.75 to 38.92 h" is a LINEAR min-to-max on a
+CIRCULAR quantity. On a 40.8 h cycle those two are 10.3 h apart one way
+round and 31.2 h the other, and the linear range reads as almost a whole
+cycle. The fitted phases are clustered: three units sit just after zero
+and eleven just before it. Everything below is circular, with the linear
+range shown only to mark what it was.
+
+**Two fits have a per-unit phase, both grouped by `grp_init`** (14 trial
+x inoculum units): entry 63's `phase_vec` (`start_dist` 4) and entry 54's
+`b_off_vec` (`start_dist` 0). Cells: the circular mean and sd (Mardia,
+sqrt(-2 log Rbar)); the mean resultant length, 1 for identical phases and
+0 for phases spread evenly round the cycle; the largest separation
+between any two units the SHORT way round; the mean within-unit posterior
+circular sd; and the between-unit sd after subtracting it.
+
+| | entry 63 | entry 54 |
+|---|---|---|
+| circular mean | 39.168 h | 13.621 h |
+| circular sd | 2.007 h (4.9% of a cycle) | 5.816 h (13.9%) |
+| mean resultant length | 0.9534 | 0.6826 |
+| largest pairwise separation | 7.59 h (max possible 20.42) | 15.70 h (max 20.91) |
+| mean within-unit posterior sd | **2.885 h** | 4.775 h |
+| **noise-corrected between-unit sd** | **0.000 h** | **3.320 h** |
+| ratio of between to within sd | **0.70** | 1.22 |
+| LINEAR min-to-max, not to be quoted | 39.45 h | 15.70 h |
+
+**Entry 63's phase spread does not survive the correction.** Its
+between-unit variance is 4.03 h2 against a mean within-unit posterior
+variance of 8.33 h2 -- the scatter of the point estimates is SMALLER than
+the uncertainty on each one. Its 14 units are consistent with sharing a
+single phase.
+
+**Entry 54's does, at about 3.3 h**, 7.9% of a cycle. But the margin is
+thin: between-to-within 1.22, where entry 63's is 0.70.
+
+This is the third quantity to behave this way, after the per-series phase
+(2026-12-04 audit) and the cohort-level `sd_iRBC` (2026-12-05). The rule
+stands: compare the observed spread of per-unit estimates with their own
+posterior uncertainty BEFORE adding a level.
+
+**A confound in the 3.3 h that has no clean fix yet.** Both phase models
+have `log10_total0` at `grp_init` level, 14 values, not per series:
+
+| entry | phase | `log10_total0` | `sd_iRBC` |
+|---|---|---|---|
+| 54 | `b_off_vec` 14 | **14** | 27 |
+| 63 | `phase_vec` 14 | **14** | 27 |
+| 75 | shared start, no phase | **177** | 27 |
+| 78 | shared start, no phase | **177** | 13 |
+
+**No fit has ever had both a per-unit phase and a per-series inoculum.**
+Entry 77 would have been the first and was cancelled for treedepth
+saturation. So the 3.3 h is estimated in a model misspecified in exactly
+the way that matters most -- 55% of the real variation in starting
+abundance is within cohort, and entry 54 can represent none of it, which
+is worth +204 elpd and drops `sd_iRBC` from 0.522 to 0.424 when fixed.
+Whether that inflates, deflates or leaves the phase estimates alone is
+UNTESTED; phase and level are different quantities, so there is no
+mechanical reason for leakage, but the fit must compromise on trajectory
+shape and the phase is what moves trajectory shape in time.
+
+**Consequence for the phase-jitter experiment** queued in `TODO.md`: the
+scale to draw at is about **3.3 h**, not the 7.75-38.92 h range that note
+originally cited. That is a much smaller perturbation, and it weakens the
+hypothesis that coherent phase explains the boundary mode -- 3.3 h of
+jitter on a 41 h cycle may not de-cohere the oscillation enough to
+matter. Still worth running, with lower expectations.
+
+### The nuisances the expensive arm recovers, and a null for the `sd_iRBC` spread
+
+Lucas, 2026-12-07: "what were the sd_iRBC, alpha, and beta estimates for
+our recovery fits?" `_scripts/recovery-nuisance.R`, output
+`_data/recovery-nuisance-2026-12-07.txt`. 16 random-init replicates read
+on good-mode chains; DIAGNOSTIC, since 1 of them passes the gate.
+
+The generator fixes every fitted quantity, not just `cycle_length` and
+`R`, so each is a recovery test. The truths are entry 78's own posterior
+means, set in `_scripts/recovery-gen.R`. Cells: mean over 8 replicates at
+each truth, the standard error over replicates, and the bias as a percent
+of the truth.
+
+| parameter | truth | at 38.8 h | at 41.4 h |
+|---|---|---|---|
+| `start_alpha` | 1.0510 | 1.1634 (0.031) **+10.70%** | 1.1520 (0.021) **+9.61%** |
+| `start_beta` | 3.1890 | 3.1048 (0.167) -2.64% | 3.2063 (0.117) +0.54% |
+| `sd_iRBC`, mean over 13 | 0.3973 | 0.3871 (0.0045) -2.56% | 0.3869 (0.0044) -2.61% |
+| `sigma_total0` | 0.4197 | 0.4174 (0.0053) -0.54% | 0.4165 (0.0050) -0.76% |
+| `delta_total0` | -1.2248 | -1.1498 (0.032) +6.12% | -1.1558 (0.022) +5.63% |
+
+**The error scale and the between-series inoculum sd come back well**:
+`sd_iRBC` 2.6% low at both truths, `sigma_total0` within 1%. The 2.6% is
+about two standard errors and identical at both truths, so it is probably
+a small real bias rather than noise.
+
+**`start_alpha` is the worst at ~10% high**, and the reason is likely
+mechanical rather than interesting: its lower bound is 1 and the truth is
+1.0510, so the posterior is one-sided and its mean must sit above the
+truth. `start_beta`, with room on both sides, is recovered to within 3%.
+
+**`delta_total0` is 5.6-6.1% high in log10**, putting the grand mean
+inoculum at 10^-1.15 against a true 10^-1.22 -- about 18% high in linear
+density. Consistent across both truths.
+
+#### A null for how much of the real `sd_iRBC` spread is noise
+
+The generator's observation error is **one number for all 1130
+observations**, while the fit estimates **13 trial-level groups**. Every
+group's truth is therefore the same, and the spread the fit returns across
+them is pure estimation noise. That supplies a null the real data cannot:
+until now the only evidence that the trial-level error structure is real
+was the elpd ladder.
+
+| | sd across the 13 fitted groups |
+|---|---|
+| this simulation, HOMOGENEOUS truth | **0.0398** (range over replicates 0.0146-0.0588) |
+| entry 78 on the REAL data | **0.126** (groups span 0.268-0.742) |
+
+**The real spread is about 3.2 times what pure estimation noise
+produces.** The widest group range any replicate produced here is 0.283 to
+0.529, against the real data's 0.268 to 0.742.
+
+This is independent of the elpd argument and agrees with it: the
+2026-12-05 ladder found 13 trial groups worth 61.4 elpd over one, while
+the COHORT split within trials was noise (within-trial spread 0.056
+against a mean posterior sd of 0.053, ratio 1.06). So the trial level is
+real by two separate measures and the cohort level by neither.
+
+**Caveat.** These are good-mode reads of fits that fail the gate. The
+nuisances are far better behaved across chains than `cycle_length` is --
+the off-mode chains differ in the start shapes and the cycle, less in the
+error scale -- but every number here is still conditioned on the same mode
+selection.
+
 ### CORRECTED 2026-12-07: the gate failure is a boundary MODE, not an initialisation basin
 
 The section above diagnosed the expensive arm's gate failures as chains
@@ -7203,8 +7346,9 @@ Entries 75, 78 and 80 fit the real data at these settings and PASS, with
 real data in one structural way that is written into the generator and
 stated in `_scripts/recovery-gen.R`: **every simulated subject shares ONE
 noiseless trajectory**, differing only in level and observation noise. Real
-subjects differ in PHASE -- entry 63's per-unit phases span 7.75 to
-38.92 h.
+subjects differ in PHASE, though by less than this file long said: the
+corrected between-unit sd is 3.3 h (entry 54) or zero (entry 63), not the
+7.75-38.92 h linear range.
 
 With identical phase the population oscillation is perfectly coherent, and
 a flat start with a long cycle may alias onto it in a way that phase-spread
@@ -7611,7 +7755,8 @@ needs explaining.**
 
 The generator gives every simulated subject the SAME noiseless trajectory,
 differing only in level and noise; real subjects differ in phase, and entry
-63's per-unit phases span 7.75-38.92 h. Phase spread blurs the population
+63's phases have a corrected between-unit sd of 0 h and entry 54's 3.3 h,
+not the 7.75-38.92 h linear range this file long quoted. Phase spread blurs the population
 oscillation and should degrade a PERIOD estimator specifically, which our
 model is not. So this is the sine-wave at its best, not a neutral
 comparison, and the curve above is a best case for it. It is also one
@@ -8422,7 +8567,8 @@ sd 0.419 and observation error sd 0.424 on log10.
 
 **STATED SIMPLIFICATION: every simulated subject shares one noiseless
 trajectory, differing only in level and noise.** Real subjects differ in
-phase too (entry 63's per-unit phases span 7.75-38.92 h). Identical phases
+phase too, by a corrected between-unit sd of 0 h (entry 63) to 3.3 h
+(entry 54), not the 7.75-38.92 h linear range. Identical phases
 make every oscillation coherent and so make the task EASIER for a period
 estimator. **Every bias below is a lower bound.**
 
