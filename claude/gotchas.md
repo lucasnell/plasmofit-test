@@ -1021,3 +1021,40 @@ projected 5.1 h to a measured 5.9 h, about 15%. Nothing failed and no result
 is affected, but login-node work is not free while an array is running: keep
 it light, or submit it, or accept the slowdown knowingly. Noticed
 2026-12-06.
+
+## Editing a driver mid-array kills its PENDING tasks, and its MERGE step too
+
+2026-12-07, and the rule in `CLAUDE.md` ("never edit a script while a job is
+reading it") exists because of exactly this. SLURM 35624 was running with
+`_scripts/recovery-expensive.R` when `_scripts/recovery-gen.R` was edited to
+add the mesh arm. That edit changed `NREP`'s default from 12 to 8, and
+`task_cell()` asserts `t <= 2 * NREP`.
+
+- **Tasks 19-24 died in 6 seconds** with `t <= 2L * NREP is not TRUE`,
+  before running anything. Six replicates lost.
+- **Task 17 ran its eight chains for 4:13 and then failed at the MERGE**,
+  because the merge is a separate `Rscript` invocation that re-reads the
+  edited file. The chain files survived and the merge was re-run by hand
+  with `RECOV_NREP=12` to restore the old bound.
+
+Two things worth carrying forward. First, a pinned array reads the driver
+**once per chain and again at merge**, so an edit lands on every task that
+has not yet reached its last read -- not only the ones not yet started.
+Second, the failure was LOUD, an assertion rather than a silent
+misconfiguration, only because the task index is bound-checked. Had the
+edit changed a default that is used rather than asserted, tasks 19-24 would
+have run the new design under the old array's name. Keep the assertion.
+
+The fix when it happens: the chain files are written before the merge and
+are not affected, so re-run `WOCKFIT_MODE=merge` for each task with the
+environment that restores the old bound.
+
+## A simulation smoke test needs the full fit's walltime, not a guess
+
+The same day: the interior-init test was submitted with `--time=0-04:00:00`
+on the assumption it was a quick check. It is a full production fit -- eight
+chains, 1700 iterations, `n_c` 768 -- and the node was shared, so it needed
+5-6 h. It TIMED OUT at 4:00:02 with six of eight chains written and no
+merge. Resubmitting with a longer walltime reuses those six, because chain
+mode skips a chain whose file already exists, so only the cost of the
+timeout itself is lost.

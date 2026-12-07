@@ -14,3 +14,4 @@
 2026-12-07 04:13  task 13  truth  38.8  rep  7  flat  cl  44.839 [ 38.845,  49.986]  bias +6.039  cover 0  Rhat 29.671  div    0   5.03 h
 2026-12-07 06:16  task 15  truth  38.8  rep  8  flat  cl  42.651 [ 38.675,  49.986]  bias +3.851  cover 1  Rhat 32.070  div    0   3.32 h
 2026-12-07 09:00  main task 16  truth  41.4  gen_nc  768  rep  8  flat/random  cl  41.051 [ 36.017,  42.253]  bias -0.349  cover 1  Rhat 12.635  div    0   5.11 h
+2026-12-07 09:54  main task 17  truth  38.8  gen_nc  768  rep  9  flat/random  cl  44.436 [ 38.565,  47.957]  bias +5.636  cover 1  Rhat 32.140  div    0   4.21 h
