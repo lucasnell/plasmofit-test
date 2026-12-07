@@ -7153,6 +7153,111 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+## Multiplication rate: what the generator's truth for `R` is, and how our model compares with Wockner et al.'s own estimators
+
+2026-12-07, Lucas: "how did our method perform compared to others in
+estimating R", then "Let's resolve this issue with the generator's truth
+first", then "compare against other PMR estimators". Three scripts:
+`_scripts/recovery-truth-R.R`, `_scripts/recovery-pmr-compare.R` and
+`_scripts/recovery-wockner-arm.R`, outputs
+`_data/recovery-{truth-R,pmr-compare,wockner-arm}-2026-12-07.txt`.
+
+### What our `R` is, read from the Stan source
+
+`build_A()` sets `A[1, n_c] = R * lambda`: a bursting parasite contributes
+`R` new parasites to compartment 1. Mortality is a SEPARATE term,
+`A[i, i] = -(lambda + mu)`, and **`mu` is 0 in every production fit**
+(`archer_stan_data()` defaults it to 0 and the saved data lists carry it).
+So `R` is the **net per-cycle multiplication per parasite**. It is NOT the
+population's growth: with Erlang development that is exp(n(R^(1/n) - 1)),
+and the generator is in the same position, which is what makes them
+comparable.
+
+### The generator has four candidate truths and they differ by more than the measurement error
+
+Dimensionless per-cycle multiplications. `R0 = beta * f * exp(-muR * alpha)`
+is our `R`'s counterpart; `G_asym` is the asymptotic population growth at
+the simulated mesh; `PMR_tot` and `PMR_circ` are the realised per-cycle
+growth of the total and circulating populations over 72-216 h from
+log-linear fits on the noiseless trajectory.
+
+| truth | `f` | **R0** | G_asym | PMR_tot | PMR_circ |
+|---|---|---|---|---|---|
+| 38.8 h | 0.7303 | **15.8414** | 15.9204 | 15.1110 | 14.5064 |
+| 41.4 h | 0.7309 | **15.8414** | 15.9204 | 15.8576 | 16.0406 |
+
+**The circulating observable sits 8.4% BELOW R0 at a 38.8 h truth and 1.3%
+ABOVE it at 41.4 h.** That truth-dependent gap is the definitional one the
+2026-12-04 audit identified -- not estimator error -- and it is why the
+truth had to be settled before any comparison.
+
+**A calibration mismatch found while doing this.** `pak_f_for_G()` and
+`pak_p_for_G()` default to `n = 384L` and `_scripts/recovery-gen.R` calls
+them without passing `n`, while the simulation runs at `GEN_NC = 768`. The
+target growth is converted to R0 through the inverse Euler-Lotka, which
+depends on n, so the realised asymptotic growth is **15.9204 against the
+16.0 asked for, -0.50%**. The fitted datasets are NOT invalidated -- the
+truth is the realised value, computed from the simulation above rather than
+from the target -- but the calibration should pass `n`, and does not yet.
+
+### Our `R` against R0
+
+Good-mode chains, DIAGNOSTIC: 1 of 14 fits passes the gate.
+
+| truth | n | our `R` | se | bias vs R0 |
+|---|---|---|---|---|
+| 38.8 h | 7 | 15.406 | 0.431 | -0.436, **-1.0 se**, -2.75% |
+| 41.4 h | 7 | 15.471 | 0.387 | -0.371, **-1.0 se**, -2.34% |
+
+Unbiased to within one standard error at both truths, with a consistent
+~2.5% low tilt that 7 replicates cannot resolve.
+
+### Against Wockner et al.'s own estimators, on the same noisy replicates
+
+**PMRLC is the comparator**, as this file already said in "Wockner et al.'s
+own methods reproduced": it is per life cycle, as our `R` is. A first
+version of this comparison omitted it and computed PMR48 POOLED across
+series rather than per subject, which is not their method; Lucas caught
+both. The numbers below come from driving `_scripts/wockner-sinewave.R`,
+which reproduces their Table 5 and carries the two details that decide
+reproduction -- the cohort fits seed the subject fits, and OZ439 Cohort 2's
+period is fixed at 38.4 h -- rather than from a fresh by-subject fitter.
+
+Each replicate is the MEDIAN over 177 subjects, their convention; then the
+mean over 8 replicates. The data are `gen_data(cl, rep)` with the same
+seeds the expensive arm uses, so these are byte-identical noisy datasets,
+not noiseless ones.
+
+| method | truth 38.8 h | truth 41.4 h |
+|---|---|---|
+| **Wockner sine-wave PMRLC** (fitted cycle) | **23.13%** | **5.36%** |
+| Wockner sine-wave PMR48 (48 h assumed) | 159.88% | 77.76% |
+| PMRreg = Wockner log-linear PMR48 | 203.76% | 48.97% |
+| PMRobs, max over 2 d (Greischar and Childs) | 764.01% | 329.85% |
+| **our model (DIAGNOSTIC)** | **2.75%** | **2.34%** |
+
+Absolute percent error in recovering R0; lower is better.
+
+**PMRLC is far the mildest of their four**, which is why benchmarking
+against the others overstates our margin. Our model is about 2x better at
+the 41.4 h truth and 8x better at 38.8 h. **PMRLC's error is strongly
+truth-dependent** -- 23% against 5% -- the same aliasing-against-the-design
+pattern that makes the period bias a wave in the truth.
+
+The sine-wave converged for **121-128 of 177 subjects** on simulated data,
+against the 136 of 177 they report on the real data, so their fitter is
+behaving as published rather than failing on simulated input.
+
+### What this does not establish
+
+Our row is a good-mode diagnostic, not a posterior, until the
+interior-initialised arms land. And the caveat on every row: the generator
+gives every simulated subject the SAME noiseless trajectory, differing only
+in level and noise, while real subjects differ in phase. Coherent phase
+makes a growth-rate fit cleaner than reality, so their methods are shown
+at their best here and ours gains nothing comparable, since it does not
+read growth off an oscillation.
+
 ## The expensive arm, first read: our model recovers both truths, and the gate failure is an initialisation basin
 
 SLURM 35624, read 2026-12-07 with 14 of 24 replicates finished (7 at each

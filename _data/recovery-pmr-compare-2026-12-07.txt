@@ -1,0 +1,61 @@
+OUR R AGAINST THE CURRENT MULTIPLICATION-RATE ESTIMATORS
+Generated 2026-12-07 11:10 by _scripts/recovery-pmr-compare.R
+======================================================================================================================== 
+
+1. THE TWO TARGETS. Cells: `R0` the per-burst multiplication our model
+   estimates; `PMR_circ` the realised per-cycle growth of the
+   CIRCULATING population over 72-216 h, which is what a growth-rate
+   estimator can see; and the gap between them as a percent of R0.
+   `_scripts/recovery-truth-R.R` derives both.
+
+   truth        R0   PMR_circ   observable minus R0
+    38.8   15.8414    14.5064     -1.335 ( -8.4%)
+    41.4   15.8414    16.0406     +0.199 ( +1.3%)
+
+2. THE ESTIMATORS, 100 replicates per truth. Cells: the mean
+   estimate with the standard error of that mean; then the bias
+   against the OBSERVABLE it can see (PMR_circ) and against the
+   BIOLOGICAL quantity our model targets (R0), each as a percent.
+   Dimensionless per-cycle multiplications throughout.
+
+   truth  estimator                       mean      se    vs PMR_circ      vs R0
+    38.8  log-linear at the true cl      24.252   0.101  +67.18%        +53.10%
+    38.8  PMR48 (Wockner convention)     51.666   0.266  +256.16%       +226.15%
+    38.8  PMRobs, median over pairs      18.940   0.119  +30.56%        +19.56%
+    41.4  log-linear at the true cl      14.920   0.066   -6.98%         -5.81%
+    41.4  PMR48 (Wockner convention)     22.961   0.118  +43.14%        +44.94%
+    41.4  PMRobs, median over pairs      18.376   0.135  +14.56%        +16.00%
+
+   pmr_max, for the record only and NOT anyone's method (audit item 3):
+     truth  38.8: mean   1962.8, median over replicates   1582.0
+     truth  41.4: mean   4027.7, median over replicates   3223.6
+
+3. OUR MODEL ON THE SAME DATASETS. DIAGNOSTIC: these are good-mode
+   chains and 1 of 14 fits passes the gate. Cells: mean over the
+   fitted replicates, the standard error over replicates, and the bias
+   against R0 -- the only one of the two targets our R estimates.
+
+   truth    n   our R      se        vs R0
+    38.8    7  15.406   0.431     -2.75%
+    41.4    7  15.471   0.387     -2.34%
+
+4. THE HEAD-TO-HEAD, against R0, which is the quantity of interest.
+   Cells: absolute percent error in recovering R0. Lower is better.
+   The PMR estimators are not built to recover R0 -- they measure the
+   observable -- so this table is not a criticism of them as growth
+   estimators. It is the answer to what each one would tell a reader
+   who wanted the per-burst multiplication.
+
+   method                           truth 38.8   truth 41.4
+   log-linear at the true cl          53.10%        5.81%
+   PMR48 (Wockner convention)        226.15%       44.94%
+   PMRobs, median over pairs          19.56%       16.00%
+   OUR MODEL (diagnostic)              2.75%        2.34%
+
+   CAVEAT that applies to every row. The generator gives every
+   simulated subject the same noiseless trajectory, differing only in
+   level and noise. Real subjects differ in phase. Coherent phase
+   makes a growth-rate fit cleaner than reality, so the log-linear
+   rows are shown at their best here, as the period estimators were.
+
+DONE

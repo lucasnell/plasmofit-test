@@ -89,12 +89,29 @@
 .libPaths("/home/lan68/R/x86_64-pc-linux-gnu-library/4.6")
 suppressPackageStartupMessages(library(nlme))
 options(width = 150)
-SRC <- Sys.getenv("WOCK_DATA", "published")
+## WOCK_FILE (added 2026-12-07): fit an arbitrary CSV in the
+## `_data/wockner-cleaned.csv` column format -- time (h), para (per mL),
+## trial, cohort, id. Used by `_scripts/recovery-wockner-arm.R` to run these
+## methods on the recovery test's SIMULATED replicates, so the current
+## methods and our model are scored on byte-identical data. WOCK_TAG names
+## the cohort cache and the output rds; it MUST differ between replicates or
+## the cohort fits of one would seed and overwrite the next.
+WOCK_FILE <- Sys.getenv("WOCK_FILE", "")
+SRC <- if (nzchar(WOCK_FILE)) {
+    Sys.getenv("WOCK_TAG", "file")
+} else {
+    Sys.getenv("WOCK_DATA", "published")
+}
 FIX_LC_H <- as.numeric(Sys.getenv("WOCK_FIX_LC_H", "38.4"))   # OZ439 Cohort 2
 FIX_COHORT <- "OZ439:CH2"
 
 ## ---- data ---------------------------------------------------------------
-if (SRC == "cleaned") {
+if (nzchar(WOCK_FILE)) {
+    d <- read.csv(WOCK_FILE)
+    stopifnot(all(c("time", "para", "trial", "cohort", "id") %in% names(d)))
+    d <- data.frame(t = d$time / 24, y10 = log10(d$para),
+                    coh = paste(d$trial, d$cohort, sep = ":"), subj = d$id)
+} else if (SRC == "cleaned") {
     d <- read.csv("_data/wockner-cleaned.csv")
     d <- data.frame(t = d$time / 24, y10 = log10(d$para),
                     coh = paste(d$trial, d$cohort, sep = ":"), subj = d$id)

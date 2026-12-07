@@ -1,0 +1,59 @@
+THE GENERATOR'S TRUTH FOR R
+Generated 2026-12-07 10:31 by _scripts/recovery-truth-R.R
+=================================================================================================================== 
+
+1. OUR MODEL'S `R`, read from the Stan source rather than assumed.
+   build_A(): A[1, n_c] = R * lambda, so R is the per-burst
+   multiplication; mortality is the separate `mu`, and the fitted
+   data lists carry mu = 0. So R is the NET per-cycle
+   multiplication per parasite, and the population's growth is
+   exp(n_c (R^(1/n_c) - 1)), not R.
+
+2. THE GENERATOR'S FOUR CANDIDATES, at each truth. Cells, all
+   dimensionless per-cycle multiplications: `f` the invasion fraction
+   the calibration needs; `R0` = beta*f*exp(-muR*alpha), the
+   counterpart of our R; `G_asym` the asymptotic population growth
+   exp(n(R0^(1/n)-1)) at the SIMULATED mesh; `PMR_tot` and `PMR_circ`
+   the realised per-cycle growth of the total and circulating
+   populations over 72-216 h, from log-linear fits.
+
+   truth      f        R0     G_asym    PMR_tot   PMR_circ
+    38.8  0.7303   15.8414    15.9204    15.1110    14.5064
+    41.4  0.7309   15.8414    15.9204    15.8576    16.0406
+
+3. THE CALIBRATION MISMATCH. `pak_f_for_G()` defaults to n = 384 and
+   `recovery-gen.R` does not pass `n`, while the simulation runs at
+   GEN_NC = 768. Cells: the R0 the calibration produced; the R0 it
+   WOULD have produced had it been told the simulated mesh; and the
+   asymptotic growth each implies at the simulated mesh, against the
+   target G = 16 that was asked for.
+
+   quantity                                   value
+   R0 from the calibration, n = 384            15.8414
+   R0 it should have used, n = 768             15.9203
+   realised asymptotic G at n = 768            15.9204
+   target G that was asked for                 16.0000
+   error in realised G                         -0.0796 (-0.50%)
+
+   The datasets already fitted are NOT invalidated: the truth is the
+   realised value, which section 2 computes from the simulation rather
+   than from the target. But the calibration should pass `n`.
+
+4. OUR FITTED `R` AGAINST THE RIGHT TRUTH. The counterpart of our R is
+   R0, for the reason in section 1: both are per-burst multiplications
+   that then produce population growth through the same Euler-Lotka
+   relation. Cells: our mean over replicates on good-mode chains
+   (DIAGNOSTIC -- 1 of 14 fits passes the gate), its standard error
+   over replicates, the truth R0, the bias and the bias in standard
+   errors. Also shown against the other three candidates, to make the
+   size of the definitional choice visible.
+
+   truth    n   our R    se     vs R0        vs G_asym    vs PMR_tot   vs PMR_circ
+    38.8    7  15.406  0.431  -0.436 (-1.0)  -0.515      +0.295      +0.899
+    41.4    7  15.471  0.387  -0.371 (-1.0)  -0.450      -0.387      -0.570
+
+   Read the `vs R0` column. The others are there to show that the
+   choice of truth moves the answer by more than the measurement
+   error, which is why it had to be settled before any comparison.
+
+DONE

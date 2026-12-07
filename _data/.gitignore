@@ -78,3 +78,10 @@ unitsim/
 !recovery-cheap-matched-*.txt
 !recovery-expensive-progress.txt
 !read-recovery-expensive-*.txt
+
+# Per-replicate artefacts of the Wockner arm (csv inputs, logs, saved fits).
+# The reader output below is what the notes cite.
+recovery-wockner/
+!recovery-truth-R-*.txt
+!recovery-pmr-compare-*.txt
+!recovery-wockner-arm-*.txt
