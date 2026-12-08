@@ -1025,68 +1025,63 @@ CONFIGS <- list(
                                               sd_bs_total0 = 1),
                                   control = list(adapt_delta = 0.99,
                                                  max_treedepth = 12)),
-    ## ---- 83: THE PER-COHORT START LOCATION --------------------------------
-    ## (Lucas, 2026-12-08: "okay, build it".) Entry 78 with ONE change: the
-    ## shared Beta start's LOCATION is hierarchical over trial x cohort,
-    ## `start_dist` 5 with `grp_start = "obs_error"`, 27 groups. That is the
-    ## trial x cohort grouping entries 75 and 77 used for `grp_sd`; entry 78
-    ## itself keeps `grp_sd = "trial"`, 13 groups, because splitting the
-    ## error by cohort was shown to fit noise (findings.md: observed to
-    ## expected spread ratio 1.06). The question here is whether the same
-    ## split buys anything on the START, which is a different quantity.
-    ## Everything else is entry 78 exactly:
-    ## pooled_both, per-series hierarchical log10_total0, 13 trial error
-    ## groups, [0, 24 h] window, cap 14, n_c 768, adapt_delta 0.99.
+    ## ---- 83-84: THE PER-COHORT START LOCATION, AND ITS CONTROL ----------
+    ## (Lucas, 2026-12-08: "okay, build it", then "I assume you are also
+    ## going to include a model fit where we use this new parameterization
+    ## with a single mu_start_m as well, to gauge how well it performs
+    ## compared to the old parameterization?")
     ##
-    ## THE ESTIMAND is `sigma_start_m`, the between-cohort sd of
-    ## logit(mean starting age / 24 h); read it in hours through
-    ## `start_mean_h`, the 27 group means. sigma_start_m indistinguishable
-    ## from 0 is the answer that there is no per-cohort phase in these data,
-    ## which is the question entries 63 and 54 could not settle because
-    ## their per-unit phases were confounded with the start shape
-    ## (findings.md, "How much phase difference did the per-unit fits
-    ## actually imply?": entry 63's noise-corrected between-unit sd is
-    ## 0.00 h, entry 54's 3.32 h).
+    ## Both are entry 78 with ONE thing changed, the starting age
+    ## distribution, through the package's new `start_dist` 5:
+    ##
+    ##     logit(m[g]) = mu_start_m + sigma_start_m * z_start_m[g]
+    ##     start_b[g]  = start_beta           (shared, lower bound 1)
+    ##     start_a[g]  = m[g] start_beta / (1 - m[g])
+    ##
+    ## Group g's mean starting age is 24 * m[g] hours, exposed as
+    ## `start_mean_h`, and **`sigma_start_m` is the estimand**: whether
+    ## cohorts differ in the age of the parasites they were given.
+    ## `start_alpha` is absent -- start_a is positive for every m in (0, 1)
+    ## with no lower bound of 1, which is what lets a cohort sit EARLIER as
+    ## well as later.
+    ##
+    ## THE LADDER. 83 has a ONE-LEVEL grp_start, which makes the location
+    ## POOLED (sigma_start_m and z_start_m zero-sized), so it has the same
+    ## two start parameters as entry 78 -- 196 free parameters, 14
+    ## trajectories, about the same 5.10 h. 84 groups by trial x cohort, 27
+    ## groups, 224 free parameters and 27 trajectories, about 9.8 h. So
+    ##   78 -> 83   the parameterisation and start_alpha freed below 1
+    ##   83 -> 84   the hierarchy over 27 trial x cohort groups
+    ## and an elpd gain is attributable to one or the other.
     ##
     ## WHY NOT A SUB-WINDOW. The first design was a Beta on [c, c + w] with
     ## c hierarchical, which is dead: no w below 24 h can reproduce the
     ## start these data already fit, because entry 78 sits at 98% of the
     ## sd/mean ceiling that `start_alpha >= 1` imposes
-    ## (`_scripts/start-shape-feasible.R`). start_dist 5 keeps the full 24 h
-    ## window, so the support never crosses the boundary, and frees
+    ## (`_scripts/start-shape-feasible.R`). `start_dist` 5 keeps the full
+    ## 24 h window, so no group's support crosses the boundary, and frees
     ## start_alpha below 1 instead -- which is what biology allows, since
     ## Beta(a, b) is U-shaped only when BOTH shapes are below 1.
     ##
-    ## COST. The start enters the trajectory, so grp_start joins the combo
-    ## key and the distinct-trajectory count rises from 14 to however many
-    ## (inoculum, cohort) pairs there are; `_scripts/preflight-start-dist5.R`
-    ## section 2 reports it and the implied wall time against entry 78's
-    ## 5.10 h. Expect several times entry 78.
-    ## 84: THE POOLED CONTROL FOR 83. (Lucas, 2026-12-08: "I assume you are
-    ## also going to include a model fit where we use this new
-    ## parameterization with a single mu_start_m as well, to gauge how well
-    ## it performs compared to the old parameterization?") He is right that
-    ## 83 against 78 confounds two changes. This is the middle rung:
-    ## `start_dist` 5 with `grp_start = "one"`, a SINGLE group, which makes
-    ## the location POOLED -- sigma_start_m and z_start_m are zero-sized and
-    ## every unit takes inv_logit(mu_start_m).
-    ##
-    ## WHY IT IS THE RIGHT CONTROL. It has the same two start parameters as
-    ## entry 78 (start_beta and mu_start_m against start_alpha and
-    ## start_beta), so 196 free parameters, the same as 78; and
-    ## `grp_start` constant cannot split a trajectory, so 14 combos and
-    ## about the same 5.10 h. The ladder is then
-    ##   78 -> 84   the parameterisation and start_alpha freed below 1
-    ##   84 -> 83   the hierarchy over 27 trial x cohort groups
-    ## and an elpd gain is attributable to one or the other.
-    ##
-    ## WHAT 78 -> 84 IS NOT. It is not a pure relaxation of the bound. Entry
-    ## 78's prior is flat on (start_alpha, start_beta) over [1, 14]^2; 84's
-    ## is flat on start_beta but normal(mean_start_m, sd_start_m) on
+    ## WHAT 78 -> 83 IS NOT. It is not a pure relaxation of the bound.
+    ## Entry 78's prior is flat on (start_alpha, start_beta) over [1, 14]^2;
+    ## 83's is flat on start_beta but normal(mean_start_m, sd_start_m) on
     ## logit(mean age / 24 h). The two cannot be separated, because the
-    ## bound at 1 is exactly what makes a flat prior on start_alpha a
-    ## proper prior on the location. If 84 beats 78 the next question is
-    ## whether the location prior did it, which `sd_start_m` answers.
+    ## bound at 1 is exactly what makes a flat prior on start_alpha a proper
+    ## prior on the location. Measured in
+    ## `_scripts/preflight-start-dist5.R` section 7: with the Jacobians off
+    ## and every nuisance pinned, 83 exceeds 78 by -0.000064445 where that
+    ## one prior statement predicts -0.000064445, a discrepancy of 1.5e-13.
+    ## If 83 beats 78 the next question is whether the location prior did
+    ## it, which an `sd_start_m` sensitivity answers at 14 trajectories.
+    ##
+    ## BOTH MUST be run with WOCKFIT_CHAINS=8 and --cpus-per-task=64.
+    ##
+    ## grp_sd STAYS AT 13 TRIAL GROUPS in both, as in entry 78: splitting
+    ## the ERROR by cohort was shown to fit noise (findings.md, observed to
+    ## expected spread ratio 1.06). These split the START, a different
+    ## quantity. "obs_error" is the trial x cohort column entries 75 and 77
+    ## used for grp_sd.
     pb_start1_sd13_nc768 = list(model = "pooled_both", chains = 8L,
                                 data = list(sd_log10_total0 = 1, n_c = 768L,
                                             start_dist = 5L, start_window = 24,

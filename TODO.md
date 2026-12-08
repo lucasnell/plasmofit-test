@@ -9,12 +9,20 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-**NOTHING RUNNING** (2026-12-08). Queue empty; 35665 cancelled.
+**SLURM 35753, tasks 83-84, submitted 2026-12-08** (Lucas: "1 - ok /
+2 - yes / continue"). The per-cohort start location and its pooled
+control. `--array=83-84%1 --cpus-per-task=64 --mem=64G`,
+`WOCKFIT_CHAINS=8`, seed 20261208, suffix `-pinned`. **`%1`, so 83 runs to
+completion before 84 starts** -- which is the order Lucas asked for, and
+also the considerate footprint: `sinfo` showed the node 256/256 allocated
+to zc527 with two more of their array tasks pending, so 64 CPUs is a
+quarter of the node rather than the half two concurrent fits would take.
+Expect ~5.1 h then ~9.8 h, queued behind zc527.
 
-**THE PER-COHORT START LOCATION: BUILT AND PRE-FLIGHTED 2026-12-08, NOT
-YET SUBMITTED.** `start_dist` 5 in all four hierarchical Stan models, driver
-configs `pb_start1_sd13_nc768` (entry 84, the pooled control) and
-`pb_start27_sd13_nc768` (entry 83, hierarchical), all eight preflight checks
+**THE PER-COHORT START LOCATION: BUILT AND PRE-FLIGHTED 2026-12-08, NOW
+RUNNING.** `start_dist` 5 in all four hierarchical Stan models, driver
+configs `pb_start1_sd13_nc768` (entry 83, the pooled control) and
+`pb_start27_sd13_nc768` (entry 84, hierarchical), all eight preflight checks
 passed (`_scripts/preflight-start-dist5.R`,
 `_data/preflight-start-dist5-2026-12-08.txt`; findings.md, "`start_dist` 5:
 the per-cohort start location, built"). Entry 78 with ONE change: the Beta
@@ -22,20 +30,14 @@ start's location hierarchical over `grp_start` = trial x cohort, 27 groups,
 old-age shape shared. **`sigma_start_m` is the estimand**, readable in hours
 through the 27 `start_mean_h`. 224 free parameters against entry 78's 196.
 
-- [ ] **SUBMIT BOTH RUNGS, 84 BEFORE 83.** Entry 84
-      (`pb_start1_sd13_nc768`) is the POOLED control Lucas asked for: the
-      same parameterisation with a single `mu_start_m`, 196 free parameters
-      and 14 trajectories, the same as entry 78, so ~5.1 h. Entry 83
-      (`pb_start27_sd13_nc768`) is the hierarchical one, 224 and 27, so
-      ~9.8 h. Together: 78 -> 84 is the parameterisation and the freed
-      bound, 84 -> 83 is the hierarchy. Each is one
-      `wockner-fit-pinned.sh` task at 40 CPUs, 8 chains, `adapt_delta`
-      0.99, `max_treedepth` 12; two at once is 80 CPUs, inside the
-      half-node budget when it returns on 2026-12-10. Needs Lucas's
-      go-ahead.
-- [ ] **If 84 beats 78, check whether the LOCATION PRIOR did it.** 78 ->
-      84 is not a pure relaxation of the bound: 78 is flat on
-      (`start_alpha`, `start_beta`) over [1, 14]^2, 84 is flat on
+- [x] **SUBMITTED 2026-12-08 as SLURM 35753**, see above.
+- [ ] **Read them with a new reader when they land.** Entry 83 against 78
+      is the parameterisation and the freed bound; 83 against 84 is the
+      hierarchy. Report `sigma_start_m` in hours through the 27
+      `start_mean_h`, not on the logit scale, and give elpd for all three.
+- [ ] **If 83 beats 78, check whether the LOCATION PRIOR did it.** 78 ->
+      83 is not a pure relaxation of the bound: 78 is flat on
+      (`start_alpha`, `start_beta`) over [1, 14]^2, 83 is flat on
       `start_beta` but normal on logit(mean/24 h). The two cannot be
       separated, since the bound at 1 is what makes 78's flat prior proper.
       A `sd_start_m` sensitivity settles whether the prior is doing work,
@@ -44,7 +46,7 @@ through the 27 `start_mean_h`. 224 free parameters against entry 78's 196.
       Lucas's original concern. On the fixed window the mean no longer caps
       the spread, so the two are not forced together and a shared
       `start_beta` is an assumption rather than a constraint. The check is
-      the per-cohort residual structure after entry 83, not another fit
+      the per-cohort residual structure after entry 84, not another fit
       first.
 - [ ] **Entry 78 is the comparison**: same data, same `n_c` 768, same error
       grouping. Is `sigma_start_m` distinguishable from 0, and does elpd

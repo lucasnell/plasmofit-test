@@ -9325,10 +9325,17 @@ it does not by itself move the fitted start.
 
 ## `start_dist` 5: the per-cohort start location, built (2026-12-08)
 
+**Entry numbers, corrected.** These were first written up with 83 as the
+hierarchical fit and 84 as the pooled control; an entry number is the
+config's POSITION in `_scripts/wockner-fit.R`'s `CONFIGS`, and the pooled
+config sits first. **83 is the POOLED control, 84 is the HIERARCHICAL fit.**
+Commits `1dc366d` and `a16ce2a` have them the wrong way round in their
+messages; everything in these notes and in the driver is now correct.
+
 Built on Lucas's "okay, build it". Package commit pending;
 `_scripts/preflight-start-dist5.R`,
 `_data/preflight-start-dist5-2026-12-08.txt`. Driver config
-`pb_start27_sd13_nc768` (entry 83). **Not yet fitted** -- everything below
+`pb_start27_sd13_nc768` (entry 84). **Not yet fitted** -- everything below
 is construction and validation, not a result.
 
 **What it is.** Entry 78 with one change: the shared Beta start on
@@ -9380,7 +9387,7 @@ CLAUDE.md recorded**. All four hierarchical models carry the change;
 Lucas, on reading the build: "I assume you are also going to include a model
 fit where we use this new parameterization with a single `mu_start_m` as
 well, to gauge how well it performs compared to the old parameterization?"
-He is right, and entry 83 against entry 78 as first built changed two things
+He is right, and entry 84 against entry 78 as first built changed two things
 at once. **`start_dist` 5 with a ONE-LEVEL `grp_start` is POOLED rather than
 hierarchical**: a single group has no between-group spread to estimate, so
 `sigma_start_m` and `z_start_m[1]` would be confounded with `mu_start_m` --
@@ -9395,20 +9402,20 @@ the start.
 | entry | config | the start | dof | trajectories | wall |
 |---|---|---|---|---|---|
 | 78 | `pb_t0series_sd13_nc768` | `start_dist` 1, `start_alpha` and `start_beta` flat on [1, 14] | 196 | 14 | 5.10 h *(fitted)* |
-| 84 | `pb_start1_sd13_nc768` | `start_dist` 5, `grp_start = "one"`, pooled location | **196** | **14** | ~5.1 h |
-| 83 | `pb_start27_sd13_nc768` | `start_dist` 5, `grp_start = "obs_error"`, 27 trial x cohort | 224 | 27 | ~9.8 h |
+| 83 | `pb_start1_sd13_nc768` | `start_dist` 5, `grp_start = "one"`, pooled location | **196** | **14** | ~5.1 h |
+| 84 | `pb_start27_sd13_nc768` | `start_dist` 5, `grp_start = "obs_error"`, 27 trial x cohort | 224 | 27 | ~9.8 h |
 
-**78 -> 84 is the parameterisation and the freed bound; 84 -> 83 is the
+**78 -> 83 is the parameterisation and the freed bound; 83 -> 84 is the
 hierarchy.** An elpd gain is then attributable to one or the other.
 
-**What 78 -> 84 is NOT: a pure relaxation of the bound.** Entry 78's prior
-is flat on (`start_alpha`, `start_beta`) over [1, 14]^2; entry 84's is flat
+**What 78 -> 83 is NOT: a pure relaxation of the bound.** Entry 78's prior
+is flat on (`start_alpha`, `start_beta`) over [1, 14]^2; entry 83's is flat
 on `start_beta` but `normal(mean_start_m, sd_start_m)` on
 logit(mean age / 24 h), defaulting to logit 0.25 with sd 1. The two cannot
 be separated, because the bound at 1 is exactly what makes a flat prior on
 `start_alpha` a proper prior on the location. The preflight pins this down
 quantitatively rather than leaving it as a caveat: see section 7 below. If
-84 beats 78, the follow-up is whether the location prior did it, and a
+83 beats 78, the follow-up is whether the location prior did it, and a
 `sd_start_m` sensitivity answers that at 14 trajectories.
 
 ### The preflight
@@ -9438,7 +9445,7 @@ compartment error never exceeds 3.4e-9 anywhere, so the trade is one-sided.
 (`grp_init`, `grp_cl`, `grp_R`) to those plus `grp_start`. On entry 78's
 data both give **14 trajectories and element-wise identical per-series
 ids**, so no earlier fit changes. With `grp_start` = trial x cohort it is
-**27 trajectories, 1.93x**, which projects entry 83 at roughly **9.8 h**
+**27 trajectories, 1.93x**, which projects entry 84 at roughly **9.8 h**
 against entry 78's measured 5.10 h.
 
 **3. Saved data lists still load.** Entry 78's list with the 2026-12-08
@@ -9456,10 +9463,10 @@ coincide.
 | entry | config | `grp_init` | `grp_sd` | `grp_t0` | `grp_start` | `start_dist` | `upars` | expected |
 |---|---|---|---|---|---|---|---|---|
 | 78 | `pb_t0series_sd13_nc768` | 14 | 13 | 177 | 14 | 1 | 196 | 196 |
-| 84 | `pb_start1_sd13_nc768` | 14 | 13 | 177 | 1 | 5 | **196** | 196 |
-| 83 | `pb_start27_sd13_nc768` | 14 | 13 | 177 | 27 | 5 | **224** | 224 |
+| 83 | `pb_start1_sd13_nc768` | 14 | 13 | 177 | 1 | 5 | **196** | 196 |
+| 84 | `pb_start27_sd13_nc768` | 14 | 13 | 177 | 27 | 5 | **224** | 224 |
 
-Entry 84 matching entry 78 at 196 is the point of the control: `start_beta`
+Entry 83 matching entry 78 at 196 is the point of the control: `start_beta`
 and `mu_start_m` are the same two parameters `start_alpha` and `start_beta`
 were. The grouped rung's +28 adds `sigma_start_m` and 27 `z_start_m` on
 top.
@@ -9473,8 +9480,8 @@ exponential at `n_c` 96 (gate 1e-8).
 | entry | `log_prob` | gradient vs FD | `max_rel_diff` |
 |---|---|---|---|
 | 78 | −51368.3 | 6.8e−9 | 4.8e−13 |
-| 84 | −53731.6 | 6.8e−9 | 4.9e−13 |
-| 83 | −52293.7 | 5.3e−8 | 5.9e−13 |
+| 83 | −53731.6 | 6.8e−9 | 4.9e−13 |
+| 84 | −52293.7 | 5.3e−8 | 5.9e−13 |
 
 (The three `log_prob` values are at the same random unconstrained point,
 which maps to different parameter values under different
@@ -9495,13 +9502,13 @@ parameter is pinned now.*
 difference from entry 78 is the prior.** The likelihood sees the start only
 through (`start_a`, `start_b`). At `mu_start_m` = logit(0.24788) and
 `start_beta` = 3.1890 both rungs build `start_a` 1.051000 and `start_b`
-3.189000 for every group -- 1 group in entry 84, 27 in entry 83 -- with a
+3.189000 for every group -- 1 group in entry 83, 27 in entry 84 -- with a
 mean starting age of 5.9491 h, which is entry 78's fitted start exactly.
 
 So at that point the models have the same likelihood and differ only in
 their priors, and the difference is predictable. With the Jacobians off
 (`adjust_transform = FALSE`) and every nuisance pinned to the same value,
-entry 84 should exceed entry 78 by the one prior statement it adds --
+entry 83 should exceed entry 78 by the one prior statement it adds --
 `mu_start_m ~ normal(mean_start_m, sd_start_m)`, contributing
 `-0.5 ((logit m - mean_start_m) / sd_start_m)^2` once Stan drops the
 constants -- while entry 78's flat `start_alpha` and `start_beta`
@@ -9510,11 +9517,11 @@ contribute nothing.
 | | `log_prob`, no Jacobian |
 |---|---|
 | entry 78 | −1182.210159584 |
-| entry 84 | −1182.210224029 |
+| entry 83 | −1182.210224029 |
 | difference | −0.000064445 |
 | the `mu_start_m` prior alone predicts | −0.000064445 |
 
-**Discrepancy −1.5e−13.** Entries 78 and 84 are the same model up to that
+**Discrepancy −1.5e−13.** Entries 78 and 83 are the same model up to that
 one prior term, confirmed numerically rather than argued.
 
 **8. a < 1 is reachable and buys what the old bound forbade.** Cells: a
