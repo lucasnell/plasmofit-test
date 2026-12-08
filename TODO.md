@@ -263,7 +263,52 @@ Lucas gets the email. Nothing to do until then.
 
 ### Do these first, in this order
 
-- [x] **SLURM 35665, THE PHASE-JITTER ARM, RUNNING** (submitted
+- [ ] **LOOK FOR A PHASE SHIFT BY TRIAL x COHORT IN THE REAL DATA**
+      (Lucas, 2026-12-08). The design question, not yet settled:
+      **a hierarchical per-cohort LOCATION SHIFT on a bounded start**,
+      27 trial x cohort deviations drawn from one overall distribution,
+      with the hyper-sd as the estimand. The hierarchy is the point: it
+      answers "is there phase variation?" directly and lets the data
+      shrink the hyper-sd to zero, where entries 54 and 63 fitted
+      UNPOOLED per-unit phases whose scatter then had to be noise-
+      corrected by hand, giving 3.3 h and 0.0 h from two models.
+      **Nothing may cross the 24 h boundary**, so no wrapping and no
+      circular parameter -- which is what made entries 73, 74 and 77 mix
+      badly.
+      **Not the mode-and-concentration form.** Lucas raised the concern
+      that if the mode differs by cohort the concentration may need to as
+      well; the problem is worse than that. In `start_dist` 2/3,
+      `a + b = k` is FIXED, so moving the mode mechanically changes the
+      spread: at the fitted k = 4.24 the implied sd goes 4.53 -> 5.24 h
+      as the mode moves 0.5 -> 12 h, a 16% widening that is imposed, not
+      estimated. And "mode" is not a location here: the fitted start is
+      Beta(1.051, 3.189), so `a` is barely above 1, the density is
+      J-shaped, and the MODE sits at 0.55 h while the MEAN is 5.95 h.
+      Moving the mode off zero turns a J into a hump -- a change of
+      shape, not a shift of phase.
+      **The shift form instead:** Beta(a, b) on a sub-window [c, c + w]
+      inside [0, 24], with `c` the per-cohort hierarchical parameter and
+      (a, b) shared. The mean moves by exactly `c`, every shape property
+      is preserved, and `c + w <= 24` keeps it inside the boundary. Needs
+      a new `start_dist`, though `start_below` already does similar
+      window arithmetic.
+      **Sequencing:** location hierarchical with shape shared FIRST, then
+      add a hierarchical concentration and compare. If both are
+      hierarchical from the start and the data are weak they will trade
+      off and neither hyper-sd will be identified.
+      **Two confounds to carry:** a per-cohort shift is partly degenerate
+      with a per-cohort cycle length (pooled in the current best model,
+      which helps) and with sample-timing error, which the audit left as
+      a ~1.3x margin rather than excluded.
+
+- [x] **SLURM 35665, THE PHASE-JITTER ARM, CANCELLED 2026-12-08** after 3
+      replicates (Lucas). The cheap arm on the same jittered data did
+      finish and is written up: jitter DAMPS the period estimators' error
+      rather than worsening it, so the "lower bound" framing is withdrawn,
+      and the evidence that the real data have any phase spread is weak
+      and inconsistent. A coherent generator stays the BASE CASE; any
+      jitter run is a sensitivity arm. Original entry follows.
+- [ ] (cancelled) **SLURM 35665, THE PHASE-JITTER ARM** (submitted
       2026-12-08). 2 truths x 6 replicates, `n_c` 768, `RECOV_SD_PHASE`
       3.3 h, interior inits, `--array=1-12%4`, ~17 h. Tokens carry
       `-ph3.3` so nothing earlier is touched. Pre-flighted by

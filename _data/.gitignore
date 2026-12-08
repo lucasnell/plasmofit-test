@@ -91,3 +91,4 @@ recovery-wockner/
 !mode-barrier-profile-*.txt
 !nc-direction-mechanism-*.txt
 !read-recovery-mesh-*.txt
+!recovery-cheap-phase-*.txt

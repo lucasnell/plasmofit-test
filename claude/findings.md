@@ -7156,6 +7156,74 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+### Phase jitter: the "lower bound" framing is WITHDRAWN, and whether the real data have phase spread at all is open
+
+2026-12-08. The jitter arm (SLURM 35665) was cancelled after 3 replicates
+on Lucas's instruction; the cheap arm on the same jittered datasets did
+complete (`_data/recovery-cheap-phase-2026-12-08.txt`).
+
+**Jitter DAMPS the period estimators' error; it does not worsen it.** The
+generator's coherent phase was repeatedly described in this file as
+flattering a period estimator, so that "every bias measured for the
+sine-wave and peak-to-peak is a lower bound". That is wrong. With
+`SD_PHASE` 3.3 h, 100 replicates:
+
+| truth | sine-wave bias, coherent | jittered |
+|---|---|---|
+| 38.8 h | +0.169 | **-0.196** |
+| 41.4 h | **-1.618** | **-0.947** |
+
+and across the 13-truth grid the bias span falls from **2.816 h** (-1.83
+to +0.98) to **1.49 h** (-1.06 to +0.43). The wave is roughly halved and
+smoothed, which is what de-cohering should do if ALIASING against the
+fixed 12-hourly design is the dominant error -- and the 2026-12-06 grid
+showed it is.
+
+**And it moves the comparison against us, not for us.** Inverted, their
+published 38.8 h implies a truth of **38.96 h** jittered (38.77 coherent),
+and a 41.4 h truth would make their method report **40.45 h**, 1.65 h
+above what they published, against 39.78 h coherent.
+
+#### Is there phase spread in the real data at all? The evidence does not say so
+
+The jitter arm was set up as though phase spread were established and the
+coherent generator were the unrealistic case. That is backwards, and
+Lucas caught it. The direct evidence is weak and mutually inconsistent:
+
+| source | corrected phase sd | margin over its own noise |
+|---|---|---|
+| entry 63, per-unit `phase_vec` | **0.00 h** | 0.70 -- the spread is SMALLER than the uncertainty |
+| entry 54, per-unit `b_off_vec` | 3.32 h | 1.22 |
+| post-hoc per-series (`series-structure.R`) | 2.22 h | within-cohort component vanishes |
+
+The one model that fits a phase explicitly and converges cleanly returns
+**zero**.
+
+**A mechanistic reason to expect little.** `time` is hours since
+inoculation, and every inoculum came from ONE frozen donor unit. If the
+starting age distribution is common, the phase is common by construction;
+real differences need batch-to-batch variation in the thawed aliquot or
+differences in development rate.
+
+**The external evidence points at cohorts, not series.** Wockner et al.
+state "the inoculum was not synchronized between cohorts", which
+`claude/references.md` already flags as being about phase. That is
+consistent with the audit's conclusion that a per-COHORT phase is what the
+residuals support and a per-series one is not.
+
+**And it may not be biology.** A per-series sample-timing offset is
+indistinguishable from a phase in these data. The claim that jitter cannot
+account for the observed shift was cut by the audit to a ~1.3x margin and
+called marginal, not established.
+
+**Both phase models are confounded.** Entries 54 and 63 carry
+`log10_total0` at `grp_init` level, so neither can represent the 55% of
+inoculum variation that sits within cohort -- worth +204 elpd.
+
+**Consequence.** The COHERENT generator stays the base case and any jitter
+run is a SENSITIVITY arm, not a correction. The choice is not neutral: it
+moved the sine-wave's bias at a 41.4 h truth by 0.67 h.
+
 ### The mesh arm: a wrong `n_c` costs at most 0.45 h, so the head-to-head does not depend on knowing it
 
 SLURM 35653, 12 replicates, finished 2026-12-08.
@@ -7491,6 +7559,13 @@ estimators -- coherent phase makes a period estimator's task easier, so
 every bias measured for the sine-wave and peak-to-peak is a lower bound --
 so the two questions share one experiment. It is the obvious next thing
 after the mesh arm.
+
+**THE LOWER-BOUND CLAIM IS WITHDRAWN, 2026-12-08.** Jitter DAMPS those
+biases rather than worsening them -- the sine-wave's bias at a 41.4 h
+truth goes from -1.618 to -0.947 h and the span across the truth grid
+halves -- and whether the real data have ANY phase spread is open: the
+one model that fits a phase explicitly and converges returns a corrected
+sd of zero. See "Phase jitter: the lower bound framing is WITHDRAWN".
 
 Until then the recovery numbers stand as good-mode DIAGNOSTICS, with the
 750-unit separation making the chain selection unambiguous, and no
