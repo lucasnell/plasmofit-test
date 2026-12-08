@@ -497,3 +497,26 @@ numbers, and their saved outputs in `_data/` are tracked.
 | `timing-error.R` | login | how much sample-timing error the data imply. Separates per-OBSERVATION jitter (heteroscedastic in `|s(t)|`, bounded here at ~2.8 h and consistent with zero) from a per-SERIES offset (the coherent 3.51 h shift), via the exchange rate between hours and log10 units, a regression of squared residual on `s^2`, and residual sd by quintile of `|s|`. Output `_data/timing-error-<date>.txt` |
 
 **For the recovery test specifically, read `claude/recovery-test-map.md` first.** It names the arms, lists every script in both repos in dependency order, gives the output-naming tokens, and says which of the older `simstudy*`/`unitsim*` scripts are superseded and why.
+
+- `start-shape-feasible.R` — what the `start_alpha >= 1` bound in
+  `archer_fit.stan` forbids: it caps sd/mean rather than putting a floor
+  under the mean, entry 78 sits at 98% of that cap, no sub-window narrower
+  than 24 h can reproduce entry 78's start, and the biological requirement is
+  `start_beta >= 1` alone. Output `_data/start-shape-feasible-<date>.txt`.
+
+- `start-alpha-below-one.R` — whether `start_alpha` can be freed to
+  `<lower=0>`: the Beta allows it, but `windowed_beta_starts()`'s 5-point
+  Gauss-Legendre rule does not, and the error is confined to compartment 1.
+  Measures it and tests the `x = u^(1/a)` substitution that fixes it. Output
+  `_data/start-alpha-below-one-<date>.txt`.
+
+- `preflight-start-dist5.R` — pre-flight for `start_dist` 5, the hierarchical
+  start location over `grp_start`: the quadrature against exact `pbeta`
+  including `start_alpha` below 1; that `grp_start` joining the trajectory
+  combo key leaves the partition identical when it equals `grp_init`; that
+  saved data lists still load through `archer_fit()`'s back-fill; group and
+  free-parameter counts; log_prob, gradient against finite differences, and
+  the matrix-exponential cross-check; that `sigma_start_m` at zero makes the
+  27-group and 14-group fits identical; and that `start_alpha` below 1
+  reaches starts the old bound forbade. Output
+  `_data/preflight-start-dist5-<date>.txt`.

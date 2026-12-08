@@ -92,3 +92,5 @@ recovery-wockner/
 !nc-direction-mechanism-*.txt
 !read-recovery-mesh-*.txt
 !recovery-cheap-phase-*.txt
+!start-shape-feasible-*.txt
+!start-alpha-below-one-*.txt

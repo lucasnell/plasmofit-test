@@ -1081,3 +1081,32 @@ the starting point.
 The symptom to recognise: a profile value that EXCEEDS the best value any
 chain reached. That cannot happen for a genuine profile of a bounded
 density, so it is a reliable flag.
+
+## The windowed-start quadrature and Beta shapes below 1
+
+`inst/stan/functions/plasmofit.stan` integrates the raw Beta density over
+each compartment by 5-point Gauss-Legendre. Below a shape of 1 the density
+is unbounded at that edge and the rule has no error bound: at
+`start_alpha` 0.7 compartment 1 came out 2.2% light, at 0.3 23.6% light,
+and the mean starting age up to 0.125 h too old.
+
+**FIXED 2026-12-08 for `windowed_beta_starts()` only.** Its first cell is
+now integrated after substituting x = u^(1/a): accurate to ~1e-7 relative at
+every a down to 0.1 and exact at a = 1, which is what lets `start_dist` 5
+free `start_alpha` below 1. It is applied unconditionally rather than
+branched on a < 1, because the two rules agree at a = 1 but not just above
+it, and a branch would put a gradient discontinuity exactly where the
+posterior sits. One trade to know about: for a > 1 the substituted
+integrand has an infinite derivative at u = 0, so cell 1's relative error at
+a = 1.5 is 1.4e-6 -- still four orders better than the 8.6e-4 the plain rule
+gave at a = 1.051, and the absolute compartment error never exceeds 3.4e-9.
+
+**`windowed_beta_starts_below()` and `windowed_beta_starts_phase()` are NOT
+fixed and still require a >= 1.** Their cell touching x = 0 is neither cell
+1 nor at a fixed position, since the window starts below zero or at an
+arbitrary phase and wraps. Only `start_dist` 5 frees a below 1 and it
+reaches neither path; `start_dist` 1-4 keep the
+`real<lower=1, upper=start_shape_cap>` declaration on `start_alpha`.
+
+See `_scripts/start-alpha-below-one.R` and
+`_scripts/preflight-start-dist5.R` section 1.

@@ -1,0 +1,66 @@
+CAN start_alpha GO BELOW 1? THE QUADRATURE, NOT THE BETA, IS THE LIMIT
+Generated 2026-12-08 12:02 by _scripts/start-alpha-below-one.R
+============================================================================================================== 
+
+Setting: entry 78's geometry. n_c 768, cycle_length 41.358 h,
+start_window 24 h, so the window is 0.5803 of a cycle and spans 445
+compartments; one compartment is 0.002244 of the window (0.0539 h).
+start_beta held at entry 78's 3.1890 throughout.
+
+1. THE ERROR IS IN COMPARTMENT 1 ONLY. Cells: the compartment's exact
+   Beta mass as a fraction of the whole window (pbeta differences); the
+   package's 5-point Gauss-Legendre value the same way; and the signed
+   relative error of the quadrature, in percent. Three values of
+   `start_alpha`, one at the current bound and two below it.
+
+   start_alpha   cell   exact mass    GL mass    rel err
+        1.0510      1     0.005468   0.005473    +0.086%
+        1.0510      2     0.005833   0.005833    +0.000%
+        1.0510      3     0.005961   0.005961    +0.000%
+        1.0510      4     0.006036   0.006036    +0.000%
+
+        0.7000      1     0.033498   0.032767    -2.182%
+        0.7000      2     0.020810   0.020810    -0.000%
+        0.7000      3     0.017678   0.017678    -0.000%
+        0.7000      4     0.015881   0.015881    -0.000%
+
+        0.3000      1     0.244531   0.186903   -23.567%
+        0.3000      2     0.056181   0.056181    -0.000%
+        0.3000      3     0.038512   0.038512    -0.000%
+        0.3000      4     0.030159   0.030159    -0.000%
+
+2. WHAT IT COSTS THE WHOLE START. Cells: `start_alpha`; the exact mass
+   in compartment 1 as a percent of the inoculum; the quadrature's
+   relative error there; the resulting error in compartment 1's share
+   of the inoculum, in percentage points AFTER the softmax renormalises
+   every compartment; and the mean starting age in hours, exact against
+   the quadrature's.
+
+   start_alpha   cell-1 mass   cell-1 err   after renorm   mean age (exact)   (GL)
+        1.0510       0.5468%      +0.086%       +0.0005 pp             5.9491 5.9491
+        1.0000       0.7138%      +0.000%       +0.0000 pp             5.7293 5.7293
+        0.9000       1.2001%      -0.322%       -0.0038 pp             5.2825 5.2827
+        0.7000       3.3498%      -2.182%       -0.0707 pp             4.3201 4.3233
+        0.5000       9.1645%      -7.933%       -0.6652 pp             3.2539 3.2776
+        0.3000      24.4531%     -23.567%       -4.6199 pp             2.0675 2.1923
+
+3. THE FIX. Substituting x = u^(1/a) on [0, h] removes the singularity
+   and the same 5-point rule becomes accurate. Cells: `start_alpha`;
+   compartment 1's relative error under the package's rule; and under
+   the substitution. Only compartment 1 needs it, since b >= 1 leaves
+   the x = 1 edge regular -- section 1 shows compartments 2-4 are
+   already exact to a few parts in 10^4.
+
+   start_alpha   GL as written   with substitution
+        1.0510         +0.0860%          -8.080e-08
+        1.0000         +0.0000%          +1.110e-15
+        0.9000         -0.3219%          +1.038e-07
+        0.7000         -2.1823%          +1.049e-07
+        0.5000         -7.9331%          +4.441e-16
+        0.3000        -23.5669%          +1.010e-09
+        0.1000        -62.8996%          +2.058e-10
+
+   The substitution is exact to machine precision at a = 1 as well, so
+   it can replace the first cell unconditionally rather than branching.
+
+DONE

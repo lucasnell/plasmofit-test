@@ -1,0 +1,115 @@
+WHAT THE start_alpha >= 1 BOUND FORBIDS
+Generated 2026-12-08 11:52 by _scripts/start-shape-feasible.R
+============================================================================================================== 
+
+1. WHERE ENTRY 78 SITS. Cells: the fitted Beta shapes and the mean and
+   sd of starting age they imply on a 24 h window, in hours; then the
+   ratio sd/mean, which is the quantity the shape bound constrains.
+
+   start_alpha   1.0510   (hard lower bound in the Stan model: 1)
+   start_beta    3.1890
+   mean          5.9491 h
+   sd            4.5270 h
+   sd / mean     0.7610
+   alpha is 5.1% above its lower bound
+
+2. THE CEILING THAT a >= 1 PUTS ON SPREAD. With a = 1 exactly and b
+   free, mean = W/(1+b) and sd = mean * sqrt((W-mean)/(W+mean)), and
+   raising a above 1 only lowers the ratio. So a >= 1 does NOT put a
+   floor under the mean -- it caps sd/mean, and the cap tightens as the
+   mean falls. Cells: a candidate cohort mean in hours; the largest sd
+   in hours any a >= 1, b >= 1 Beta on [0, 24] can have at that mean;
+   and that sd as a fraction of entry 78's fitted 4.527 h.
+
+   mean (h)   max sd (h)   as frac of fitted sd
+       2.00        1.840                  0.406
+       3.00        2.646                  0.584
+       4.00        3.381                  0.747
+       5.00        4.047                  0.894
+       5.95        4.619                  1.020   <- entry 78
+       7.00        5.184                  1.145
+       8.00        5.657                  1.250
+      10.00        6.417                  1.417
+      12.00        6.928                  1.530
+
+   At the FITTED sd of 4.527 h the earliest mean reachable is 5.79 h;
+   entry 78 fits 5.95 h, i.e. 0.16 h above it. That was the
+   number I quoted, and it is the right number ONLY if the sd is held.
+
+3. WITH THE SD FREE TO MOVE. A hierarchy over the centres moves the sd
+   too, so the relevant question is how much spread a cohort has to
+   give up to sit earlier. Cells: a per-cohort mean; the max sd there;
+   and the ratio of that max sd to the max sd at entry 78's mean, i.e.
+   the proportional loss of spread capacity the bound forces.
+
+   mean (h)   shift from 5.95 h   max sd (h)   spread capacity vs entry 78
+       2.95               -3.00        2.607                        0.564
+       3.95               -2.00        3.346                        0.724
+       4.95               -1.00        4.015                        0.869
+       5.95                0.00        4.619                        1.000
+       6.95                1.00        5.158                        1.117
+       7.95                2.00        5.635                        1.220
+       9.95                4.00        6.401                        1.386
+
+   The coupling is close to proportional, because entry 78 already
+   sits at 98.0% of the ceiling: a cohort 2 h earlier may keep only
+   about three quarters of the spread, and one 3 h earlier about two
+   thirds. So the model would be forced to read 'earlier' and 'more
+   synchronised' as the same direction -- not a floor, but a built-in
+   mean-sd correlation with no mechanism behind it.
+
+4. CAN A SUB-WINDOW [c, c + w] EVEN REPRODUCE ENTRY 78? The same cap
+   applies with W replaced by w, so a narrower window tightens it. A
+   cohort whose mean is 5.95 h sits at a relative position 5.95 - c
+   inside its window, and the cap rises with that relative position, so
+   the best case is c = 0. Cells: the window width; the mean's position
+   inside the window at c = 0; the largest sd in hours available there;
+   and whether entry 78's fitted 4.527 h is reachable AT ITS OWN MEAN.
+
+   w (h)   rel. mean at c = 0 (h)   max sd (h)   fitted sd at that mean?
+      16                     5.95        4.026   NO
+      18                     5.95        4.220   NO
+      20                     5.95        4.378   NO
+      22                     5.95        4.508   NO
+      24                     5.95        4.619   yes
+
+   This is the part I had wrong in the other direction: the sub-window
+   I proposed as the fix cannot represent the start the data currently
+   want. Entry 78 needs essentially the full 24 h at a = 1, so any w
+   that leaves room to shift leaves too little room to spread.
+
+5. WHAT THE BIOLOGY ACTUALLY RULES OUT. Beta(a, b) is U-shaped only
+   when BOTH a < 1 and b < 1. Cells: a shape pair; the shape of the
+   density; whether it is U-shaped; and the mean and sd it gives.
+
+   a       b       density shape                  U?    mean (h)   sd (h)
+   1.051   3.189   interior mode                 no       5.949    4.527
+   1.000   3.190   decreasing from a finite peak no       5.728    4.491
+   0.700   3.190   strictly decreasing (J)       no       4.319    4.169
+   0.400   3.190   strictly decreasing (J)       no       2.674    3.525
+   0.400   0.700   U, mass at both ends          YES      8.727    7.967
+   2.000   3.190   interior mode                 no       9.249    4.695
+
+   So the biological requirement is b >= 1, not a >= 1. Dropping the
+   bound on a alone keeps every admissible shape monotone decreasing.
+
+6. WHAT b >= 1 ALONE COSTS. Reparameterise to the mean fraction
+   m = mean/W and the concentration k = a + b, so a = m k and
+   b = (1 - m) k. Then b >= 1 is just k >= 1/(1 - m). Cells: a cohort
+   mean in hours; the smallest concentration it allows; the largest sd
+   in hours at that concentration; and entry 78's own k for scale.
+
+   mean (h)   min k   max sd (h)   fitted sd reachable?
+       2.00   1.091        4.587   yes
+       3.00   1.143        5.422   yes
+       4.00   1.200        6.030   yes
+       5.00   1.263        6.479   yes
+       5.95   1.330        6.789   yes
+       8.00   1.500        7.155   yes
+      12.00   2.000        6.928   yes
+
+   entry 78's concentration k = a + b = 4.240, far above every min k
+   above, so the constraint is slack everywhere a cohort might sit and
+   a hierarchical mean is not truncated on either side.
+
+DONE

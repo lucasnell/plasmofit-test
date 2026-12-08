@@ -9182,3 +9182,287 @@ entirely expected and has never been measured for 3D7-V2
 inoculum past rings?"). **Asking QIMR-B for the recorded inoculation times
 would settle it**, alongside the per-replicate assay values already wanted
 for `sd_iRBC` and the 3D7-V2 ring percentage.
+
+## The `start_alpha >= 1` bound is mine, not the biology's (2026-12-08)
+
+`_scripts/start-shape-feasible.R`,
+`_data/start-shape-feasible-2026-12-08.txt`. Lucas, on the proposal to give
+each trial x cohort its own start location: "Given that the sd is likely to
+change when we include hierarchical differences in beta centers across trial
+x cohort groups, I don't see the constraint you mentioned for a fixed window
+approach being very convincing."
+
+**He is right, and the argument I made was the wrong argument.** I had said a
+fixed [0, 24 h] window cannot shift a cohort EARLIER, because at entry 78's
+fitted sd of 4.527 h the earliest mean reachable under `start_alpha >= 1` is
+5.79 h and entry 78 already fits 5.95 h. That calculation holds the sd fixed,
+which a hierarchy over the centres would not do. With the sd free there is no
+floor under the mean at all.
+
+**What the bound actually does.** At `start_alpha` = 1 exactly, a Beta on
+[0, W] has sd = mean * sqrt((W - mean) / (W + mean)), and raising
+`start_alpha` only lowers that ratio. So `start_alpha >= 1` caps sd/mean, and
+the cap tightens as the mean falls. Cells below: a candidate cohort mean of
+starting age in hours; the largest sd in hours any (a >= 1, b >= 1) Beta on
+[0, 24 h] can have at that mean; and that sd as a fraction of the one entry
+78 fits (`start_alpha` 1.0510, `start_beta` 3.1890, mean 5.949 h, sd
+4.527 h).
+
+| cohort mean (h) | 2.95 | 3.95 | 4.95 | **5.95** | 6.95 | 7.95 |
+|---|---|---|---|---|---|---|
+| max sd (h) | 2.607 | 3.346 | 4.015 | **4.619** | 5.158 | 5.635 |
+| fraction of entry 78's 4.527 h | 0.576 | 0.739 | 0.887 | **1.020** | 1.139 | 1.245 |
+
+Entry 78 sits at **98.0%** of the ceiling at its own mean, so the coupling is
+nearly proportional: a cohort 2 h earlier could keep about three quarters of
+the spread, one 3 h earlier about two thirds. The bound therefore does not
+block an earlier cohort -- it makes "earlier" and "more synchronised" the
+same parameter direction, a mean-sd correlation with no mechanism behind it.
+That is a weaker objection than the one I made, and it is the real one.
+
+**The sub-window I proposed as the fix is worse, not better.** The same cap
+applies with W replaced by the sub-window width w, and the best case for a
+cohort at 5.95 h is c = 0. Cells: window width; the largest sd in hours
+available at a mean of 5.95 h; whether entry 78's fitted 4.527 h is reachable
+there.
+
+| w (h) | 16 | 18 | 20 | 22 | 24 |
+|---|---|---|---|---|---|
+| max sd at mean 5.95 h | 4.026 | 4.220 | 4.378 | 4.508 | **4.619** |
+| fitted sd reachable | no | no | no | no | **yes** |
+
+**No w below 24 can reproduce the start the data currently want.** Any width
+that leaves room to shift leaves too little room to spread. The `[c, c + w]`
+design is dead.
+
+**What the biology rules out is `start_beta >= 1`, not `start_alpha >= 1`.**
+Beta(a, b) is U-shaped only when BOTH shapes are below 1. With b >= 1 and
+a < 1 the density is strictly decreasing over the whole window -- most mass
+at young ages with a tail to the old ones, which is the shape a blood-stage
+inoculum drawn from a donor's circulating parasites should have, and not the
+shape Lucas ruled out. `archer_fit.stan` declares
+`array[...] real<lower=1, upper=start_shape_cap> start_alpha` (line 594) and
+the same for `start_beta`; `start_dist` 2/3 enforce it too, through
+`start_conc >= 2` with `a = 1 + mode (k - 2)`. So the bound is a modelling
+choice made in the package, and `start_alpha` has rested on it in every fit
+that has one (this file, "`start_alpha` at its lower bound of 1 in all four
+fits", and entry 78 at 1.0510, 5.1% above it).
+
+**Reparameterised, dropping it costs nothing.** With mean fraction
+m = mean/W and concentration k = a + b, so a = m k and b = (1 - m) k, the
+requirement b >= 1 is just k >= 1/(1 - m). Cells: a cohort mean in hours; the
+smallest concentration it allows; the largest sd in hours at that
+concentration.
+
+| cohort mean (h) | 2 | 4 | 5.95 | 8 | 12 |
+|---|---|---|---|---|---|
+| min k | 1.091 | 1.200 | 1.330 | 1.500 | 2.000 |
+| max sd (h) | 4.587 | 6.030 | 6.789 | 7.155 | 6.928 |
+
+Entry 78's k is **4.240**, far above every min k above, so the constraint is
+slack everywhere a cohort could plausibly sit. **A hierarchical mean on a
+fixed [0, 24 h] window, with `start_beta >= 1` kept and `start_alpha` freed,
+is not truncated on either side and needs no sub-window.** It also keeps the
+"no inoculum past the 24 h boundary" requirement by construction, since the
+support is [0, 24] whatever the shapes are.
+
+### What freeing `start_alpha` actually requires (2026-12-08)
+
+`_scripts/start-alpha-below-one.R`,
+`_data/start-alpha-below-one-2026-12-08.txt`. Lucas: "start_alpha should be
+bound > 0, right?" Mathematically yes, and `<lower=0>` is the right
+declaration -- but the bound is not only a declaration, and the package
+cannot honour it as it stands.
+
+`windowed_beta_starts()` (`inst/stan/functions/plasmofit.stan`) integrates
+the RAW Beta density over each compartment by 5-point Gauss-Legendre, and
+its own header says **"Requires a, b >= 1 (below 1 the density is unbounded
+at an edge)"**. Below 1 the rule is a 5-point polynomial approximation to an
+integrable singularity and has no error bound. Measured at entry 78's
+geometry (`n_c` 768, `cycle_length` 41.358 h, `start_window` 24 h, so one
+compartment is 0.0539 h and the window spans 445 of them), `start_beta` held
+at 3.1890. Cells: compartment 1's exact Beta mass as a percent of the
+inoculum (pbeta differences); the quadrature's signed relative error there;
+and the mean starting age in hours, exact against the quadrature's, after
+the softmax renormalises all 445 compartments.
+
+| `start_alpha` | 1.0510 | 1.000 | 0.900 | 0.700 | 0.500 | 0.300 |
+|---|---|---|---|---|---|---|
+| compartment 1 mass | 0.547% | 0.714% | 1.200% | 3.350% | 9.165% | 24.453% |
+| quadrature error there | +0.086% | 0.000% | −0.322% | −2.182% | −7.933% | −23.567% |
+| mean age, exact (h) | 5.9491 | 5.7293 | 5.2825 | 4.3201 | 3.2539 | 2.0675 |
+| mean age, quadrature (h) | 5.9491 | 5.7293 | 5.2827 | 4.3233 | 3.2776 | 2.1923 |
+
+**The error is confined to compartment 1** -- compartments 2 to 4 are exact
+to a few parts in 10^4 at every value tested, because `start_beta >= 1`
+leaves the x = 1 edge regular. So the start would be silently biased toward
+older ages by up to 0.125 h at `start_alpha` 0.3, a bias that grows as the
+sampler explores lower shapes and that no diagnostic would flag.
+
+**The fix is one substitution on one cell.** On [0, h] put x = u^(1/a), so
+
+  int_0^h x^(a-1) (1-x)^(b-1) dx  =  (1/a) int_0^(h^a) (1 - u^(1/a))^(b-1) du,
+
+whose integrand has no singularity. The same 5-point rule then gives, as
+relative error in compartment 1:
+
+| `start_alpha` | 1.0510 | 1.000 | 0.900 | 0.700 | 0.500 | 0.300 | 0.100 |
+|---|---|---|---|---|---|---|---|
+| rule as written | +8.6e−4 | 0 | −3.2e−3 | −2.2e−2 | −7.9e−2 | −2.4e−1 | −6.3e−1 |
+| with the substitution | −8.1e−8 | +1.1e−15 | +1.0e−7 | +1.0e−7 | +4.4e−16 | +1.0e−9 | +2.1e−10 |
+
+It is exact at a = 1 too and slightly better than the current rule at
+a = 1.051, so it replaces the first cell unconditionally rather than
+branching, and `start_dist` 0/1/2/3/4 are unaffected in value.
+
+**One thing freeing the bound does NOT do.** (mean, sd) determines (a, b)
+uniquely on a fixed window: holding entry 78's mean 5.949 h and sd 4.527 h
+gives back a = 1.051 exactly. So the bound is not holding the POINT estimate
+up -- it is truncating the posterior's lower tail (this file records
+`start_alpha` 1.05 with interval [1.00, 1.15], lower bound 1). Freeing it
+widens that interval downward and lets a cohort sit earlier and tighter;
+it does not by itself move the fitted start.
+
+## `start_dist` 5: the per-cohort start location, built (2026-12-08)
+
+Built on Lucas's "okay, build it". Package commit pending;
+`_scripts/preflight-start-dist5.R`,
+`_data/preflight-start-dist5-2026-12-08.txt`. Driver config
+`pb_start27_sd13_nc768` (entry 83). **Not yet fitted** -- everything below
+is construction and validation, not a result.
+
+**What it is.** Entry 78 with one change: the shared Beta start on
+[0, 24 h] keeps its old-age shape but its LOCATION is hierarchical over a
+new grouping, `grp_start`, set to trial x cohort (27 groups).
+
+    logit(m[g]) = mu_start_m + sigma_start_m * z_start_m[g]
+    start_b[g]  = start_beta                  (shared, lower bound 1)
+    start_a[g]  = m[g] start_beta / (1 - m[g])
+
+Group g's mean starting age is `24 * m[g]` hours, exposed as
+`start_mean_h`, and **`sigma_start_m` is the estimand**. `start_alpha` is
+zero-sized: `start_a` is positive for every m in (0, 1), with no lower
+bound of 1, which is the whole point of the change.
+
+**Three design choices, each with its reason.**
+
+1. **The window stays [0, 24 h].** The sub-window [c, c + w] with `c`
+   hierarchical is dead: no w below 24 h can reproduce the start these data
+   already fit (this file, "The `start_alpha >= 1` bound is mine, not the
+   biology's"). The fixed window also keeps every group's support inside
+   [0, 24 h] by construction, which was Lucas's requirement that no
+   inoculum shift past the boundary.
+2. **`start_beta >= 1` is kept and `start_alpha`'s lower bound is dropped.**
+   Beta(a, b) is U-shaped only when BOTH shapes are below 1; with b >= 1 and
+   a < 1 the density is strictly decreasing, most mass at young ages with a
+   tail to the old ones. The bound on a was the package's choice, not
+   biology's.
+3. **`start_beta` is shared.** It governs the old tail, the part
+   sequestration cuts off identically for every cohort. Whether the
+   concentration must also vary by cohort -- Lucas's original concern -- is
+   no longer forced by the parameterisation, since on the fixed window the
+   mean does not cap the spread. It is now a separate question, to be
+   answered after a shared-`start_beta` fit.
+
+**What the build changed in the package.** `windowed_beta_starts()`
+integrates its first compartment after substituting x = u^(1/a);
+`grp_start`/`n_grp_start` is a new data grouping, defaulting to the
+`grp_init` column, and joins the trajectory combo key; `start_a`/`start_b`
+and `traj_combo_partial_sum_win`'s lookup are indexed by it; every
+`start_dist` other than 5 is REJECTED unless `grp_start` is element-wise
+`grp_init`. `archer_fit()` now back-fills `grp_start` and `grp_t0` for
+saved data lists, which **retires the manual `d$grp_t0 <- d$grp_init` patch
+CLAUDE.md recorded**. All four hierarchical models carry the change;
+`archer_fit_single.stan` is untouched.
+
+### The preflight
+
+Eight checks, all passed. Numbers below from
+`_data/preflight-start-dist5-2026-12-08.txt`.
+
+**1. The quadrature.** Cells: the Beta shape a, `start_beta` held at entry
+78's 3.1890, `n_c` 768 on a 24 h window; the largest absolute difference
+between the package's 768 compartment weights (summing to 1) and exact
+`pbeta` differences; and compartment 1's own relative error. For
+comparison, the rule as it stood was 2.2e-2 relative in compartment 1 at
+a = 0.7 and 2.4e-1 at a = 0.3.
+
+| a | 1.5 | 1.0510 | 1.0 | 0.9 | 0.7 | 0.5 | 0.3 | 0.1 |
+|---|---|---|---|---|---|---|---|---|
+| max abs error | 6.8e−10 | 4.4e−10 | 4.6e−15 | 1.2e−9 | 3.4e−9 | 2.1e−10 | 6.8e−10 | 1.1e−9 |
+| cell-1 rel error | −1.4e−6 | −8.0e−8 | −3.6e−15 | +1.0e−7 | +1.0e−7 | +2.2e−10 | +1.5e−9 | +1.2e−9 |
+
+**The substitution is not free above a = 1**: for a > 1 the substituted
+integrand has an infinite derivative at u = 0, which is why a = 1.5 is the
+worst cell-1 error in the table at 1.4e-6. That is still four orders better
+than the 8.6e-4 the plain rule gave at a = 1.051, and the absolute
+compartment error never exceeds 3.4e-9 anywhere, so the trade is one-sided.
+
+**2. The combo key is undisturbed.** The trajectory key went from
+(`grp_init`, `grp_cl`, `grp_R`) to those plus `grp_start`. On entry 78's
+data both give **14 trajectories and element-wise identical per-series
+ids**, so no earlier fit changes. With `grp_start` = trial x cohort it is
+**27 trajectories, 1.93x**, which projects entry 83 at roughly **9.8 h**
+against entry 78's measured 5.10 h.
+
+**3. Saved data lists still load.** Entry 78's list with the 2026-12-08
+fields stripped loads at 196 free parameters with finite `log_prob`; a list
+built the pre-2026-12-03 way, with every t0-indexed field `grp_init`-sized
+and both splits' fields removed, loads at 31. Lists older than OTHER
+package changes (`hold_out`, `sd_iRBC_fixed`) are a separate matter and are
+not covered.
+
+**4. Parameter counts.** Cells: the grouping sizes the data list carries;
+rstan's free-parameter count; and the count derived independently from the
+declarations. `start_dist` 5 has no `unit_vector`, so dof and `upars`
+coincide.
+
+| entry | config | `grp_init` | `grp_sd` | `grp_t0` | `grp_start` | `start_dist` | `upars` | expected |
+|---|---|---|---|---|---|---|---|---|
+| 78 | `pb_t0series_sd13_nc768` | 14 | 13 | 177 | 14 | 1 | 196 | 196 |
+| 83 | `pb_start27_sd13_nc768` | 14 | 13 | 177 | 27 | 5 | **224** | 224 |
+
+The +28 is entry 78's two Beta shapes becoming one shared `start_beta` plus
+`mu_start_m`, `sigma_start_m` and 27 `z_start_m`.
+
+**5. Gradient and forward map.** Cells: `log_prob` at a fixed random
+unconstrained point; the worst relative error of the analytic gradient
+against central finite differences over 20 random coordinates (gate 1e-5);
+and `max_rel_diff`, the Erlang-window series against an independent matrix
+exponential at `n_c` 96 (gate 1e-8).
+
+| entry | `log_prob` | gradient vs FD | `max_rel_diff` |
+|---|---|---|---|
+| 78 | −51368.3 | 6.8e−9 | 4.8e−13 |
+| 83 | −52293.7 | 5.3e−8 | 5.9e−13 |
+
+**6. The degeneracy test, which is the one that matters.** With
+`sigma_start_m` at zero every group has the same start, so the 27-group and
+the 14-group fits are the same model and must agree exactly. They do:
+**−1204.812083292 both, difference 0.000e+00.** That is the end-to-end
+check that the finer grouping is wired to the right trajectories. *The
+first run of this check reported a difference of 1058 units; that was the
+script drawing the NUISANCE parameters at random, and the two fits have
+different unconstrained lengths, so they got different values. Every
+parameter is pinned now.*
+
+**7. And it reproduces `start_dist` 1.** At the degenerate point the model
+builds `start_a` 1.051000 and `start_b` 3.189000 for all 27 groups, mean
+starting age 5.9491 h -- entry 78's fitted start exactly.
+
+**8. a < 1 is reachable and buys what the old bound forbade.** Cells: a
+target `start_a`; the mean starting age and sd of starting ages it gives on
+the 24 h window; and the largest sd any a >= 1 Beta could have at that same
+mean, `mean * sqrt((24 - mean)/(24 + mean))`. `log_prob` and its gradient
+are finite at every row.
+
+| target `start_a` | 1.0510 | 0.900 | 0.700 | 0.500 |
+|---|---|---|---|---|
+| mean (h) | 5.9491 | 5.2825 | 4.3199 | 3.2529 |
+| sd (h) | 4.5270 | 4.4078 | 4.1700 | 3.7938 |
+| max sd under a >= 1 | 4.6186 | 4.2234 | 3.6011 | 2.8382 |
+| outside the old bound | no | **yes** | **yes** | **yes** |
+
+A cohort sitting at a mean of 4.32 h with a 4.17 h spread is a start the old
+parameterisation could not represent at any shapes. That is the asymmetry
+the change removes.

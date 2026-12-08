@@ -9,6 +9,32 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
+**NOTHING RUNNING** (2026-12-08). Queue empty; 35665 cancelled.
+
+**THE PER-COHORT START LOCATION: BUILT AND PRE-FLIGHTED 2026-12-08, NOT
+YET SUBMITTED.** `start_dist` 5 in all four hierarchical Stan models, driver
+config `pb_start27_sd13_nc768` (entry 83), all eight preflight checks
+passed (`_scripts/preflight-start-dist5.R`,
+`_data/preflight-start-dist5-2026-12-08.txt`; findings.md, "`start_dist` 5:
+the per-cohort start location, built"). Entry 78 with ONE change: the Beta
+start's location hierarchical over `grp_start` = trial x cohort, 27 groups,
+old-age shape shared. **`sigma_start_m` is the estimand**, readable in hours
+through the 27 `start_mean_h`. 224 free parameters against entry 78's 196.
+
+- [ ] **SUBMIT IT.** 27 distinct trajectories against entry 78's 14, so
+      about **9.8 h** against entry 78's measured 5.10 h; 8 pinned chains,
+      `adapt_delta` 0.99, `max_treedepth` 12, which is one
+      `wockner-fit-pinned.sh` task at 40 CPUs. Needs Lucas's go-ahead.
+- [ ] **Then decide whether the concentration must also vary by cohort.**
+      Lucas's original concern. On the fixed window the mean no longer caps
+      the spread, so the two are not forced together and a shared
+      `start_beta` is an assumption rather than a constraint. The check is
+      the per-cohort residual structure after entry 83, not another fit
+      first.
+- [ ] **Entry 78 is the comparison**: same data, same `n_c` 768, same error
+      grouping. Is `sigma_start_m` distinguishable from 0, and does elpd
+      move?
+
 **SLURM 35619 FINISHED, all four rungs read 2026-12-06**
 (`_scripts/read-nc-ladder-78.R`, `_data/read-nc-ladder-78-2026-12-06.txt`).
 82 (384) FAILS at 16.748, 78 (768) PASSES at 1.015, 80 (1024) PASSES at

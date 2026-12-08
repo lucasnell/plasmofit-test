@@ -1024,7 +1024,54 @@ CONFIGS <- list(
                                               anchor_log10_total0 = rep(0, 177),
                                               sd_bs_total0 = 1),
                                   control = list(adapt_delta = 0.99,
-                                                 max_treedepth = 12))
+                                                 max_treedepth = 12)),
+    ## ---- 83: THE PER-COHORT START LOCATION --------------------------------
+    ## (Lucas, 2026-12-08: "okay, build it".) Entry 78 with ONE change: the
+    ## shared Beta start's LOCATION is hierarchical over trial x cohort,
+    ## `start_dist` 5 with `grp_start = "obs_error"`, 27 groups. That is the
+    ## trial x cohort grouping entries 75 and 77 used for `grp_sd`; entry 78
+    ## itself keeps `grp_sd = "trial"`, 13 groups, because splitting the
+    ## error by cohort was shown to fit noise (findings.md: observed to
+    ## expected spread ratio 1.06). The question here is whether the same
+    ## split buys anything on the START, which is a different quantity.
+    ## Everything else is entry 78 exactly:
+    ## pooled_both, per-series hierarchical log10_total0, 13 trial error
+    ## groups, [0, 24 h] window, cap 14, n_c 768, adapt_delta 0.99.
+    ##
+    ## THE ESTIMAND is `sigma_start_m`, the between-cohort sd of
+    ## logit(mean starting age / 24 h); read it in hours through
+    ## `start_mean_h`, the 27 group means. sigma_start_m indistinguishable
+    ## from 0 is the answer that there is no per-cohort phase in these data,
+    ## which is the question entries 63 and 54 could not settle because
+    ## their per-unit phases were confounded with the start shape
+    ## (findings.md, "How much phase difference did the per-unit fits
+    ## actually imply?": entry 63's noise-corrected between-unit sd is
+    ## 0.00 h, entry 54's 3.32 h).
+    ##
+    ## WHY NOT A SUB-WINDOW. The first design was a Beta on [c, c + w] with
+    ## c hierarchical, which is dead: no w below 24 h can reproduce the
+    ## start these data already fit, because entry 78 sits at 98% of the
+    ## sd/mean ceiling that `start_alpha >= 1` imposes
+    ## (`_scripts/start-shape-feasible.R`). start_dist 5 keeps the full 24 h
+    ## window, so the support never crosses the boundary, and frees
+    ## start_alpha below 1 instead -- which is what biology allows, since
+    ## Beta(a, b) is U-shaped only when BOTH shapes are below 1.
+    ##
+    ## COST. The start enters the trajectory, so grp_start joins the combo
+    ## key and the distinct-trajectory count rises from 14 to however many
+    ## (inoculum, cohort) pairs there are; `_scripts/preflight-start-dist5.R`
+    ## section 2 reports it and the implied wall time against entry 78's
+    ## 5.10 h. Expect several times entry 78.
+    pb_start27_sd13_nc768 = list(model = "pooled_both", chains = 8L,
+                                 data = list(sd_log10_total0 = 1, n_c = 768L,
+                                             start_dist = 5L, start_window = 24,
+                                             start_shape_cap = 14, center_cl = 0L,
+                                             grp_t0 = "id", grp_sd = "trial",
+                                             grp_start = "obs_error",
+                                             anchor_log10_total0 = rep(0, 177),
+                                             sd_bs_total0 = 1),
+                                 control = list(adapt_delta = 0.99,
+                                                max_treedepth = 12))
 )
 
 # log_lik is needed for loo/waic but roughly triples the size of a stored fit.

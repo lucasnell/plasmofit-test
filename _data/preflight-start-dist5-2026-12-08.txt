@@ -1,0 +1,118 @@
+PRE-FLIGHT: start_dist 5, THE HIERARCHICAL START LOCATION
+Generated 2026-12-08 12:52 by _scripts/preflight-start-dist5.R
+library: /home/lan68/R/x86_64-pc-linux-gnu-library/4.6/plasmofit
+====================================================================================================================================================== 
+
+1. THE QUADRATURE, INCLUDING a < 1. The package integrates each
+   compartment's Beta mass by 5-point Gauss-Legendre; below a = 1 the
+   density is unbounded at x = 0, and the first compartment is now
+   integrated after substituting x = u^(1/a). Cells: the Beta shape a,
+   with b held at entry 78's 3.1890; the largest absolute difference
+   between the package's compartment weights and exact pbeta
+   differences, over all 768 compartments, with the weights summing to
+   1; the same as a fraction of the largest compartment weight; and
+   compartment 1's own relative error, which is the one the
+   substitution addresses. The gate is 1e-6 absolute.
+
+   a          max |pkg - exact|   as frac of max weight   cell-1 rel err
+   1.5000            6.847e-10               1.553e-07       -1.356e-06
+   1.0510            4.394e-10               7.127e-08       -8.036e-08
+   1.0000            4.644e-15               6.505e-13       -3.553e-15
+   0.9000            1.230e-09               1.025e-07       +1.025e-07
+   0.7000            3.398e-09               1.014e-07       +1.014e-07
+   0.5000            2.106e-10               2.298e-09       +2.198e-10
+   0.3000            6.820e-10               2.789e-09       +1.474e-09
+   0.1000            1.056e-09               1.672e-09       +1.179e-09
+
+2. grp_start JOINS THE TRAJECTORY COMBO KEY, AND MUST NOT DISTURB IT
+   WHEN IT EQUALS grp_init. The key went from (grp_init, grp_cl, grp_R)
+   to (grp_init, grp_cl, grp_R, grp_start). A column that is a function
+   of an existing one cannot split a combo or reorder first
+   appearances, so every data list built before 2026-12-08 must give
+   the same ids. Cells: the number of distinct trajectories under each
+   key, and whether the per-series id vectors are identical.
+
+   3-column key: 14 trajectories
+   4-column key: 14 trajectories
+   per-series ids identical: TRUE
+
+   with grp_start = trial x cohort: 27 trajectories, 1.93x entry 78's 14
+   entry 78 ran in 5.10 h, so expect roughly 9.8 h
+
+3. EVERY SAVED DATA LIST STILL LOADS. archer_fit() back-fills the
+   fields a saved list predates, the way it already back-fills
+   start_dist and start_below: grp_start, n_grp_start and start_dist
+   5's three prior constants (2026-12-08), and now grp_t0/n_grp_t0 as
+   well (2026-12-03), which replaces the manual patch CLAUDE.md used to
+   record. Two cases. TODAY'S list with only the 2026-12-08 fields
+   stripped, which is what an rds saved yesterday looks like; and a
+   list built the way one was built before grp_t0 was split off, so
+   every t0-indexed field is grp_init-sized, with both splits' fields
+   then removed. Lists older than OTHER package changes -- hold_out,
+   sd_iRBC_fixed -- are a separate matter this fill does not cover.
+   Cells: how many of the data list's fields are present before the
+   fill; the free parameter count after it; and whether log_prob is
+   finite, which is the test that the fill produced a usable list and
+   not merely one the model accepted.
+
+   case                                      fields   n_c   upars   log_prob finite
+   entry 78 minus the 2026-12-08 fields           53   768     196   TRUE
+   a list built the pre-2026-12-03 way         51    96      31   TRUE
+
+4. GROUPS AND PARAMETERS. Cells: the grouping sizes the data list
+   carries; `upars` is rstan's free-parameter count; `expected` is the
+   same count derived here from the declarations. start_dist 5 has no
+   unit_vector, so dof and upars coincide. Entry 78's 2 Beta shapes
+   become 1 shared start_beta plus mu_start_m, sigma_start_m and 27
+   z_start_m, which is +28.
+
+   entry  config                           init   sd    t0  start  start_dist   upars  expected
+    78    pb_t0series_sd13_nc768           14   13   177     14            1     196       196
+    83    pb_start27_sd13_nc768            14   13   177     27            5     224       224
+
+5. LOG_PROB, GRADIENT AND THE FORWARD-MAP CROSS-CHECK. Cells:
+   log_prob at a fixed random unconstrained point (finite, no scale
+   meaning); the worst relative error of the analytic gradient against
+   central finite differences over 20 random coordinates, gate 1e-5;
+   and max_rel_diff, the Erlang-window series against an independent
+   matrix exponential at n_c 96, gate 1e-8.
+
+   entry   log_prob         grad vs FD    max_rel_diff
+    78       -51368.3       6.78e-09        4.76e-13
+    83       -52293.7       5.26e-08        5.88e-13
+
+6. WITH sigma_start_m AT ZERO THE GROUPING MUST NOT MATTER. Every
+   group then has the same start, so the 27-group and the 14-group fit
+   are the same model and must give the SAME log_prob -- the prior on
+   z_start_m contributes 0 at z = 0 whatever its length. This is the
+   end-to-end check that the finer grouping is wired to the right
+   trajectories. Cells: log_prob of each, and their difference.
+
+   grp_start = trial x cohort (27 groups):    -1204.812083292
+   grp_start = grp_init       (14 groups):    -1204.812083292
+   difference: 0.000e+00
+
+7. AND THE DEGENERATE FIT REPRODUCES start_dist 1's SHAPES. Cells:
+   the constrained start_a and start_b the model builds from
+   mu_start_m, against the (start_alpha, start_beta) that give the same
+   mean, and the implied mean starting age in hours.
+
+   start_a: range 1.051000 to 1.051000   target 1.051000
+   start_b: range 3.189000 to 3.189000   target 3.189000
+   mean starting age: 5.9491 h (target 5.9491 h)
+
+8. a < 1 IS REACHABLE, FINITE, AND BUYS SOMETHING THE OLD BOUND
+   FORBADE. Cells: a target start_a below 1; the mean starting age and
+   the sd of starting ages it gives on the 24 h window, in hours; the
+   largest sd any a >= 1 Beta could have at that same mean, which is
+   mean * sqrt((24 - mean)/(24 + mean)); and whether log_prob and its
+   gradient are finite there. A fitted sd above the a >= 1 ceiling is a
+   start the old parameterisation could not represent at all.
+
+   target a   mean (h)    sd (h)   max sd under a >= 1   finite?
+     1.0510     5.9491    4.5270                4.6186   yes
+     0.9000     5.2825    4.4078                4.2234   yes   <- outside the old bound
+     0.7000     4.3199    4.1700                3.6011   yes   <- outside the old bound
+     0.5000     3.2529    3.7938                2.8382   yes   <- outside the old bound
+
+ALL CHECKS PASSED

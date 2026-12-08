@@ -278,9 +278,32 @@ claude/references.md, not as authorship. -->
   enters the trajectory combo key. `archer_stan_data()` defaults `grp_t0` to
   the `grp_init` column, so every earlier data list and fit is unchanged --
   verified to 9.3e-10 on log_prob and every gradient component. Package
-  `f3046ab`; `_scripts/grp-t0-validate.R`. **A saved `wock-data-*.rds` from
-  before this date must be patched with
-  `d$n_grp_t0 <- d$n_grp_init; d$grp_t0 <- d$grp_init` before it will load.**
+  `f3046ab`; `_scripts/grp-t0-validate.R`. *A saved `wock-data-*.rds` from
+  before this date used to need patching by hand with
+  `d$n_grp_t0 <- d$n_grp_init; d$grp_t0 <- d$grp_init`. **No longer**:
+  since 2026-12-08 `archer_fit()` back-fills `grp_t0` and `grp_start` for
+  any list that lacks them. Lists older than `hold_out` or `sd_iRBC_fixed`
+  are still not loadable.*
+- **2026-12-08 — `grp_start` is the grouping that shares one STARTING AGE
+  DISTRIBUTION, split from `grp_init` the way `grp_t0` was.** It defaults to
+  the `grp_init` column and joins the trajectory combo key; on entry 78's
+  data the 3- and 4-column keys give identical per-series ids, so no earlier
+  fit changes. Only `start_dist = 5` may make it finer -- every other
+  windowed start indexes a per-group quantity by `grp_init`, and the model
+  rejects a mismatch element-wise. Unlike `grp_t0` it is NOT free: the start
+  enters the trajectory, so trial x cohort takes the distinct-trajectory
+  count from 14 to 27.
+- **2026-12-08 — `start_alpha`'s lower bound of 1 is a modelling choice, not
+  biology.** Beta(a, b) is U-shaped only when BOTH shapes are below 1, so
+  `start_beta >= 1` is the whole biological requirement; a < 1 with b >= 1
+  is a strictly decreasing density. The bound caps sd/mean rather than
+  bounding the mean, so under it a cohort can shift later freely but not
+  earlier. `start_dist = 5` drops it. **`windowed_beta_starts()` had to be
+  fixed first**: it integrates the raw density by 5-point Gauss-Legendre and
+  below a = 1 was 2.2% light in compartment 1 at a = 0.7 and 23.6% at
+  a = 0.3; the first cell is now integrated after substituting
+  x = u^(1/a). `windowed_beta_starts_below()` and `_phase()` are NOT fixed
+  and still require a >= 1.
 - **2026-12-01 — There is no post-inoculation developmental delay, and the
   delay models are not the way forward** (Lucas, after a collaborator). No
   evidence supports development pausing after injection, which matches the
