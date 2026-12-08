@@ -24,6 +24,18 @@
 ##      5-point Gauss-Legendre rule on it had no error bound. The first
 ##      compartment is now integrated after substituting x = u^(1/a).
 ##
+## THE LADDER. `start_dist` 5 with a ONE-LEVEL `grp_start` is POOLED --
+## `sigma_start_m` and `z_start_m` are zero-sized and every unit takes
+## inv_logit(mu_start_m) -- which is the control Lucas asked for, since 83
+## against 78 changes the parameterisation and adds the hierarchy at once:
+##
+##   78  start_dist 1, start_alpha and start_beta on [1, 14]      196 dof, 14 traj
+##   84  start_dist 5, grp_start = "one", pooled location         196 dof, 14 traj
+##   83  start_dist 5, grp_start = trial x cohort, 27 groups      224 dof, 27 traj
+##
+## so 78 -> 84 isolates the parameterisation and the freed bound, and
+## 84 -> 83 isolates the hierarchy. All three are pre-flighted here.
+##
 ## WHAT IS CHECKED. Section 1 is the quadrature against exact `pbeta`
 ## differences, which is the new numerical risk. Section 2 is the one that
 ## protects every earlier fit: `grp_start` joins the trajectory combo key,
@@ -125,13 +137,19 @@ cat(sprintf("   4-column key: %d trajectories\n", max(id4)))
 cat(sprintf("   per-series ids identical: %s\n", identical(id3, id4)))
 stopifnot(identical(id3, id4))
 ## and the finer grouping, which is the cost of the new model
-d83 <- build("pb_t0series_sd13_nc768",
-             list(start_dist = 5L, grp_start = "obs_error"))
+d83 <- build("pb_start27_sd13_nc768")
+d84 <- build("pb_start1_sd13_nc768")
 nf <- max(plasmofit:::combo_ids(
     as_keys(d83$grp_init, d83$grp_cl, d83$grp_R, d83$grp_start)))
-cat(sprintf("\n   with grp_start = trial x cohort: %d trajectories, %.2fx entry 78's %d\n",
-            nf, nf / max(id3), max(id3)))
-cat(sprintf("   entry 78 ran in 5.10 h, so expect roughly %.1f h\n", 5.10 * nf / max(id3)))
+n1 <- max(plasmofit:::combo_ids(
+    as_keys(d84$grp_init, d84$grp_cl, d84$grp_R, d84$grp_start)))
+cat(sprintf("\n   entry 84, grp_start = one group:    %2d trajectories, %.2fx entry 78's %d\n",
+            n1, n1 / max(id3), max(id3)))
+cat(sprintf("   entry 83, grp_start = trial x cohort: %2d trajectories, %.2fx\n",
+            nf, nf / max(id3)))
+cat(sprintf("   entry 78 ran in 5.10 h, so expect roughly %.1f h and %.1f h\n",
+            5.10 * n1 / max(id3), 5.10 * nf / max(id3)))
+stopifnot(n1 == max(id3))
 
 ## ======================================= 3. old data lists still load
 cat("\n3. EVERY SAVED DATA LIST STILL LOADS. archer_fit() back-fills the\n")
@@ -183,28 +201,40 @@ stopifnot(is.finite(r2$lp))
 cat("\n4. GROUPS AND PARAMETERS. Cells: the grouping sizes the data list\n")
 cat("   carries; `upars` is rstan's free-parameter count; `expected` is the\n")
 cat("   same count derived here from the declarations. start_dist 5 has no\n")
-cat("   unit_vector, so dof and upars coincide. Entry 78's 2 Beta shapes\n")
-cat("   become 1 shared start_beta plus mu_start_m, sigma_start_m and 27\n")
-cat("   z_start_m, which is +28.\n\n")
+cat("   unit_vector, so dof and upars coincide. Entry 78's start_alpha and\n")
+cat("   start_beta become start_beta and mu_start_m in the POOLED rung,\n")
+cat("   which is the same two, so 84 must match 78 exactly; the grouped rung\n")
+cat("   adds sigma_start_m and 27 z_start_m on top, which is +28.\n\n")
 expect5 <- function(d) {
-    sd5 <- d$start_dist == 5L
-    (if (sd5) 1L + 2L + d$n_grp_start else 2L) +   # start_beta (+ mu,sigma,z)
-        d$n_grp_t0 + 2L * d$total0_anchor +        # log10_total0 + anchor pair
+    ## start_dist 1: start_alpha + start_beta. start_dist 5 POOLED (one
+    ## grp_start group): start_beta + mu_start_m, the same two. start_dist 5
+    ## HIERARCHICAL: those two plus sigma_start_m and one z per group.
+    start <- if (d$start_dist != 5L) 2L
+             else if (d$n_grp_start == 1L) 2L
+             else 2L + 1L + d$n_grp_start
+    start + d$n_grp_t0 + 2L * d$total0_anchor +    # log10_total0 + anchor pair
         1L + 1L +                                  # logit_R, logit_cl (pooled)
         d$n_grp_sd                                 # z_sd_iRBC
 }
 cat("   entry  config                           init   sd    t0  start  start_dist   upars  expected\n")
-FITS <- list(); DD <- list(list("78", d78), list("83", d83))
+FITS <- list()
+DD <- list(list("78", d78, "pb_t0series_sd13_nc768"),
+           list("84", d84, "pb_start1_sd13_nc768"),
+           list("83", d83, "pb_start27_sd13_nc768"))
 for (e in DD) {
     lab <- e[[1]]; d <- e[[2]]
     f <- handle(d, MODEL); np <- rstan::get_num_upars(f); ex <- expect5(d)
-    cat(sprintf("    %-3s   %-30s %4d %4d %5d %6d %12d %7d %9d%s\n", lab,
-                if (lab == "78") "pb_t0series_sd13_nc768" else "pb_start27_sd13_nc768",
+    cat(sprintf("    %-3s   %-30s %4d %4d %5d %6d %12d %7d %9d%s\n", lab, e[[3]],
                 d$n_grp_init, d$n_grp_sd, d$n_grp_t0, d$n_grp_start,
                 d$start_dist, np, ex, if (np == ex) "" else "   <-- MISMATCH"))
     stopifnot(np == ex)
     FITS[[lab]] <- f
 }
+cat(sprintf("\n   entries 78 and 84 must agree exactly: %d and %d%s\n",
+            rstan::get_num_upars(FITS[["78"]]), rstan::get_num_upars(FITS[["84"]]),
+            if (rstan::get_num_upars(FITS[["78"]]) ==
+                rstan::get_num_upars(FITS[["84"]])) "" else "   <-- MISMATCH"))
+stopifnot(rstan::get_num_upars(FITS[["78"]]) == rstan::get_num_upars(FITS[["84"]]))
 
 ## ================================== 5. log_prob, gradient, forward-map check
 cat("\n5. LOG_PROB, GRADIENT AND THE FORWARD-MAP CROSS-CHECK. Cells:\n")
@@ -214,7 +244,7 @@ cat("   central finite differences over 20 random coordinates, gate 1e-5;\n")
 cat("   and max_rel_diff, the Erlang-window series against an independent\n")
 cat("   matrix exponential at n_c 96, gate 1e-8.\n\n")
 cat("   entry   log_prob         grad vs FD    max_rel_diff\n")
-for (lab in c("78", "83")) {
+for (lab in c("78", "84", "83")) {
     f <- FITS[[lab]]; np <- rstan::get_num_upars(f)
     set.seed(20261208); uu <- rnorm(np, 0, 0.3)
     lp <- rstan::log_prob(f, uu); gg <- rstan::grad_log_prob(f, uu)
@@ -225,8 +255,9 @@ for (lab in c("78", "83")) {
         fd <- (rstan::log_prob(f, up) - rstan::log_prob(f, um)) / (2 * hh)
         wmax <- max(wmax, abs(fd - gg[k]) / max(1, abs(gg[k])))
     }
-    extra <- if (lab == "83") list(start_dist = 5L, grp_start = "obs_error") else list()
-    dc <- build("pb_t0series_sd13_nc768", modifyList(extra, list(n_c = 96L)))
+    cfg <- c("78" = "pb_t0series_sd13_nc768", "84" = "pb_start1_sd13_nc768",
+             "83" = "pb_start27_sd13_nc768")[[lab]]
+    dc <- build(cfg, list(n_c = 96L))
     dc$run_check <- 1L
     fc <- handle(dc, MODEL)
     m <- as.numeric(rstan::extract(fc, "max_rel_diff", permuted = FALSE)[1, 1, 1])
@@ -287,19 +318,54 @@ cat(sprintf("   difference: %.3e%s\n", lp27 - lp14,
             if (abs(lp27 - lp14) < 1e-6) "" else "   <-- FAILED"))
 stopifnot(abs(lp27 - lp14) < 1e-6)
 
-cat("\n7. AND THE DEGENERATE FIT REPRODUCES start_dist 1's SHAPES. Cells:\n")
-cat("   the constrained start_a and start_b the model builds from\n")
-cat("   mu_start_m, against the (start_alpha, start_beta) that give the same\n")
-cat("   mean, and the implied mean starting age in hours.\n\n")
-p27 <- rstan::constrain_pars(FITS[["83"]], set_start(FITS[["83"]], M0, BB))
-cat(sprintf("   start_a: range %.6f to %.6f   target %.6f\n",
-            min(p27$start_a), max(p27$start_a), 1.0510))
-cat(sprintf("   start_b: range %.6f to %.6f   target %.6f\n",
-            min(p27$start_b), max(p27$start_b), BB))
-cat(sprintf("   mean starting age: %.4f h (target %.4f h)\n",
-            mean(p27$start_mean_h), WIN * M0))
-stopifnot(max(abs(p27$start_a - 1.0510)) < 1e-6,
-          max(abs(p27$start_b - BB)) < 1e-9)
+cat("\n7. THE POOLED RUNG REPRODUCES start_dist 1 EXACTLY. The likelihood\n")
+cat("   sees the start only through (start_a, start_b), so if entry 84 at\n")
+cat("   mu_start_m = logit(m) builds the same pair entry 78 fits, the two\n")
+cat("   models have the same likelihood at that point and differ only in\n")
+cat("   their priors. Cells: the constrained start_a and start_b each rung\n")
+cat("   builds, against entry 78's fitted (start_alpha, start_beta) =\n")
+cat("   (1.0510, 3.1890); and the implied mean starting age in hours.\n\n")
+cat("   entry   groups   start_a (range)              start_b (range)              mean age (h)\n")
+for (lab in c("84", "83")) {
+    pp <- rstan::constrain_pars(FITS[[lab]], set_start(FITS[[lab]], M0, BB))
+    cat(sprintf("    %-3s %8d   %.6f to %.6f    %.6f to %.6f       %8.4f\n",
+                lab, length(pp$start_a), min(pp$start_a), max(pp$start_a),
+                min(pp$start_b), max(pp$start_b), mean(pp$start_mean_h)))
+    stopifnot(max(abs(pp$start_a - 1.0510)) < 1e-6,
+              max(abs(pp$start_b - BB)) < 1e-9,
+              abs(mean(pp$start_mean_h) - WIN * M0) < 1e-6)
+}
+cat(sprintf("   target                 %.6f                     %.6f       %8.4f\n",
+            1.0510, BB, WIN * M0))
+
+cat("\n   AND THE ONLY DIFFERENCE FROM ENTRY 78 IS THE PRIOR. With the\n")
+cat("   Jacobians off (adjust_transform = FALSE) and every nuisance pinned\n")
+cat("   to the same value, entry 84's log_prob should exceed entry 78's by\n")
+cat("   exactly the one prior statement 84 adds and 78 does not have:\n")
+cat("   mu_start_m ~ normal(mean_start_m, sd_start_m), which contributes\n")
+cat("   -0.5 ((logit(m) - mean_start_m) / sd_start_m)^2 once Stan drops the\n")
+cat("   constants. Entry 78's start_alpha and start_beta are flat with no\n")
+cat("   statement, so they contribute nothing. Cells: each log_prob without\n")
+cat("   the Jacobian; the difference; and what the prior alone predicts.\n\n")
+p78 <- rstan::constrain_pars(FITS[["78"]], rep(0, rstan::get_num_upars(FITS[["78"]])))
+for (nm in names(p78)) {
+    if (!length(p78[[nm]])) next
+    p78[[nm]][] <- if (!is.null(PIN[[nm]])) PIN[[nm]] else 0.1
+}
+p78$start_alpha[] <- 1.0510
+p78$start_beta[]  <- BB
+u78 <- rstan::unconstrain_pars(FITS[["78"]], p78)
+lp78 <- rstan::log_prob(FITS[["78"]], u78, adjust_transform = FALSE)
+lp84 <- rstan::log_prob(FITS[["84"]], set_start(FITS[["84"]], M0, BB),
+                        adjust_transform = FALSE)
+pred <- -0.5 * ((qlogis(M0) - d84$mean_start_m) / d84$sd_start_m)^2
+cat(sprintf("   entry 78, no Jacobian   %18.9f\n", lp78))
+cat(sprintf("   entry 84, no Jacobian   %18.9f\n", lp84))
+cat(sprintf("   difference              %18.9f\n", lp84 - lp78))
+cat(sprintf("   the prior alone predicts%18.9f   (discrepancy %.2e)\n",
+            pred, lp84 - lp78 - pred))
+if (abs(lp84 - lp78 - pred) > 1e-6)
+    cat("   <-- NOT ACCOUNTED FOR: the two rungs differ by more than the prior\n")
 
 ## ====================================================== 8. a < 1 is reachable
 cat("\n8. a < 1 IS REACHABLE, FINITE, AND BUYS SOMETHING THE OLD BOUND\n")

@@ -292,7 +292,9 @@ claude/references.md, not as authorship. -->
   windowed start indexes a per-group quantity by `grp_init`, and the model
   rejects a mismatch element-wise. Unlike `grp_t0` it is NOT free: the start
   enters the trajectory, so trial x cohort takes the distinct-trajectory
-  count from 14 to 27.
+  count from 14 to 27. **A ONE-LEVEL `grp_start` makes `start_dist = 5`
+  POOLED**, with `sigma_start_m` and `z_start_m` zero-sized -- the control
+  rung, same dof and same trajectory count as `start_dist = 1`.
 - **2026-12-08 — `start_alpha`'s lower bound of 1 is a modelling choice, not
   biology.** Beta(a, b) is U-shaped only when BOTH shapes are below 1, so
   `start_beta >= 1` is the whole biological requirement; a < 1 with b >= 1

@@ -1,5 +1,5 @@
 PRE-FLIGHT: start_dist 5, THE HIERARCHICAL START LOCATION
-Generated 2026-12-08 12:52 by _scripts/preflight-start-dist5.R
+Generated 2026-12-08 13:35 by _scripts/preflight-start-dist5.R
 library: /home/lan68/R/x86_64-pc-linux-gnu-library/4.6/plasmofit
 ====================================================================================================================================================== 
 
@@ -36,8 +36,9 @@ library: /home/lan68/R/x86_64-pc-linux-gnu-library/4.6/plasmofit
    4-column key: 14 trajectories
    per-series ids identical: TRUE
 
-   with grp_start = trial x cohort: 27 trajectories, 1.93x entry 78's 14
-   entry 78 ran in 5.10 h, so expect roughly 9.8 h
+   entry 84, grp_start = one group:    14 trajectories, 1.00x entry 78's 14
+   entry 83, grp_start = trial x cohort: 27 trajectories, 1.93x
+   entry 78 ran in 5.10 h, so expect roughly 5.1 h and 9.8 h
 
 3. EVERY SAVED DATA LIST STILL LOADS. archer_fit() back-fills the
    fields a saved list predates, the way it already back-fills
@@ -62,13 +63,17 @@ library: /home/lan68/R/x86_64-pc-linux-gnu-library/4.6/plasmofit
 4. GROUPS AND PARAMETERS. Cells: the grouping sizes the data list
    carries; `upars` is rstan's free-parameter count; `expected` is the
    same count derived here from the declarations. start_dist 5 has no
-   unit_vector, so dof and upars coincide. Entry 78's 2 Beta shapes
-   become 1 shared start_beta plus mu_start_m, sigma_start_m and 27
-   z_start_m, which is +28.
+   unit_vector, so dof and upars coincide. Entry 78's start_alpha and
+   start_beta become start_beta and mu_start_m in the POOLED rung,
+   which is the same two, so 84 must match 78 exactly; the grouped rung
+   adds sigma_start_m and 27 z_start_m on top, which is +28.
 
    entry  config                           init   sd    t0  start  start_dist   upars  expected
     78    pb_t0series_sd13_nc768           14   13   177     14            1     196       196
+    84    pb_start1_sd13_nc768             14   13   177      1            5     196       196
     83    pb_start27_sd13_nc768            14   13   177     27            5     224       224
+
+   entries 78 and 84 must agree exactly: 196 and 196
 
 5. LOG_PROB, GRADIENT AND THE FORWARD-MAP CROSS-CHECK. Cells:
    log_prob at a fixed random unconstrained point (finite, no scale
@@ -79,6 +84,7 @@ library: /home/lan68/R/x86_64-pc-linux-gnu-library/4.6/plasmofit
 
    entry   log_prob         grad vs FD    max_rel_diff
     78       -51368.3       6.78e-09        4.76e-13
+    84       -53731.6       6.78e-09        4.90e-13
     83       -52293.7       5.26e-08        5.88e-13
 
 6. WITH sigma_start_m AT ZERO THE GROUPING MUST NOT MATTER. Every
@@ -92,14 +98,33 @@ library: /home/lan68/R/x86_64-pc-linux-gnu-library/4.6/plasmofit
    grp_start = grp_init       (14 groups):    -1204.812083292
    difference: 0.000e+00
 
-7. AND THE DEGENERATE FIT REPRODUCES start_dist 1's SHAPES. Cells:
-   the constrained start_a and start_b the model builds from
-   mu_start_m, against the (start_alpha, start_beta) that give the same
-   mean, and the implied mean starting age in hours.
+7. THE POOLED RUNG REPRODUCES start_dist 1 EXACTLY. The likelihood
+   sees the start only through (start_a, start_b), so if entry 84 at
+   mu_start_m = logit(m) builds the same pair entry 78 fits, the two
+   models have the same likelihood at that point and differ only in
+   their priors. Cells: the constrained start_a and start_b each rung
+   builds, against entry 78's fitted (start_alpha, start_beta) =
+   (1.0510, 3.1890); and the implied mean starting age in hours.
 
-   start_a: range 1.051000 to 1.051000   target 1.051000
-   start_b: range 3.189000 to 3.189000   target 3.189000
-   mean starting age: 5.9491 h (target 5.9491 h)
+   entry   groups   start_a (range)              start_b (range)              mean age (h)
+    84         1   1.051000 to 1.051000    3.189000 to 3.189000         5.9491
+    83        27   1.051000 to 1.051000    3.189000 to 3.189000         5.9491
+   target                 1.051000                     3.189000         5.9491
+
+   AND THE ONLY DIFFERENCE FROM ENTRY 78 IS THE PRIOR. With the
+   Jacobians off (adjust_transform = FALSE) and every nuisance pinned
+   to the same value, entry 84's log_prob should exceed entry 78's by
+   exactly the one prior statement 84 adds and 78 does not have:
+   mu_start_m ~ normal(mean_start_m, sd_start_m), which contributes
+   -0.5 ((logit(m) - mean_start_m) / sd_start_m)^2 once Stan drops the
+   constants. Entry 78's start_alpha and start_beta are flat with no
+   statement, so they contribute nothing. Cells: each log_prob without
+   the Jacobian; the difference; and what the prior alone predicts.
+
+   entry 78, no Jacobian      -1182.210159584
+   entry 84, no Jacobian      -1182.210224029
+   difference                    -0.000064445
+   the prior alone predicts      -0.000064445   (discrepancy -1.48e-13)
 
 8. a < 1 IS REACHABLE, FINITE, AND BUYS SOMETHING THE OLD BOUND
    FORBADE. Cells: a target start_a below 1; the mean starting age and

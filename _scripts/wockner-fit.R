@@ -1062,6 +1062,41 @@ CONFIGS <- list(
     ## (inoculum, cohort) pairs there are; `_scripts/preflight-start-dist5.R`
     ## section 2 reports it and the implied wall time against entry 78's
     ## 5.10 h. Expect several times entry 78.
+    ## 84: THE POOLED CONTROL FOR 83. (Lucas, 2026-12-08: "I assume you are
+    ## also going to include a model fit where we use this new
+    ## parameterization with a single mu_start_m as well, to gauge how well
+    ## it performs compared to the old parameterization?") He is right that
+    ## 83 against 78 confounds two changes. This is the middle rung:
+    ## `start_dist` 5 with `grp_start = "one"`, a SINGLE group, which makes
+    ## the location POOLED -- sigma_start_m and z_start_m are zero-sized and
+    ## every unit takes inv_logit(mu_start_m).
+    ##
+    ## WHY IT IS THE RIGHT CONTROL. It has the same two start parameters as
+    ## entry 78 (start_beta and mu_start_m against start_alpha and
+    ## start_beta), so 196 free parameters, the same as 78; and
+    ## `grp_start` constant cannot split a trajectory, so 14 combos and
+    ## about the same 5.10 h. The ladder is then
+    ##   78 -> 84   the parameterisation and start_alpha freed below 1
+    ##   84 -> 83   the hierarchy over 27 trial x cohort groups
+    ## and an elpd gain is attributable to one or the other.
+    ##
+    ## WHAT 78 -> 84 IS NOT. It is not a pure relaxation of the bound. Entry
+    ## 78's prior is flat on (start_alpha, start_beta) over [1, 14]^2; 84's
+    ## is flat on start_beta but normal(mean_start_m, sd_start_m) on
+    ## logit(mean age / 24 h). The two cannot be separated, because the
+    ## bound at 1 is exactly what makes a flat prior on start_alpha a
+    ## proper prior on the location. If 84 beats 78 the next question is
+    ## whether the location prior did it, which `sd_start_m` answers.
+    pb_start1_sd13_nc768 = list(model = "pooled_both", chains = 8L,
+                                data = list(sd_log10_total0 = 1, n_c = 768L,
+                                            start_dist = 5L, start_window = 24,
+                                            start_shape_cap = 14, center_cl = 0L,
+                                            grp_t0 = "id", grp_sd = "trial",
+                                            grp_start = "one",
+                                            anchor_log10_total0 = rep(0, 177),
+                                            sd_bs_total0 = 1),
+                                control = list(adapt_delta = 0.99,
+                                               max_treedepth = 12)),
     pb_start27_sd13_nc768 = list(model = "pooled_both", chains = 8L,
                                  data = list(sd_log10_total0 = 1, n_c = 768L,
                                              start_dist = 5L, start_window = 24,

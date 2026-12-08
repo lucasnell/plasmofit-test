@@ -13,7 +13,8 @@ match where a thread exists. This file is the actionable layer. -->
 
 **THE PER-COHORT START LOCATION: BUILT AND PRE-FLIGHTED 2026-12-08, NOT
 YET SUBMITTED.** `start_dist` 5 in all four hierarchical Stan models, driver
-config `pb_start27_sd13_nc768` (entry 83), all eight preflight checks
+configs `pb_start1_sd13_nc768` (entry 84, the pooled control) and
+`pb_start27_sd13_nc768` (entry 83, hierarchical), all eight preflight checks
 passed (`_scripts/preflight-start-dist5.R`,
 `_data/preflight-start-dist5-2026-12-08.txt`; findings.md, "`start_dist` 5:
 the per-cohort start location, built"). Entry 78 with ONE change: the Beta
@@ -21,10 +22,24 @@ start's location hierarchical over `grp_start` = trial x cohort, 27 groups,
 old-age shape shared. **`sigma_start_m` is the estimand**, readable in hours
 through the 27 `start_mean_h`. 224 free parameters against entry 78's 196.
 
-- [ ] **SUBMIT IT.** 27 distinct trajectories against entry 78's 14, so
-      about **9.8 h** against entry 78's measured 5.10 h; 8 pinned chains,
-      `adapt_delta` 0.99, `max_treedepth` 12, which is one
-      `wockner-fit-pinned.sh` task at 40 CPUs. Needs Lucas's go-ahead.
+- [ ] **SUBMIT BOTH RUNGS, 84 BEFORE 83.** Entry 84
+      (`pb_start1_sd13_nc768`) is the POOLED control Lucas asked for: the
+      same parameterisation with a single `mu_start_m`, 196 free parameters
+      and 14 trajectories, the same as entry 78, so ~5.1 h. Entry 83
+      (`pb_start27_sd13_nc768`) is the hierarchical one, 224 and 27, so
+      ~9.8 h. Together: 78 -> 84 is the parameterisation and the freed
+      bound, 84 -> 83 is the hierarchy. Each is one
+      `wockner-fit-pinned.sh` task at 40 CPUs, 8 chains, `adapt_delta`
+      0.99, `max_treedepth` 12; two at once is 80 CPUs, inside the
+      half-node budget when it returns on 2026-12-10. Needs Lucas's
+      go-ahead.
+- [ ] **If 84 beats 78, check whether the LOCATION PRIOR did it.** 78 ->
+      84 is not a pure relaxation of the bound: 78 is flat on
+      (`start_alpha`, `start_beta`) over [1, 14]^2, 84 is flat on
+      `start_beta` but normal on logit(mean/24 h). The two cannot be
+      separated, since the bound at 1 is what makes 78's flat prior proper.
+      A `sd_start_m` sensitivity settles whether the prior is doing work,
+      and costs 14 trajectories (~5.1 h).
 - [ ] **Then decide whether the concentration must also vary by cohort.**
       Lucas's original concern. On the fixed window the mean no longer caps
       the spread, so the two are not forced together and a shared

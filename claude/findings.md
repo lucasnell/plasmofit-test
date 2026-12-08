@@ -9375,6 +9375,42 @@ saved data lists, which **retires the manual `d$grp_t0 <- d$grp_init` patch
 CLAUDE.md recorded**. All four hierarchical models carry the change;
 `archer_fit_single.stan` is untouched.
 
+### The ladder: three rungs, one factor each
+
+Lucas, on reading the build: "I assume you are also going to include a model
+fit where we use this new parameterization with a single `mu_start_m` as
+well, to gauge how well it performs compared to the old parameterization?"
+He is right, and entry 83 against entry 78 as first built changed two things
+at once. **`start_dist` 5 with a ONE-LEVEL `grp_start` is POOLED rather than
+hierarchical**: a single group has no between-group spread to estimate, so
+`sigma_start_m` and `z_start_m[1]` would be confounded with `mu_start_m` --
+the same reason `archer_stan_data()` refuses a one-level `grp_R` or
+`grp_cl` -- and both are zero-sized, with every unit taking
+`inv_logit(mu_start_m)`. That gives the middle rung. All three share entry
+78's settings exactly (`pooled_both`, `n_c` 768, per-series hierarchical
+`log10_total0`, `grp_sd = "trial"`, [0, 24 h] window, cap 14,
+`adapt_delta` 0.99, `max_treedepth` 12, 8 pinned chains) and differ only in
+the start.
+
+| entry | config | the start | dof | trajectories | wall |
+|---|---|---|---|---|---|
+| 78 | `pb_t0series_sd13_nc768` | `start_dist` 1, `start_alpha` and `start_beta` flat on [1, 14] | 196 | 14 | 5.10 h *(fitted)* |
+| 84 | `pb_start1_sd13_nc768` | `start_dist` 5, `grp_start = "one"`, pooled location | **196** | **14** | ~5.1 h |
+| 83 | `pb_start27_sd13_nc768` | `start_dist` 5, `grp_start = "obs_error"`, 27 trial x cohort | 224 | 27 | ~9.8 h |
+
+**78 -> 84 is the parameterisation and the freed bound; 84 -> 83 is the
+hierarchy.** An elpd gain is then attributable to one or the other.
+
+**What 78 -> 84 is NOT: a pure relaxation of the bound.** Entry 78's prior
+is flat on (`start_alpha`, `start_beta`) over [1, 14]^2; entry 84's is flat
+on `start_beta` but `normal(mean_start_m, sd_start_m)` on
+logit(mean age / 24 h), defaulting to logit 0.25 with sd 1. The two cannot
+be separated, because the bound at 1 is exactly what makes a flat prior on
+`start_alpha` a proper prior on the location. The preflight pins this down
+quantitatively rather than leaving it as a caveat: see section 7 below. If
+84 beats 78, the follow-up is whether the location prior did it, and a
+`sd_start_m` sensitivity answers that at 14 trajectories.
+
 ### The preflight
 
 Eight checks, all passed. Numbers below from
@@ -9420,10 +9456,13 @@ coincide.
 | entry | config | `grp_init` | `grp_sd` | `grp_t0` | `grp_start` | `start_dist` | `upars` | expected |
 |---|---|---|---|---|---|---|---|---|
 | 78 | `pb_t0series_sd13_nc768` | 14 | 13 | 177 | 14 | 1 | 196 | 196 |
+| 84 | `pb_start1_sd13_nc768` | 14 | 13 | 177 | 1 | 5 | **196** | 196 |
 | 83 | `pb_start27_sd13_nc768` | 14 | 13 | 177 | 27 | 5 | **224** | 224 |
 
-The +28 is entry 78's two Beta shapes becoming one shared `start_beta` plus
-`mu_start_m`, `sigma_start_m` and 27 `z_start_m`.
+Entry 84 matching entry 78 at 196 is the point of the control: `start_beta`
+and `mu_start_m` are the same two parameters `start_alpha` and `start_beta`
+were. The grouped rung's +28 adds `sigma_start_m` and 27 `z_start_m` on
+top.
 
 **5. Gradient and forward map.** Cells: `log_prob` at a fixed random
 unconstrained point; the worst relative error of the analytic gradient
@@ -9434,7 +9473,13 @@ exponential at `n_c` 96 (gate 1e-8).
 | entry | `log_prob` | gradient vs FD | `max_rel_diff` |
 |---|---|---|---|
 | 78 | −51368.3 | 6.8e−9 | 4.8e−13 |
+| 84 | −53731.6 | 6.8e−9 | 4.9e−13 |
 | 83 | −52293.7 | 5.3e−8 | 5.9e−13 |
+
+(The three `log_prob` values are at the same random unconstrained point,
+which maps to different parameter values under different
+parameterisations, so they are not comparable to each other. Only
+finiteness is being checked here.)
 
 **6. The degeneracy test, which is the one that matters.** With
 `sigma_start_m` at zero every group has the same start, so the 27-group and
@@ -9446,9 +9491,31 @@ script drawing the NUISANCE parameters at random, and the two fits have
 different unconstrained lengths, so they got different values. Every
 parameter is pinned now.*
 
-**7. And it reproduces `start_dist` 1.** At the degenerate point the model
-builds `start_a` 1.051000 and `start_b` 3.189000 for all 27 groups, mean
-starting age 5.9491 h -- entry 78's fitted start exactly.
+**7. The pooled rung reproduces `start_dist` 1 exactly, and the only
+difference from entry 78 is the prior.** The likelihood sees the start only
+through (`start_a`, `start_b`). At `mu_start_m` = logit(0.24788) and
+`start_beta` = 3.1890 both rungs build `start_a` 1.051000 and `start_b`
+3.189000 for every group -- 1 group in entry 84, 27 in entry 83 -- with a
+mean starting age of 5.9491 h, which is entry 78's fitted start exactly.
+
+So at that point the models have the same likelihood and differ only in
+their priors, and the difference is predictable. With the Jacobians off
+(`adjust_transform = FALSE`) and every nuisance pinned to the same value,
+entry 84 should exceed entry 78 by the one prior statement it adds --
+`mu_start_m ~ normal(mean_start_m, sd_start_m)`, contributing
+`-0.5 ((logit m - mean_start_m) / sd_start_m)^2` once Stan drops the
+constants -- while entry 78's flat `start_alpha` and `start_beta`
+contribute nothing.
+
+| | `log_prob`, no Jacobian |
+|---|---|
+| entry 78 | −1182.210159584 |
+| entry 84 | −1182.210224029 |
+| difference | −0.000064445 |
+| the `mu_start_m` prior alone predicts | −0.000064445 |
+
+**Discrepancy −1.5e−13.** Entries 78 and 84 are the same model up to that
+one prior term, confirmed numerically rather than argued.
 
 **8. a < 1 is reachable and buys what the old bound forbade.** Cells: a
 target `start_a`; the mean starting age and sd of starting ages it gives on
