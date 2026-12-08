@@ -88,3 +88,5 @@ recovery-wockner/
 !recovery-wockner-grid-*.txt
 !recovery-nuisance-*.txt
 !phase-spread-*.txt
+!mode-barrier-profile-*.txt
+!nc-direction-mechanism-*.txt

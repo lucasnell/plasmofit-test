@@ -1,0 +1,52 @@
+WHY THE n_c DIRECTION DIFFERS: IS IT THE FREE START?
+Generated 2026-12-08 06:15 by _scripts/nc-direction-mechanism.R
+=================================================================================================================== 
+
+0. THE CODE FACT. Read from the scripts, not inferred.
+
+   _scripts/unitsim.R build_unit() passes start_dist: NO -- so start_dist 0, the wrapped Beta
+   block A of unitsim-ncchoice.R fixes b_shape at a pin: YES (parse_fit requires method 'fix' for any nonstandard pin or fit n_c)
+   entries 75-82 use start_dist 1 with start_window 24 and both shapes free
+
+   entry 78 posterior means: start_alpha 1.0510, start_beta 3.1890, cycle_length 41.357 h
+   holding 14 scale coordinates (sigma_total0 and 13 z_sd_iRBC)
+   unconstrained length 196; logit_cl at 183, start_alpha at 1, start_beta at 2
+
+1. THE PROFILE. For each mesh and each arm, `cycle_length` is held at
+   a grid value and every other coordinate is maximised by L-BFGS-B on
+   the unconstrained scale with analytic gradients, started from entry
+   78's posterior means. FREE re-optimises the two start shapes; FIXED
+   holds them at entry 78's values. Cells: the grid point maximising
+   the profile, by quadratic interpolation through the best three
+   points, in hours.
+
+   FREE  arm
+     n_c   384  peak  41.089 h   max log-post      -439.86
+     n_c  1024  peak  41.482 h   max log-post      -442.56
+   FIXED arm
+     n_c   384  peak  41.526 h   max log-post      -453.54
+     n_c  1024  peak  41.308 h   max log-post      -444.25
+
+2. THE DIRECTION, which is the whole question. Cells: the profile's
+   peak cycle_length in hours at each mesh, and the step from 384 to
+   1024. The real fits move +0.42 h over this range (41.053 good-mode
+   at 384 to 41.474 at 1024); the single-unit simulations, with the
+   start PINNED, move -0.59 h over 384 -> 512.
+
+   arm     n_c 384    n_c 1024    step
+   FREE     41.089      41.482    +0.392
+   FIXED    41.526      41.308    -0.218
+
+   PRE-REGISTERED READ: the hypothesis predicts FREE positive and
+   FIXED negative. Anything else and the hypothesis is wrong.
+   FREE +0.392, FIXED -0.218 -> CONFIRMED: freeing the start flips the sign
+
+3. WHAT THE START DOES IN THE FREE ARM, for the mechanism. Cells: the
+   two shapes at the profile peak, and the implied sd of the starting
+   ages in hours, W sqrt(ab/((a+b)^2 (a+b+1))) with W = 24.
+
+   n_c    start_a   start_b   implied sd (h)
+   384     1.1790    4.7723            3.628
+   1024    1.0382    2.8214            4.828
+
+DONE

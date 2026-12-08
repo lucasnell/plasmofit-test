@@ -1,0 +1,81 @@
+THE BARRIER BETWEEN THE TWO MODES
+Generated 2026-12-08 06:09 by _scripts/mode-barrier-profile.R
+====================================================================================================================== 
+
+chains: good 1,2,5 (cl 39.24) | badA 3,4,6,7 (cl 47.76) | badB 8 (cl 49.97)
+
+log_prob at the mode centres: good -354.5 | badA -1105.2 | badB -1073.6
+gaps from good: badA 750.7, badB 719.1 log units
+
+1. THE SLICE. log_prob along the straight line from the good mode to
+   badA in the unconstrained space. Cells: the fraction of the way
+   along; log_prob; and the drop below the BETTER endpoint. A trough
+   far below both ends is a ridge along THIS direction, not proof of
+   a barrier.
+
+   t     log_prob     below best end
+   0.00      -354.5             0.0
+   0.05      -387.3           -32.8
+   0.10      -465.7          -111.3
+   0.15      -572.4          -218.0
+   0.20      -683.8          -329.4
+   0.25      -804.0          -449.5
+   0.30      -927.4          -572.9
+   0.35     -1012.9          -658.5
+   0.40     -1073.6          -719.1
+   0.45     -1132.4          -777.9
+   0.50     -1147.8          -793.3
+   0.55     -1142.9          -788.5
+   0.60     -1170.7          -816.2
+   0.65     -1231.0          -876.5
+   0.70     -1280.2          -925.8
+   0.75     -1271.2          -916.7
+   0.80     -1219.8          -865.3
+   0.85     -1166.6          -812.1
+   0.90     -1129.1          -774.6
+   0.95     -1109.3          -754.8
+   1.00     -1105.2          -750.7
+
+   21 of 21 slice points are valid; deepest valid: -1280.2 at t = 0.70,
+   -925.8 below the good mode. Invalid points are places the forward map
+   overflows, which is itself a kind of barrier: a chain cannot pass
+   through them.
+
+2. THE PROFILE. `cycle_length` fixed on a grid from the good mode to
+   badA; every other coordinate re-optimised by L-BFGS-B from the
+   interpolated point. Cells: the fixed cycle length; the maximised
+   log_prob; and the drop below the good mode.
+
+   holding 15 coordinates: logit_cl, sigma_total0 and the 13 z_sd_iRBC
+   cycle_length   profile log_prob   below the good mode
+         39.234             -354.4                   0.0
+         39.889             -367.5                 -13.1
+         40.545             -390.8                 -36.4
+         41.201             -434.9                 -80.5
+         41.857             -533.7                -179.3
+         42.512             -668.4                -314.0
+         43.168             -878.4                -524.0
+         43.824             -975.9                -621.5
+         44.480            -1035.6                -681.2
+         45.135            -1050.9                -696.5
+         45.791            -1158.5                -804.1
+         46.447            -1172.3                -817.9
+         47.102            -1118.3                -763.9
+         47.758            -1105.1                -750.7
+
+   deepest point on the profile: -1172.3 at cl = 46.45, -817.9 below the best
+
+3. THE READ, fixed before the numbers were seen. If the profile's
+   trough is within a few log units of the slice's, the separation is
+   real and no reparameterisation of the same family removes it. If
+   the profile is far shallower, the barrier is the straight line's
+   and a better metric or parameterisation has something to work with.
+   A profile trough under about 5 log units would mean the modes are
+   effectively connected and the problem is purely the sampler.
+
+   slice trough below the good mode       -925.8 log units
+   profile trough below the best          -817.9 log units
+   ratio profile/slice depth               0.883
+   slice points where the map overflows        0 of 21
+
+DONE

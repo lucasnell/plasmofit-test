@@ -135,6 +135,24 @@ i_cl <- idx_of(H[[1]], "logit_cl", 0.05)
 i_sa <- idx_of(H[[1]], "start_alpha", 0.05)
 i_sb <- idx_of(H[[1]], "start_beta", 0.05)
 stopifnot(length(i_cl) == 1L, length(i_sa) == 1L, length(i_sb) == 1L)
+## CORRECTED 2026-12-08. The first version of this script maximised
+## log_prob over EVERY other coordinate, which is unsafe for a
+## hierarchical model: the joint density is UNBOUNDED as a scale goes to
+## zero -- drive `sigma_total0` down with the 177 `log10_total0`
+## collapsing onto `delta_total0`, or the `z_sd_iRBC` down with the
+## residuals, and the density diverges. That spike carries no posterior
+## mass, so a chain never visits it, but an optimiser does;
+## `_scripts/mode-barrier-profile.R` hit it and returned profile values
+## ABOVE the global mode. The numbers this script first produced
+## reproduced the MCMC to 0.03 h and so were evidently not affected, but
+## that was the starting point's doing and not a guard. The scales are now
+## HELD at entry 78's posterior means throughout, so only shape and
+## location are optimised.
+i_sig <- idx_of(H[[1]], "sigma_total0", 0.05)
+i_zsd <- idx_of(H[[1]], "z_sd_iRBC", rep(0.05, 13L))
+SCALES <- c(i_sig, i_zsd)
+cat(sprintf("   holding %d scale coordinates (sigma_total0 and %d z_sd_iRBC)\n",
+            length(SCALES), length(i_zsd)))
 cat(sprintf("   unconstrained length %d; logit_cl at %d, start_alpha at %d, start_beta at %d\n",
             length(u0), i_cl, i_sa, i_sb))
 
@@ -149,7 +167,7 @@ cat("   points, in hours.\n\n")
 
 prof_at <- function(h, u_start, cl, free_start) {
     ucl <- log((cl - MIN_CL) / (MAX_CL - cl))
-    fixed <- c(i_cl, if (!free_start) c(i_sa, i_sb) else integer(0))
+    fixed <- c(i_cl, SCALES, if (!free_start) c(i_sa, i_sb) else integer(0))
     free <- setdiff(seq_along(u_start), fixed)
     uu <- u_start; uu[i_cl] <- ucl
     fn <- function(v) { w <- uu; w[free] <- v; -rstan::log_prob(h, w) }
@@ -205,7 +223,7 @@ for (nc in as.character(MESH)) {
     cl <- RES[[paste("FREE", nc)]]$peak
     ucl <- log((cl - MIN_CL) / (MAX_CL - cl))
     uu <- u_s; uu[i_cl] <- ucl
-    free <- setdiff(seq_along(uu), i_cl)
+    free <- setdiff(seq_along(uu), c(i_cl, SCALES))
     fn <- function(v) { w <- uu; w[free] <- v; -rstan::log_prob(h <- H[[nc]], w) }
     gr <- function(v) { w <- uu; w[free] <- v; -rstan::grad_log_prob(H[[nc]], w)[free] }
     o <- optim(uu[free], fn, gr, method = "L-BFGS-B", control = list(maxit = 300, factr = 1e9))

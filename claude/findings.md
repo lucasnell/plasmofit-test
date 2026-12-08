@@ -7156,6 +7156,81 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+### The two modes are genuinely separated: no reparameterisation can connect them
+
+Lucas, 2026-12-07, after asking whether a symmetric Beta start
+(alpha = beta) would fix the expensive arm's sampling problem: "run the
+profile between the two modes". `_scripts/mode-barrier-profile.R`, output
+`_data/mode-barrier-profile-2026-12-08.txt`.
+
+**Why this had to come before any reparameterisation.** A BIJECTIVE
+reparameterisation cannot remove a mode -- it relocates it and changes the
+geometry the sampler sees. So the question that decides whether a geometry
+fix can help at all is whether the modes are separated in the POSTERIOR,
+or only along the straight line between them, which is a property of
+direction and metric rather than of the distribution.
+
+Task 13 of the random-init arm, truth 38.8 h replicate 7, which shows both
+modes over 8 chains. Cells: `log_prob` at each mode's centre, built from
+the per-chain posterior means and unconstrained.
+
+| mode | chains | `cycle_length` | `start_a` | log_prob | gap from good |
+|---|---|---|---|---|---|
+| good | 1, 2, 5 | 39.24 h | 1.26 | -354.5 | -- |
+| badA | 3, 4, 6, 7 | 47.76 h | 1.007 | -1105.2 | **750.7** |
+| badB | 8 | 49.97 h | 1.006 | -1073.6 | 719.1 |
+
+Two paths from the good mode to badA:
+
+| path | what it does | trough below the good mode |
+|---|---|---|
+| **slice** | straight line in the unconstrained space | **-925.8** |
+| **profile** | `cycle_length` fixed on a grid, every shape and location coordinate re-optimised | **-817.9** |
+| | ratio | **0.883** |
+
+**The read was fixed before the numbers were seen:** a profile within a few
+log units of the slice means a real separation; a profile far shallower
+means the barrier belongs to the straight line. Re-optimising recovers
+only **12%** of the slice's depth. The trough stays **818 log units deep**,
+falling monotonically from the good mode out to about 46.4 h before rising
+slightly into badA.
+
+**So the separation is a property of the posterior.** A symmetric Beta, a
+mode-and-concentration form (`start_dist` 2/3, which already exists), or a
+non-centred parameterisation would move the modes and change how often
+chains land in each, but none of them connects these two. Reparameterising
+to fix the gate failure is ruled out.
+
+What is NOT ruled out is that the modes are the GENERATOR's doing. The
+real-data fits at these settings -- entries 75, 78 and 80 -- pass cleanly
+with `lp__` spreads under 2. The simulated data give every subject the
+same noiseless trajectory, so the oscillation is perfectly coherent. That
+hypothesis is now the only candidate left standing and the phase-jitter
+run is what tests it.
+
+#### A profiling error, and the earlier result it touches
+
+**The first version of this profile returned values ABOVE the global
+mode** -- +1174.4 against the good mode's -354.5. The cause is that the
+JOINT DENSITY OF A HIERARCHICAL MODEL IS UNBOUNDED as a scale goes to
+zero: drive `sigma_total0` down with the 177 `log10_total0` collapsing
+onto `delta_total0`, or the `z_sd_iRBC` down with the residuals, and the
+density diverges. That spike carries no posterior mass, so a chain never
+visits it, but an unconstrained optimiser goes straight there.
+
+**Maximising the joint density is therefore the wrong tool for "is there a
+barrier"**, and the fix is to hold the scales -- `sigma_total0` and the 13
+`z_sd_iRBC` -- at values interpolated between the modes, optimising only
+shape and location. Every number above is from the corrected version.
+
+**This affects `_scripts/nc-direction-mechanism.R`**, the FREE/FIXED start
+profile that showed freeing the start flips the `n_c` direction. It uses
+the same technique on the same model and had the same failure mode
+available to it. Its numbers reproduced the MCMC to 0.03 h and 0.01 h, so
+they were evidently not affected -- but that was the starting point's doing
+and not a guard. It has been corrected to hold the scales as well, and
+re-run; see the section on that result for the re-run's numbers.
+
 ### How much phase difference the per-unit fits actually implied: less than the notes have been saying
 
 Lucas, 2026-12-07: "When we fit multiple phases, how much of a difference
@@ -7815,6 +7890,19 @@ mesh change.
 **CONFIRMED: freeing the start flips the sign.** The FREE arm moves +0.383 h
 and the FIXED arm -0.237 h over the same mesh change, on the same data, in
 the same model, with only the two start shapes treated differently.
+
+**RE-RUN 2026-12-08 with the variance scales held, and the conclusion is
+unchanged.** The profiling technique used here maximises `log_prob` over
+the other coordinates, and the joint density of a hierarchical model is
+UNBOUNDED as a scale goes to zero -- a failure mode that
+`_scripts/mode-barrier-profile.R` ran into, returning profile values above
+the global mode. This script was corrected to hold `sigma_total0` and the
+13 `z_sd_iRBC` throughout, optimising only shape and location. The result
+barely moves: **FREE +0.392 and FIXED -0.218**, against +0.383 and -0.237
+before, with FREE peaks of 41.089 and 41.482 h against the fits' 41.053
+and 41.474. So the original numbers were not affected -- the optimiser
+never found the spike from that starting point -- but they were unguarded,
+and the guarded version is `_data/nc-direction-mechanism-2026-12-08.txt`.
 
 **And the FREE arm reproduces the MCMC**, which is what makes the profile
 trustworthy here: its peaks are 41.078 and 41.460 against the fits' 41.053

@@ -1058,3 +1058,26 @@ chains, 1700 iterations, `n_c` 768 -- and the node was shared, so it needed
 merge. Resubmitting with a longer walltime reuses those six, because chain
 mode skips a chain whose file already exists, so only the cost of the
 timeout itself is lost.
+
+## Maximising a hierarchical model's joint density finds a spike, not a mode
+
+2026-12-08. `_scripts/mode-barrier-profile.R` profiled `log_prob` over
+every coordinate except a fixed `cycle_length` and returned values ABOVE the
+global mode -- +1174 against the good mode's -354. The joint density is
+UNBOUNDED as a variance goes to zero: drive `sigma_total0` down with the 177
+`log10_total0` collapsing onto `delta_total0`, or the `z_sd_iRBC` down with
+the residuals, and the density diverges. The spike carries no posterior
+mass, so a chain never visits it, but an unconstrained optimiser goes
+straight there.
+
+So **a MAP or profile-by-optimisation is not a safe summary of this model**,
+and any script that optimises `log_prob` has to hold the scales. Both
+profiling scripts now do: `mode-barrier-profile.R` from the start, and
+`nc-direction-mechanism.R` corrected on the same day. The latter's numbers
+were unaffected -- re-running with the scales held moved its result from
++0.383/-0.237 to +0.392/-0.218 -- but it was unguarded, which was luck of
+the starting point.
+
+The symptom to recognise: a profile value that EXCEEDS the best value any
+chain reached. That cannot happen for a genuine profile of a bounded
+density, so it is a reliable flag.
