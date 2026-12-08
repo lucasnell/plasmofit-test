@@ -263,7 +263,24 @@ Lucas gets the email. Nothing to do until then.
 
 ### Do these first, in this order
 
-- [ ] **REGENERATE WITH PER-SERIES PHASE JITTER.** One experiment answers
+- [x] **SLURM 35665, THE PHASE-JITTER ARM, RUNNING** (submitted
+      2026-12-08). 2 truths x 6 replicates, `n_c` 768, `RECOV_SD_PHASE`
+      3.3 h, interior inits, `--array=1-12%4`, ~17 h. Tokens carry
+      `-ph3.3` so nothing earlier is touched. Pre-flighted by
+      `_scripts/recovery-phase-check.R`. **Read it for two things**:
+      whether the boundary mode becomes rarer (1 of 12 pass at this mesh
+      without jitter), and what the sine-wave's bias does once the
+      oscillation is no longer perfectly coherent -- every
+      period-estimator bias reported so far is a lower bound because of
+      that. The cheap arm runs on the same jittered datasets alongside.
+      NOTE the shift moves a series along its GROWTH as well as its
+      oscillation, since it is a differing inoculation time: the right
+      mechanism, but it correlates phase with level by about 0.1 log10
+      against the 0.4197 level sd.
+- [x] **Pass `n` to the calibration. DONE 2026-12-08**, verified at
+      +0.50%; data generated before that date carry the old calibration
+      and the script says so.
+- [ ] (superseded, kept for the reasoning) **REGENERATE WITH PER-SERIES PHASE JITTER.** One experiment answers
       two open questions at once. (1) The expensive arm's gate failures are
       a boundary MODE, not an initialisation basin -- chains starting in
       the interior still migrate to `start_a`/`start_b` at their lower
@@ -298,7 +315,7 @@ Lucas gets the email. Nothing to do until then.
       number needs the phase parameterisation solved first: the circular
       `unit_vector[2]` is what made entries 73, 74 and 77 all mix badly, so
       try a bounded real or a non-centred form.
-- [ ] **Pass `n` to the calibration.** `pak_f_for_G()` and `pak_p_for_G()`
+- [ ] (superseded, see above) **Pass `n` to the calibration.** `pak_f_for_G()` and `pak_p_for_G()`
       default to `n = 384L` and `_scripts/recovery-gen.R` calls them
       without it while the simulation runs at 768, so the realised
       asymptotic growth is 15.9204 against the 16.0 asked for, -0.50%. The
