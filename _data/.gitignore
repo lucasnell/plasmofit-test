@@ -90,3 +90,4 @@ recovery-wockner/
 !phase-spread-*.txt
 !mode-barrier-profile-*.txt
 !nc-direction-mechanism-*.txt
+!read-recovery-mesh-*.txt

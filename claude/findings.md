@@ -7156,6 +7156,60 @@ One off-mode chain in eight moves the reported cycle length by up to 0.73 h
 and R by up to 1.26 -- both larger than the differences this project spends
 days trying to resolve. That is the practical argument for the gate.
 
+### The mesh arm: a wrong `n_c` costs at most 0.45 h, so the head-to-head does not depend on knowing it
+
+SLURM 35653, 12 replicates, finished 2026-12-08.
+`_scripts/read-recovery-mesh.R`, output
+`_data/read-recovery-mesh-2026-12-08.txt`. Truth 41.4 h throughout,
+generated at Park et al.'s two synchronized replicates -- `n_c` 450 and
+1009 -- and FITTED at 768 in every cell, a 1.71x overshoot and a 1.31x
+undershoot. Interior inits. Good-mode read, as elsewhere.
+
+**Why it was run.** The head-to-head arm generates and fits at the same
+mesh, which hands our model a correct structural assumption the sine-wave
+is not given, and assumes away the one setting known to move the answer:
+the real-data ladder shifts `cycle_length` 41.05 -> 41.58 h across `n_c`
+384 to 1536.
+
+Cells: replicates; mean bias in hours over retained chains with its
+standard error over replicates; the replicate sd; mean `R` and its bias
+against the constant truth R0 = 15.8414.
+
+| gen `n_c` | fit/gen | n | mean bias (h) | se | sd | mean `R` | `R` bias |
+|---|---|---|---|---|---|---|---|
+| 450 | 1.71x over | 6 | **+0.450** | 0.097 | 0.239 | 15.065 | -4.90% |
+| **768** | 1.00 | 8 | **+0.143** | 0.077 | 0.205 | 15.471 | -2.34% |
+| 1009 | 0.76x under | 6 | **+0.044** | 0.088 | 0.217 | 15.523 | -2.01% |
+
+**1009 minus 450 is -0.406 h (se 0.132), z -3.1** -- a real effect, not
+noise. But across the entire range the only external measurement of `n_c`
+allows, the `cycle_length` bias stays between **+0.04 and +0.45 h** and the
+`R` bias between **2.0% and 4.9%**.
+
+**So the head-to-head does not depend on knowing `n_c`.** Even at the
+worse end our error is an order of magnitude below PMRLC's 5.4-23.1% on
+`R` and the sine-wave's -1.618 h on `cycle_length` at this truth. The
+conditionality flagged when the arm was commissioned is now bounded rather
+than open.
+
+**The direction agrees with the real-data ladder.** Generating at 450 and
+fitting at 768 means the fit assumes LESS dispersion than the truth has,
+and biases LONG -- the same sign as raising the fit mesh on real data.
+
+**The start compensates as the total-spread mechanism predicts**, which is
+a consistency check rather than a new result: fitted `start_b` runs
+1.9-2.7 at gen 450 against 3.1-4.1 at gen 1009, widening the start when
+the mesh supplies too little dispersion and narrowing it when it supplies
+too much.
+
+**The gate, and the same boundary mode.** 1 of 12 passes on all 8 chains;
+**11 of 12 would pass on retained chains**, with good-mode max R-hat
+1.013-1.055 throughout. The two cleanest fits (gen 1009, replicates 1 and
+2) are the two with `lp__` spreads under 2. Everything above is therefore
+a good-mode DIAGNOSTIC, justified by the ~818 log unit separation
+`_scripts/mode-barrier-profile.R` measured, and no headline claim is
+reportable until the mode problem is understood.
+
 ### The two modes are genuinely separated: no reparameterisation can connect them
 
 Lucas, 2026-12-07, after asking whether a symmetric Beta start

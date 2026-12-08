@@ -16,3 +16,15 @@
 2026-12-07 09:00  main task 16  truth  41.4  gen_nc  768  rep  8  flat/random  cl  41.051 [ 36.017,  42.253]  bias -0.349  cover 1  Rhat 12.635  div    0   5.11 h
 2026-12-07 09:54  main task 17  truth  38.8  gen_nc  768  rep  9  flat/random  cl  44.436 [ 38.565,  47.957]  bias +5.636  cover 1  Rhat 32.140  div    0   4.21 h
 2026-12-07 13:07  main task 13  truth  38.8  gen_nc  768  rep  7  flat/interior  cl  46.181 [ 38.899,  49.990]  bias +7.381  cover 0  Rhat 27.143  div    0   3.70 h
+2026-12-07 17:30  mesh task  1  truth  41.4  gen_nc  450  rep  1  flat/interior  cl  40.460 [ 35.053,  42.614]  bias -0.940  cover 1  Rhat 15.891  div    0   5.56 h
+2026-12-07 18:45  mesh task  2  truth  41.4  gen_nc 1009  rep  1  flat/interior  cl  41.814 [ 41.378,  42.286]  bias +0.414  cover 1  Rhat  1.056  div    0   5.62 h
+2026-12-07 18:54  mesh task  3  truth  41.4  gen_nc  450  rep  2  flat/interior  cl  41.292 [ 37.206,  42.258]  bias -0.108  cover 1  Rhat 19.545  div    0   5.48 h
+2026-12-07 19:08  mesh task  4  truth  41.4  gen_nc 1009  rep  2  flat/interior  cl  41.432 [ 41.119,  41.847]  bias +0.032  cover 1  Rhat  1.020  div    0   5.71 h
+2026-12-07 22:16  mesh task  5  truth  41.4  gen_nc  450  rep  3  flat/interior  cl  42.049 [ 37.201,  49.986]  bias +0.649  cover 1  Rhat 21.988  div    8   4.75 h
+2026-12-07 23:44  mesh task  7  truth  41.4  gen_nc  450  rep  4  flat/interior  cl  42.211 [ 37.199,  49.986]  bias +0.811  cover 1  Rhat 28.687  div    0   4.83 h
+2026-12-08 00:01  mesh task  8  truth  41.4  gen_nc 1009  rep  4  flat/interior  cl  44.986 [ 36.076,  49.993]  bias +3.586  cover 1  Rhat 55.428  div    0   4.87 h
+2026-12-08 00:01  mesh task  6  truth  41.4  gen_nc 1009  rep  3  flat/interior  cl  41.779 [ 37.109,  49.986]  bias +0.379  cover 1  Rhat 23.392  div    0   5.25 h
+2026-12-08 03:50  mesh task  9  truth  41.4  gen_nc  450  rep  5  flat/interior  cl  42.798 [ 41.376,  49.986]  bias +1.398  cover 1  Rhat 24.651  div    0   5.56 h
+2026-12-08 04:28  mesh task 10  truth  41.4  gen_nc 1009  rep  5  flat/interior  cl  39.413 [ 35.922,  41.872]  bias -1.987  cover 1  Rhat 18.446  div    0   4.72 h
+2026-12-08 04:44  mesh task 12  truth  41.4  gen_nc 1009  rep  6  flat/interior  cl  39.651 [ 36.057,  41.876]  bias -1.749  cover 1  Rhat 11.129  div    0   4.70 h
+2026-12-08 04:49  mesh task 11  truth  41.4  gen_nc  450  rep  6  flat/interior  cl  42.991 [ 41.630,  49.986]  bias +1.591  cover 0  Rhat 22.632  div    0   4.79 h
