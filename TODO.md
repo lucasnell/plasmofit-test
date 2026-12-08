@@ -12,12 +12,14 @@ match where a thread exists. This file is the actionable layer. -->
 **SLURM 35753, tasks 83-84, submitted 2026-12-08** (Lucas: "1 - ok /
 2 - yes / continue"). The per-cohort start location and its pooled
 control. `--array=83-84%1 --cpus-per-task=64 --mem=64G`,
-`WOCKFIT_CHAINS=8`, seed 20261208, suffix `-pinned`. **`%1`, so 83 runs to
-completion before 84 starts** -- which is the order Lucas asked for, and
-also the considerate footprint: `sinfo` showed the node 256/256 allocated
-to zc527 with two more of their array tasks pending, so 64 CPUs is a
-quarter of the node rather than the half two concurrent fits would take.
-Expect ~5.1 h then ~9.8 h, queued behind zc527.
+`WOCKFIT_CHAINS=8`, seed 20261208, suffix `-pinned`. Submitted at `%1`,
+then **raised to `%2` on Lucas's "allow both jobs to run at the same
+time"** (`scontrol update JobId=35753 ArrayTaskThrottle=2`), so both run
+concurrently: 2 x 64 = **128 CPUs, exactly the half-node budget**, which
+holds even without the suspension that lifts 2026-12-10. `sinfo` showed
+the node 256/256 allocated to zc527 with two more of their array tasks
+pending, so both of ours sit in the queue until capacity frees. Expect
+~5.1 h (83) and ~9.8 h (84) once they start.
 
 **THE PER-COHORT START LOCATION: BUILT AND PRE-FLIGHTED 2026-12-08, NOW
 RUNNING.** `start_dist` 5 in all four hierarchical Stan models, driver
