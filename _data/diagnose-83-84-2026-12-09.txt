@@ -1,0 +1,169 @@
+WHY start_dist 5 FAILED THE GATE
+Generated 2026-12-09 14:57 by _scripts/diagnose-83-84.R
+====================================================================================================================================================== 
+
+1. CHAIN BY CHAIN. Cells: each chain's mean lp__ and its distance
+   below the best chain's; the chain's own mean cycle_length in hours;
+   the mean Beta shapes it sits at, for entry 84 averaged over the 27
+   groups; the mean and sd of starting age in hours those imply; and
+   its divergent transitions out of 1000. Entry 78 for reference sits
+   at cycle_length 41.358 h, start_a 1.0510, start_b 3.1890.
+
+   ENTRY 83 (location POOLED), 8 chains
+   chain      mean lp__   below best   cycle_length    start_a   start_b   mean age (h)   sd (h)   divergent
+       1         -529.9          0.0         40.625     0.5295    3.1881          3.419    3.862           0
+       6         -530.3         -0.4         40.653     0.5471    3.1893          3.514    3.899           0
+       8         -530.3         -0.4         40.656     0.5478    3.1807          3.526    3.907           0
+       4         -530.7         -0.8         40.654     0.5489    3.1974          3.516    3.896           0
+       5         -531.2         -1.3         40.622     0.5244    3.1755          3.402    3.861           0
+       3         -531.3         -1.4         40.657     0.5480    3.1847          3.523    3.904           0
+       7         -531.3         -1.4         40.628     0.5299    3.1867          3.422    3.864           0
+       2         -704.6       -174.7         36.322    77.9891    1.4485         23.562    0.358         980
+
+   chains within 20 lp units of the best: 7 of 8
+   max R-hat on those chains alone:      1.027  (would pass)
+   their cycle_length:                   40.642 h [40.201, 41.136]
+
+--------------------------------------------------------------------------------------------------------------------------------------------
+
+   ENTRY 84 (location per trial x cohort), 8 chains
+   chain      mean lp__   below best   cycle_length    start_a   start_b   mean age (h)   sd (h)   divergent
+       1         -419.3          0.0         42.023     1.1880    2.4449          7.848    5.231           0
+       6         -419.8         -0.5         42.037     1.1862    2.4339          7.864    5.241           0
+       8         -420.7         -1.4         42.035     1.1779    2.4368          7.821    5.236           0
+       7         -421.0         -1.7         42.035     1.1816    2.4354          7.840    5.238           0
+       4         -421.1         -1.8         42.028     1.1791    2.4407          7.818    5.233           0
+       5         -421.7         -2.4         42.040     1.1882    2.4396          7.860    5.236           0
+       3         -530.1       -110.8         35.923    29.1453    2.0898         22.394    1.056        1000
+       2        -1138.0       -718.7         49.963     0.0541    1.0069          1.223    3.676           0
+
+   chains within 20 lp units of the best: 6 of 8
+   max R-hat on those chains alone:      1.047  (would pass)
+   their cycle_length:                   42.033 h [41.608, 42.381]
+
+--------------------------------------------------------------------------------------------------------------------------------------------
+
+2. WHAT THE BEST CHAIN DOES WITH THE FREED BOUND. The whole point of
+   start_dist 5 was to let start_a fall below 1. Cells: for entry 83's
+   best chain, the posterior mean, 2.5%% and 97.5%% of start_a, and the
+   fraction of its draws that actually sit below 1. If the chains that
+   fit best never go below 1, the freed bound bought nothing and the
+   extra failure modes came for free.
+
+   chain    mean start_a      2.5%      97.5%    frac below 1
+       1          0.5295    0.2822     0.8295          0.9970
+       6          0.5471    0.2917     0.8682          0.9960
+       8          0.5478    0.2734     0.8620          0.9960
+       4          0.5489    0.2835     0.8623          0.9970
+       5          0.5244    0.2442     0.8612          0.9970
+       3          0.5480    0.2721     0.8634          0.9940
+       7          0.5299    0.2640     0.8287          1.0000
+       2         77.9891   28.9339   117.7801          0.0000
+
+   pooled over all 8 chains: 0.8721 of draws have start_a < 1
+
+3. IS ENTRY 84's HIERARCHY IDENTIFIED AT ALL? Cells: the posterior of
+   sigma_start_m against its own prior, half-normal(0, sd_bs_start_m)
+   with sd_bs_start_m = 0.5 as supplied. A posterior that reproduces
+   the prior is the signature of a parameter the data do not inform.
+   Quantiles on the logit scale.
+
+   sd_bs_start_m as supplied: 0.500
+
+   quantile        5%       25%       50%       75%       95%     mean
+   posterior    0.1344    0.7171    0.8248    0.9377    1.1319   0.7853
+   prior        0.0292    0.1604    0.3407    0.5918    1.0097   0.4063
+
+   AND THE SAME ON THE ONLY SCALE WORTH QUOTING. Cells: the sd in
+   HOURS of the 27 group means, computed per draw, for the posterior
+   and for draws from the prior pushed through the same map with the
+   posterior's own mu_start_m. If the two agree, the 2.89 h figure is
+   the prior speaking, not the data.
+
+                      5%       25%       50%       75%       95%     mean
+   posterior     0.148     2.819     3.088     3.347     4.484    2.892
+   prior         0.086     0.506     1.226     2.339     4.225    1.580
+
+DONE
+
+4. PREDICTION ON THE GOOD-MODE CHAINS. The elpd in
+   `_data/read-83-84-2026-12-09.txt` pools every chain, so entries 83
+   and 84 are scored partly on chains that had fallen off the model.
+   Cells: chains retained of 8; elpd_loo recomputed from those chains
+   alone with its standard error; p_loo against the dof; and the
+   paired difference from entry 78 with the standard error of the
+   difference. Positive favours the row.
+
+   entry   chains   elpd_loo        se      p_loo    dof   bad k (>0.7)
+    78         8     -692.1      32.7      167.3    196              4
+    83         7     -685.8      32.4      167.4    196              6
+    84         6     -586.4      32.1      196.1    224              6
+Warning messages:
+1: Some Pareto k diagnostic values are too high. See help('pareto-k-diagnostic') for details.
+ 
+2: Some Pareto k diagnostic values are too high. See help('pareto-k-diagnostic') for details.
+ 
+3: Some Pareto k diagnostic values are too high. See help('pareto-k-diagnostic') for details.
+ 
+
+   83 minus 78:     +6.35 elpd (se 2.88), 2.2 se
+   84 minus 78:   +105.76 elpd (se 14.85), 7.1 se
+   84 minus 83:    +99.41 elpd (se 15.09), 6.6 se
+
+5. THE ESTIMAND ON THE GOOD-MODE CHAINS. Cells: as in section 3, but
+   over the retained chains only. `sigma_start_m` on the logit scale,
+   then the sd in HOURS of the 27 group means computed per draw,
+   against the same quantity under the prior. The comparison that
+   matters is posterior against prior in hours: if the data say
+   nothing, the two coincide.
+
+   retained chains: 6 of 8
+
+                                     5%       25%       50%       75%       95%      mean
+   sigma_start_m, logit          0.649     0.749     0.825     0.912     1.049     0.834
+     its prior, logit            0.030     0.162     0.336     0.567     0.964     0.395
+   sd of 27 means, HOURS         2.620     2.898     3.088     3.272     3.516     3.082
+     its prior, HOURS            0.140     0.736     1.547     2.629     4.358     1.807
+
+   mean starting age overall: 6.666 h
+   the 27 group means span 1.043 to 11.106 h
+
+DONE (sections 4-5)
+
+6. IS THE SPREAD BETWEEN TRIALS OR BETWEEN COHORTS WITHIN A TRIAL?
+   The 27 groups are trial x cohort, and the good-mode means look
+   clustered by TRIAL: all three Mefloquine cohorts sit near 1-2 h and
+   all four Piperaquine cohorts near 8-11 h. If the spread is almost
+   all between trials, a 13-group `grp_start = "trial"` rung would
+   capture it with 14 fewer parameters and fewer trajectories.
+   Cells: a noise-corrected variance decomposition of the 27 group
+   means in hours, the same correction used on log10_total0 in
+   `_scripts/series-level-decomp.R` -- the observed between-group
+   variance minus the mean within-group POSTERIOR variance, floored at
+   zero, so that spread which is only estimation uncertainty does not
+   count as structure. Good-mode chains only.
+
+   groups 27 in 13 trials; group means 1.043 to 11.106 h
+   observed between-group variance        8.6130 h^2  (sd 2.935 h)
+   mean within-group posterior variance   1.2964 h^2  (sd 1.139 h)
+   noise-corrected total                  7.3166 h^2  (sd 2.705 h)
+   of which BETWEEN trials                6.3535 h^2  (86.8%)
+   of which between cohorts WITHIN one    0.9632 h^2  (13.2%)
+
+   per trial: mean of its cohorts, and their spread
+   trial                      cohorts    mean (h)   within-trial sd (h)
+   Mefloquine                      3       1.403                0.366
+   OZ439                           3       5.117                3.683
+   DSMOZ_2                         1       6.521                    -
+   KAE609                          1       7.159                    -
+   DSM265                          2       7.297                2.623
+   SJ733IBSMCS                     3       7.576                1.325
+   ACT451840                       1       8.174                    -
+   EFITA_OZGAM                     3       8.495                1.217
+   OZ439/DSM265                    2       8.645                0.094
+   MMV048_PIB                      1       8.883                    -
+   Piperaquine                     4       9.705                1.569
+   Ferroquine                      1       9.811                    -
+   MMV048_PartB                    2       9.821                1.757
+
+DONE (section 6)

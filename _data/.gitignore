@@ -94,3 +94,5 @@ recovery-wockner/
 !recovery-cheap-phase-*.txt
 !start-shape-feasible-*.txt
 !start-alpha-below-one-*.txt
+!read-83-84-*.txt
+!diagnose-83-84-*.txt

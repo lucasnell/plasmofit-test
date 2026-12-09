@@ -1,0 +1,142 @@
+THE PER-COHORT START LOCATION: ENTRIES 78, 83 AND 84
+Generated 2026-12-09 14:56 by _scripts/read-83-84.R
+================================================================================================================================================================ 
+
+1. THE GATE, AND WHAT THE SAMPLER DID. Cells: max R-hat over every
+   monitored quantity (gate < 1.05) and P/F against it; the smallest
+   bulk ESS over the same; divergent transitions out of 8000 retained
+   draws; the spread of mean lp__ across the 8 chains, which separates
+   one stuck chain from a general failure; and the wall time of the
+   slowest chain in hours.
+
+   entry  what                                              max R-hat      min ESS   divergent   lp__ spread   slowest chain (h)
+    78    start_dist 1, shared Beta, start_alpha >= 1          1.015 P          363           0           1.1                5.10
+    83    start_dist 5, location POOLED, start_alpha free      9.552 F            4         980         174.7                3.36
+    84    start_dist 5, location per trial x cohort (27)      20.956 F            4        1000         718.7                9.33
+
+   NOTE. Entries 83 and 84 both exited 1 and show FAILED in sacct, but
+   the fit, the data list and the LOO all wrote. The failure is in the
+   RES step AFTER them: `start_pars_for()` in the driver did not list
+   start_dist 5's mu_start_m, so unconstrain_pars() rejected the draw.
+   Fixed 2026-12-09. Nothing in this file depends on the RES file.
+
+2. CYCLE LENGTH AND R, ALL CHAINS. Cells: posterior mean with its 95%
+   interval over every retained draw, failed chains included, which is
+   why 83 and 84's intervals are so wide. Section 3 and
+   `_scripts/diagnose-83-84.R` give the good-mode values. Cells: `cycle_length` is a single pooled value in
+   this model family (pooled_both), as is `R`, so these are scalars
+   and not means over groups. Wockner et al.'s sine-wave fit on these
+   data gives 38.8 h (95% CI 38.3-39.2).
+
+   entry   cycle_length (h)        95%% interval          R            95%% interval
+    78          41.358       41.095 - 41.659       17.292   15.874 - 18.885  
+    83          40.102       36.283 - 41.126       17.699   13.608 - 19.799     <-- FAILED THE GATE, diagnostic only
+    84          42.260       35.873 - 49.977       17.718   14.147 - 24.786     <-- FAILED THE GATE, diagnostic only
+
+3. THE START ITSELF, ON THE GOOD-MODE CHAINS. Entries 83 and 84 each
+   have chains that fell off the model (see
+   `_scripts/diagnose-83-84.R`), and pooling them makes the start look
+   like nothing either mode holds, so this section uses the chains
+   within 20 lp units of the best. Entry 78 uses all 8, its lp__
+   spread being 1.1. Cells: posterior mean of the Beta shapes; the
+   mean starting age in hours and the sd of starting ages in hours,
+   both computed PER DRAW from that draw's shapes and then averaged,
+   not from the mean shapes; for entry 84 the shapes differ by group,
+   so its row is the mean over the 27 groups. The last column is the
+   largest sd an a >= 1 Beta could have at that mean on a 24 h window,
+   mean*sqrt((24-mean)/(24+mean)): a fitted sd above it is a start
+   entry 78 could not have represented at any shapes.
+
+   entry  chains   start_a   start_b   mean age (h)    sd of ages (h)   a>=1 ceiling (h)   over?
+    78        8    1.0510    3.1890         5.9659            4.5321             4.6282   no
+    83        7    0.5394    3.1861         3.4350            3.8304             2.9740   YES
+    84        6    1.1835    2.4386         7.8683            5.2377             5.5981   no
+
+4. THE ESTIMAND: IS THERE A PER-COHORT SHIFT? `sigma_start_m` is the
+   between-group sd of logit(mean age / 24 h) and is not interpretable
+   as it stands. Cells: its posterior mean and 95% interval on the
+   logit scale; then, computed PER DRAW, the sd in HOURS of that
+   draw's 27 group means `start_mean_h`, summarised the same way. A
+   lower interval bound near zero in hours is the answer that these
+   data do not resolve a per-cohort shift. GOOD-MODE CHAINS ONLY, as
+   in section 3; `_scripts/diagnose-83-84.R` section 5 sets the same
+   numbers against what the PRIOR alone would give, which is the
+   comparison that decides whether the data said anything.
+
+   sigma_start_m, logit scale            0.8336  [ 0.6187,  1.0912]
+   sd of the 27 group means, HOURS        3.0821  [ 2.5355,  3.6018]
+   full range of the 27 group means, h   11.1321  [ 9.0574, 13.3150]
+
+   For scale: the fitted sd of starting ages WITHIN a cohort is
+   about 4.83 h, so a between-cohort sd of 3.08 h is 63.8% of it.
+
+   THE 27 GROUPS. Cells: each group's posterior mean starting age in
+   hours with its 95% interval, and its posterior sd, sorted by mean.
+   Overlapping intervals across groups are the visual form of the
+   same question.
+
+   group                       mean (h)     95% interval      post sd (h)
+   Mefloquine.CH2                1.043    0.535 - 1.697         0.301
+   Mefloquine.CH1                1.393    0.700 - 2.370         0.430
+   Mefloquine.CH3                1.774    0.915 - 2.958         0.515
+   OZ439.CH1                     2.746    1.581 - 4.220         0.683
+   OZ439.CH2                     3.245    1.906 - 4.811         0.736
+   DSM265.CH1                    5.443    3.613 - 7.552         1.002
+   DSMOZ_2.CH1                   6.521    4.311 - 8.960         1.178
+   SJ733IBSMCS.CH2B              6.697    3.846 - 9.872         1.558
+   SJ733IBSMCS.CH2               6.932    5.004 - 9.020         1.020
+   EFITA_OZGAM.CH1               7.091    5.163 - 9.116         1.010
+   KAE609.CH1                    7.159    5.350 - 9.003         0.923
+   Piperaquine.CH2               7.702    5.374 - 10.212        1.217
+   ACT451840.CH1                 8.174    6.174 - 10.222        1.042
+   OZ439/DSM265.CH2              8.579    5.744 - 11.540        1.465
+   MMV048_PartB.CH2              8.579    6.282 - 10.888        1.177
+   OZ439/DSM265.CH1              8.711    6.338 - 11.105        1.209
+   MMV048_PIB.CH1                8.883    6.657 - 11.094        1.131
+   SJ733IBSMCS.CH1               9.100    6.964 - 11.218        1.092
+   DSM265.CH2                    9.152    6.398 - 11.935        1.425
+   EFITA_OZGAM.CH3               9.161    7.219 - 11.050        0.984
+   Piperaquine.CH1               9.222    6.128 - 12.416        1.611
+   EFITA_OZGAM.CH2               9.234    6.941 - 11.510        1.165
+   OZ439.CH3                     9.360    6.892 - 11.729        1.231
+   Ferroquine.CH1                9.811    7.682 - 11.836        1.086
+   Piperaquine.CH3A             10.791    8.272 - 13.195        1.257
+   MMV048_PartB.CH1             11.064    8.198 - 13.592        1.383
+   Piperaquine.CH3B             11.106    7.962 - 14.159        1.597
+
+5. PREDICTION. Cells: elpd_loo with its standard error, and p_loo
+   against the fit's degrees of freedom; then each fit's difference
+   from entry 78 with the standard error OF THE PAIRED DIFFERENCE,
+   which is what a comparison is read on. Positive favours the row.
+   The two contrasts to read are 78 -> 83, the parameterisation and
+   the freed bound, and 83 -> 84, the hierarchy.
+
+Warning messages:
+1: Some Pareto k diagnostic values are too high. See help('pareto-k-diagnostic') for details.
+ 
+2: Some Pareto k diagnostic values are too high. See help('pareto-k-diagnostic') for details.
+ 
+3: Some Pareto k diagnostic values are too high. See help('pareto-k-diagnostic') for details.
+ 
+   entry   elpd_loo        se     p_loo    dof    bad k (>0.7)
+    78      -692.1      32.7     167.3    196            4
+    83      -725.2      31.8     198.5    196            8
+    84      -785.6      30.2     348.7    224           21
+
+   PAIRED DIFFERENCES.
+   83 minus 78:    -33.06 elpd (se 4.91), 6.7 se
+   84 minus 78:    -93.43 elpd (se 13.99), 6.7 se
+   84 minus 83:    -60.36 elpd (se 13.63), 4.4 se
+
+   THESE POOL EVERY CHAIN, failed ones included, so for 83 and 84 they
+   score a mixture of modes and are NOT the comparison to read.
+   `_scripts/diagnose-83-84.R` section 4 recomputes them on the
+   good-mode chains and reverses the sign of every contrast.
+
+   CAVEAT ON p_loo AND PARETO k. These are hierarchical models fitted
+   to 1130 observations in 177 series, and leave-one-OBSERVATION-out
+   is not leave-one-series-out. A p_loo near or above the dof, or many
+   high k, means the pointwise approximation is straining and the
+   comparison is weaker than its standard error suggests.
+
+DONE

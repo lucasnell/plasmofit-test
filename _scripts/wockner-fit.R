@@ -1457,8 +1457,15 @@ bshape_par_for <- function(fit) {
 
 ## start_alpha/start_beta exist only in fits from the start_dist build
 ## (2026-11, claude/start-dist-design.md); zero-sized unless start_dist = 1.
+## start_dist 5 adds mu_start_m, sigma_start_m and z_start_m. They were
+## missing here when entries 83 and 84 first ran, which cost both of them
+## their RES file: the fit, the data list and the LOO all wrote, then
+## grad_time() -> unconstrain_pars() failed with "variable does not exist;
+## variable name=mu_start_m". intersect() keeps this safe for every earlier
+## fit, whose model_pars do not contain them.
 start_pars_for <- function(fit) intersect(c("start_alpha", "start_beta", "start_mode", "start_conc",
-                                            "delay", "phase_vec"),
+                                            "delay", "phase_vec",
+                                            "mu_start_m", "sigma_start_m", "z_start_m"),
                                           fit@model_pars)
 par_block_for <- function(model, fit, data = d) {
     c(bshape_par_for(fit), "b_off_vec", start_pars_for(fit), "log10_total0",

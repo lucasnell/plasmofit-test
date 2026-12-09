@@ -9540,3 +9540,153 @@ are finite at every row.
 A cohort sitting at a mean of 4.32 h with a 4.17 h spread is a start the old
 parameterisation could not represent at any shapes. That is the asymmetry
 the change removes.
+
+## Entries 83 and 84 fitted: both FAIL the gate (2026-12-09)
+
+SLURM 35753, finished 2026-12-08/09. `_scripts/read-83-84.R`
+(`_data/read-83-84-2026-12-09.txt`) and `_scripts/diagnose-83-84.R`
+(`_data/diagnose-83-84-2026-12-09.txt`).
+
+**Neither fit is a posterior.** Cells: max R-hat over every monitored
+quantity, gate < 1.05; smallest bulk ESS; divergent transitions out of 8000
+retained draws; the spread of mean `lp__` across the 8 chains; wall time of
+the slowest chain.
+
+| entry | max R-hat | min ESS | divergent | `lp__` spread | slowest chain |
+|---|---|---|---|---|---|
+| 78 | **1.015** P | 363 | 0 | 1.1 | 5.10 h |
+| 83 | **9.552** F | 4 | 980 | 174.7 | 3.36 h |
+| 84 | **20.956** F | 4 | 1000 | 718.7 | 9.33 h |
+
+Everything below is a GOOD-MODE read, chains within 20 `lp__` units of the
+best, and is diagnostic only. It is not reportable and no number here is a
+result until a reseed passes the gate on all 8 chains.
+
+**The failures are a minority of chains falling off the model, not a split
+posterior.** Cells: each chain's mean `lp__` and distance below the best;
+its mean `cycle_length`; its Beta shapes, for entry 84 averaged over the 27
+groups; the mean and sd of starting age those imply; divergences out of
+1000.
+
+| entry | chains kept | the discarded chains | R-hat on those kept |
+|---|---|---|---|
+| 83 | 7 of 8 | one at −174.7, `start_a` 77.99, mean age 23.56 h, 980 divergent | **1.027** (would pass) |
+| 84 | 6 of 8 | one at −110.8, `start_a` 29.15, 1000 divergent; one at −718.7, `start_a` 0.054 | **1.047** (would pass) |
+
+A chain at `start_a` 78 with 980 of 1000 divergences is not a competing
+mode. The six and seven retained chains agree internally to 2.4 and 1.4
+`lp__` units.
+
+### The freed bound is used, and it buys a start entry 78 could not reach
+
+Cells: posterior mean Beta shapes over the retained chains; the mean and sd
+of starting age in hours, computed per draw and then averaged; and the
+largest sd an a >= 1 Beta could have at that mean on a 24 h window,
+`mean*sqrt((24-mean)/(24+mean))`.
+
+| entry | chains | `start_a` | `start_b` | mean age (h) | sd of ages (h) | a >= 1 ceiling (h) | over? |
+|---|---|---|---|---|---|---|---|
+| 78 | 8 | 1.0510 | 3.1890 | 5.966 | 4.532 | 4.628 | no |
+| 83 | 7 | **0.5394** | 3.1861 | 3.435 | **3.830** | 2.974 | **YES** |
+| 84 | 6 | 1.1835 | 2.4386 | 7.868 | 5.238 | 5.598 | no |
+
+**99.4 to 100% of entry 83's retained draws have `start_a` below 1**, and
+its fitted (mean 3.44 h, sd 3.83 h) is outside the region any
+(a >= 1, b >= 1) Beta on [0, 24 h] can reach. The argument of 2026-12-08
+was that the bound caps sd/mean and so blocks an earlier, relatively
+broader start; the data take exactly that direction as soon as it is
+allowed.
+
+### Prediction, and why the pooled read inverts it
+
+Cells: chains retained; elpd_loo recomputed from those chains with its
+standard error; p_loo against dof; then the paired difference from the
+comparison fit with the standard error OF THE DIFFERENCE. Positive favours
+the first named.
+
+| entry | chains | elpd_loo | se | p_loo | dof | k > 0.7 |
+|---|---|---|---|---|---|---|
+| 78 | 8 | −692.1 | 32.7 | 167.3 | 196 | 4 |
+| 83 | 7 | −685.8 | 32.4 | 167.4 | 196 | 6 |
+| 84 | 6 | **−586.4** | 32.1 | 196.1 | 224 | 6 |
+
+| contrast | good-mode chains | ALL chains |
+|---|---|---|
+| 83 − 78 (the parameterisation and the freed bound) | **+6.35** (se 2.88), 2.2 se | −33.06 (se 4.91) |
+| 84 − 78 (both changes) | **+105.76** (se 14.85), 7.1 se | −93.43 (se 13.99) |
+| 84 − 83 (the hierarchy alone) | **+99.41** (se 15.09), 6.6 se | −60.36 (se 13.63) |
+
+**Every contrast reverses sign** between the two reads, because the pooled
+one scores entries 83 and 84 partly on chains that had left the model. The
+good-mode read is the informative one and the all-chain read is the honest
+one; neither is reportable while the gate fails. Note also that the three
+rows rest on 8, 7 and 6 chains, so their elpd standard errors are not
+strictly comparable.
+
+### The estimand
+
+Cells: `sigma_start_m`, the between-group sd of logit(mean age / 24 h), on
+the logit scale; then, computed per draw, the sd in HOURS of that draw's 27
+group means; each against what the prior alone gives, drawn from
+half-normal(0, `sd_bs_start_m` = 0.5) and pushed through the same map with
+the posterior's own `mu_start_m`. Good-mode chains, 6 of 8.
+
+| | 5% | 25% | 50% | 75% | 95% | mean |
+|---|---|---|---|---|---|---|
+| `sigma_start_m`, logit | 0.649 | 0.749 | 0.825 | 0.912 | 1.049 | 0.834 |
+| its prior, logit | 0.030 | 0.162 | 0.336 | 0.567 | 0.964 | 0.395 |
+| **sd of the 27 means, HOURS** | **2.620** | 2.898 | **3.088** | 3.272 | 3.516 | 3.082 |
+| its prior, HOURS | 0.140 | 0.736 | 1.547 | 2.629 | 4.358 | 1.807 |
+
+The posterior's 5% point in hours, 2.62 h, sits above the prior's 50%,
+1.55 h: this is not the prior speaking. The 27 group means span **1.04 to
+11.11 h** with posterior sds of 0.30 to 1.61 h, and the extremes do not
+overlap -- the three Mefloquine cohorts at 1.04, 1.39 and 1.77 h against
+Piperaquine CH3B at 11.11 h.
+
+### It is mostly a TRIAL effect, not a cohort one
+
+Noise-corrected variance decomposition of the 27 good-mode group means, the
+same correction `_scripts/series-level-decomp.R` uses on `log10_total0`:
+observed between-group variance minus the mean within-group posterior
+variance, floored at zero.
+
+| | h^2 | sd (h) | share |
+|---|---|---|---|
+| observed between-group | 8.6130 | 2.935 | |
+| mean within-group posterior | 1.2964 | 1.139 | |
+| noise-corrected total | 7.3166 | 2.705 | 100% |
+| of which **between trials** | 6.3535 | 2.521 | **86.8%** |
+| of which between cohorts within a trial | 0.9632 | 0.981 | 13.2% |
+
+Mefloquine's three cohorts sit at 1.403 h with a within-trial sd of 0.366;
+Piperaquine's four at 9.705 h with 1.569. **A 13-group `grp_start =
+"trial"` rung would capture 87% of the structure with 14 fewer parameters
+and 13 trajectories instead of 27.** That is the model to fit next, not
+another 27-group one.
+
+### And the two rungs move `cycle_length` in opposite directions
+
+Good-mode posterior mean with its 95% interval over retained chains.
+Wockner et al.'s sine-wave fit on these data gives 38.8 h (95% CI
+38.3-39.2).
+
+| entry | `cycle_length` (h) | 95% interval | against entry 78 |
+|---|---|---|---|
+| 78 | 41.358 | 41.095 - 41.659 | |
+| 83 | **40.642** | 40.201 - 41.136 | −0.72 h, TOWARD 38.8 |
+| 84 | **42.033** | 41.608 - 42.381 | +0.68 h, AWAY from 38.8 |
+
+Freeing the bound shortens the estimate; adding the hierarchy lengthens it
+past where it started. Both cannot be read as progress toward the project's
+goal, and which one survives a gate-passing reseed is the question. **No
+cycle length here is reportable.**
+
+### Why the jobs showed FAILED
+
+Both tasks exited 1 after the fit, the data list and the LOO had all
+written. `start_pars_for()` in `_scripts/wockner-fit.R` listed the start
+parameters by name and did not know `start_dist` 5's `mu_start_m`, so
+`grad_time()` -> `unconstrain_pars()` rejected the draw and the RES file
+never wrote. Fixed 2026-12-09; `intersect()` keeps it safe for every
+earlier fit. Nothing in either reader depends on the RES file.

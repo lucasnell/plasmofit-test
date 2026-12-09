@@ -520,3 +520,17 @@ numbers, and their saved outputs in `_data/` are tracked.
   27-group and 14-group fits identical; and that `start_alpha` below 1
   reaches starts the old bound forbade. Output
   `_data/preflight-start-dist5-<date>.txt`.
+
+- `read-83-84.R` — entries 78, 83 and 84 read together: the convergence
+  gate, `cycle_length` and `R`, the start shapes and what they imply in
+  hours against the `start_alpha >= 1` ceiling, `sigma_start_m` converted to
+  hours with the 27 per-cohort means, and elpd. Sections 3 and 4 use
+  good-mode chains, sections 2 and 5 pool every chain and say so. Output
+  `_data/read-83-84-<date>.txt`.
+- `diagnose-83-84.R` — why `start_dist` 5 failed the gate: chain by chain
+  `lp__`, `cycle_length`, shapes and divergences; whether `start_a` actually
+  goes below 1; `sigma_start_m` against its own prior on the logit scale AND
+  in hours; elpd recomputed on good-mode chains, which reverses every
+  contrast; and a noise-corrected decomposition of the 27 group means into
+  between-trial and between-cohort-within-trial. Output
+  `_data/diagnose-83-84-<date>.txt`.

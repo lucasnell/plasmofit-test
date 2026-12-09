@@ -9,41 +9,64 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-**SLURM 35753, tasks 83-84, submitted 2026-12-08** (Lucas: "1 - ok /
-2 - yes / continue"). The per-cohort start location and its pooled
-control. `--array=83-84%1 --cpus-per-task=64 --mem=64G`,
-`WOCKFIT_CHAINS=8`, seed 20261208, suffix `-pinned`. Submitted at `%1`,
-then **raised to `%2` on Lucas's "allow both jobs to run at the same
-time"** (`scontrol update JobId=35753 ArrayTaskThrottle=2`), so both run
-concurrently: 2 x 64 = **128 CPUs, exactly the half-node budget**, which
-holds even without the suspension that lifts 2026-12-10. `sinfo` showed
-the node 256/256 allocated to zc527 with two more of their array tasks
-pending, so both of ours sit in the queue until capacity frees. Expect
-~5.1 h (83) and ~9.8 h (84) once they start.
+**NOTHING RUNNING** (2026-12-09). SLURM 35753 finished; both tasks show
+FAILED in sacct, which was a post-processing bug, not the fits.
 
-**THE PER-COHORT START LOCATION: BUILT AND PRE-FLIGHTED 2026-12-08, NOW
-RUNNING.** `start_dist` 5 in all four hierarchical Stan models, driver
-configs `pb_start1_sd13_nc768` (entry 83, the pooled control) and
-`pb_start27_sd13_nc768` (entry 84, hierarchical), all eight preflight checks
-passed (`_scripts/preflight-start-dist5.R`,
-`_data/preflight-start-dist5-2026-12-08.txt`; findings.md, "`start_dist` 5:
-the per-cohort start location, built"). Entry 78 with ONE change: the Beta
-start's location hierarchical over `grp_start` = trial x cohort, 27 groups,
-old-age shape shared. **`sigma_start_m` is the estimand**, readable in hours
-through the 27 `start_mean_h`. 224 free parameters against entry 78's 196.
+**ENTRIES 83 AND 84 BOTH FAIL THE CONVERGENCE GATE.** Max R-hat 9.552 and
+20.956 against the 1.05 gate, 980 and 1000 divergences of 8000, `lp__`
+spread 174.7 and 718.7 across the 8 chains. **Neither is a posterior and
+nothing from them is reportable.** `_scripts/read-83-84.R`
+(`_data/read-83-84-2026-12-09.txt`), `_scripts/diagnose-83-84.R`
+(`_data/diagnose-83-84-2026-12-09.txt`); findings.md, "Entries 83 and 84
+fitted: both FAIL the gate".
 
-- [x] **SUBMITTED 2026-12-08 as SLURM 35753**, see above.
-- [ ] **Read them with a new reader when they land.** Entry 83 against 78
-      is the parameterisation and the freed bound; 83 against 84 is the
-      hierarchy. Report `sigma_start_m` in hours through the 27
-      `start_mean_h`, not on the logit scale, and give elpd for all three.
-- [ ] **If 83 beats 78, check whether the LOCATION PRIOR did it.** 78 ->
-      83 is not a pure relaxation of the bound: 78 is flat on
-      (`start_alpha`, `start_beta`) over [1, 14]^2, 83 is flat on
-      `start_beta` but normal on logit(mean/24 h). The two cannot be
-      separated, since the bound at 1 is what makes 78's flat prior proper.
-      A `sd_start_m` sensitivity settles whether the prior is doing work,
-      and costs 14 trajectories (~5.1 h).
+**But the failure looks recoverable and the good-mode read is
+interesting.** The discarded chains are 1 of 8 and 2 of 8, sitting 110 to
+719 `lp__` units below with 980-1000 of 1000 divergences and `start_a` at
+78 and 29 -- they fell off the model rather than finding a rival mode. On
+the retained chains max R-hat is 1.027 and 1.047, both of which would pass.
+Good-mode: entry 83 sits at `start_a` 0.539 with 99.4-100% of draws below
+1, a start entry 78 cannot represent; entry 84 beats entry 78 by +105.8
+elpd (se 14.85) and entry 83 by +99.4 (se 15.09); and the 27 cohort start
+means span 1.04 to 11.11 h with a noise-corrected sd of 3.08 h against
+1.81 h from the prior.
+
+- [ ] **RESEED 83 AND 84 SO THEY PASS THE GATE.** This is the blocking
+      item: everything above is a good-mode read and stays unreportable
+      until 8 of 8 chains agree. The bad chains are identifiable from the
+      start shapes alone (`start_a` 78, 29, 0.054 against the good mode's
+      0.5 to 1.2), so initialising `start_beta` near 3, `mu_start_m` near
+      logit(0.25) and `sigma_start_m` small -- the point
+      `_scripts/preflight-start-dist5.R`'s `set_start()` already builds --
+      is the obvious first attempt. NOTE the project's history here: the
+      interior-init test on the OLD start family did not work, chains
+      migrated to the boundary anyway and it proved a genuine second mode.
+      These chains look different, divergence-ridden rather than settled,
+      but that is a hypothesis and not a finding.
+- [ ] **ADD A TRIAL-LEVEL RUNG, `grp_start = "trial"`, 13 groups.** The
+      noise-corrected decomposition of entry 84's good-mode group means
+      puts **86.8% of the structure BETWEEN TRIALS** and only 13.2%
+      between cohorts within a trial (Mefloquine's three cohorts at 1.403 h
+      with a within-trial sd of 0.366). A 13-group rung should capture most
+      of the gain with 14 fewer parameters and 13 trajectories instead of
+      27, which also makes it cheaper than entry 84.
+- [ ] **THE TWO RUNGS MOVE `cycle_length` OPPOSITE WAYS** and this has to
+      be resolved before any of it is written up: good-mode 83 gives
+      40.642 h [40.201, 41.136], 0.72 h TOWARD Wockner et al.'s 38.8 h, and
+      good-mode 84 gives 42.033 h [41.608, 42.381], 0.68 h AWAY. Entry 78
+      sits at 41.358 h.
+- [ ] **If 83 beats 78 once it converges, check whether the LOCATION PRIOR
+      did it.** 78 -> 83 is not a pure relaxation of the bound: 78 is flat
+      on (`start_alpha`, `start_beta`) over [1, 14]^2, 83 is flat on
+      `start_beta` but normal on logit(mean/24 h). An `sd_start_m`
+      sensitivity settles it, at 14 trajectories.
+- [ ] **`start_pars_for()` fixed 2026-12-09** so the RES file writes for
+      `start_dist` 5. It listed the start parameters by name and did not
+      know `mu_start_m`, so `grad_time()` -> `unconstrain_pars()` rejected
+      the draw after the fit, the data list and the LOO had all written.
+      The two existing fits have no RES file; re-running
+      `WOCKFIT_MODE=merge` on the saved chain files would make one in
+      minutes, but no reader needs it.
 - [ ] **Then decide whether the concentration must also vary by cohort.**
       Lucas's original concern. On the fixed window the mean no longer caps
       the spread, so the two are not forced together and a shared
