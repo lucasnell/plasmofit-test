@@ -534,3 +534,11 @@ numbers, and their saved outputs in `_data/` are tracked.
   contrast; and a noise-corrected decomposition of the 27 group means into
   between-trial and between-cohort-within-trial. Output
   `_data/diagnose-83-84-<date>.txt`.
+
+- `make-init-83-85.R` — initial values for the entry 83/84/85 reseeds, taken
+  from the good-mode posterior mean of the matching fit; entry 85's 13
+  `z_start_m` are entry 84's 27 averaged within trial. The template comes
+  from `rstan::get_inits()` on a handle built on the config's own data list,
+  so names, shapes and zero-sized declarations are right. Writes
+  `_data/init-<config>.rds`, which `WOCKFIT_INIT=auto` picks up. Output
+  `_data/make-init-83-85-<date>.txt`.

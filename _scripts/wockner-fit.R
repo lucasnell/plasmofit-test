@@ -1101,6 +1101,41 @@ CONFIGS <- list(
                                              anchor_log10_total0 = rep(0, 177),
                                              sd_bs_total0 = 1),
                                  control = list(adapt_delta = 0.99,
+                                                max_treedepth = 12)),
+    ## ---- 85: THE START LOCATION BY TRIAL, 13 GROUPS ----------------------
+    ## (Lucas, 2026-12-09, after reading 83 and 84.) Entry 84 with the start
+    ## grouped by TRIAL instead of trial x cohort, `grp_start = "trial"`, 13
+    ## groups. MUST be run with WOCKFIT_CHAINS=8 and --cpus-per-task=64.
+    ##
+    ## WHY. Entry 84's 27 good-mode group means are clustered by trial, not
+    ## scattered: all three Mefloquine cohorts sit at 1.04-1.77 h with a
+    ## within-trial sd of 0.366, all four Piperaquine cohorts at 7.70-11.11.
+    ## The noise-corrected decomposition of those means
+    ## (`_scripts/diagnose-83-84.R` section 6,
+    ## `_data/diagnose-83-84-2026-12-09.txt`) puts **86.8% of the structure
+    ## BETWEEN TRIALS** and 13.2% between cohorts within a trial. So the
+    ## cohort split is mostly buying parameters, not fit.
+    ##
+    ## WHAT IT COSTS, which is less than entry 84 rather than more: 13
+    ## groups gives 210 free parameters against 84's 224, and `grp_start`
+    ## is in the trajectory combo key, so the distinct-trajectory count
+    ## falls from 27 to however many (inoculum, trial) pairs there are --
+    ## at most 14, since grp_init is already trial x inoculum and trial is
+    ## coarser. Expect roughly entry 78's 5.10 h.
+    ##
+    ## THE CONTRAST. 85 against 84 is the cohort split, at 14 parameters.
+    ## 85 against 83 is the trial-level hierarchy itself. If 85 ties 84 on
+    ## elpd it is the model to keep, by the same argument that chose 13
+    ## trial error groups over 27 trial x cohort ones in entry 78.
+    pb_start13_sd13_nc768 = list(model = "pooled_both", chains = 8L,
+                                 data = list(sd_log10_total0 = 1, n_c = 768L,
+                                             start_dist = 5L, start_window = 24,
+                                             start_shape_cap = 14, center_cl = 0L,
+                                             grp_t0 = "id", grp_sd = "trial",
+                                             grp_start = "trial",
+                                             anchor_log10_total0 = rep(0, 177),
+                                             sd_bs_total0 = 1),
+                                 control = list(adapt_delta = 0.99,
                                                 max_treedepth = 12))
 )
 
@@ -1149,6 +1184,10 @@ if (curr_idx > length(CONFIGS)) {
 }
 
 cfg_name <- names(CONFIGS)[curr_idx]
+## the BASE name, before WOCKFIT_SUFFIX is appended below. An init file
+## belongs to the config, not to the run, so WOCKFIT_INIT=auto looks for
+## init-<base>.rds and a reseed with a new suffix still finds it.
+cfg_base <- cfg_name
 
 ## WOCKFIT_SUFFIX=<string> appends to every output name for this run, so a
 ## refit lands BESIDE the existing one instead of overwriting it. Needed for
@@ -1320,28 +1359,71 @@ chain_path <- function(k) sprintf("wock-chain-%s-%d.rds", cfg_name, k)
 ## R-hat still measures something. The jitter is applied on the CONSTRAINED
 ## scale with explicit clamping, and the hierarchical means and spreads are
 ## recomputed from the jittered per-group values so the init stays coherent.
+## WOCKFIT_INIT=auto uses _data/init-<cfg_name>.rds when it is there, which
+## lets a config be RESEEDED from an explicit point without editing the
+## config itself -- added 2026-12-09 for the entry 83/84/85 reseeds, where
+## 1 chain of 8 and 2 of 8 had left the model entirely (findings.md,
+## "Entries 83 and 84 fitted: both FAIL the gate"). cfg$init_file still
+## works and takes precedence.
+INIT_FILE <- cfg$init_file
+if (is.null(INIT_FILE) && identical(Sys.getenv("WOCKFIT_INIT"), "auto")) {
+    cand <- sprintf("init-%s.rds", cfg_base)
+    if (file.exists(cand)) INIT_FILE <- cand
+}
+
 make_init <- function(k) {
-    x <- readRDS(cfg$init_file)$init
+    x <- readRDS(INIT_FILE)$init
     if (k == 1L) return(x)
     set.seed(SEED + 1000L * k)
-    jit <- function(v, s) v + rnorm(length(v), 0, s)
+    jit <- function(v, s) if (length(v)) v + rnorm(length(v), 0, s) else v
+    cl2 <- function(v, lo, hi) pmin(pmax(v, lo), hi)
     cap <- d$start_shape_cap
-    x$delay <- pmin(pmax(jit(x$delay, 0.3), 0.01), d$delay_max - 0.01)
+    ## start_dist 5 gets its own, WIDER jitter: the point of a reseed there
+    ## is chains that start apart and still agree, so a jitter as tight as
+    ## entry 61's 0.02 on the shapes would make R-hat meaningless. The
+    ## start_dist < 5 branch is entry 61's original code, unchanged, so that
+    ## config reproduces exactly.
+    if (d$start_dist == 5L) {
+        if (length(x$start_beta))
+            x$start_beta <- array(cl2(jit(x$start_beta, 0.30), 1.01, cap - 0.01), 1)
+        if (length(x$mu_start_m))
+            x$mu_start_m <- array(cl2(jit(x$mu_start_m, 0.30), -4, 1), 1)
+        if (length(x$sigma_start_m))
+            x$sigma_start_m <- array(cl2(jit(x$sigma_start_m, 0.20), 0.02, 3), 1)
+        if (length(x$z_start_m)) x$z_start_m <- jit(x$z_start_m, 0.30)
+    } else {
+        x$delay <- cl2(jit(x$delay, 0.3), 0.01, d$delay_max - 0.01)
+        x$start_alpha <- array(min(max(jit(x$start_alpha, 0.02), 1.001), cap - 0.001), 1)
+        x$start_beta  <- array(min(max(jit(x$start_beta, 0.02), 1.001), cap - 0.001), 1)
+    }
     x$log10_total0 <- jit(x$log10_total0, 0.05)
-    x$start_alpha <- array(min(max(jit(x$start_alpha, 0.02), 1.001), cap - 0.001), 1)
-    x$start_beta  <- array(min(max(jit(x$start_beta, 0.02), 1.001), cap - 0.001), 1)
-    x$eta_R  <- jit(x$eta_R, 0.05)
-    x$eta_cl <- jit(x$eta_cl, 0.05)
-    x$mu_logit_R <- mean(x$eta_R);  x$sigma_logit_R <- max(sd(x$eta_R), 0.05)
-    x$mu_logit_cl <- mean(x$eta_cl); x$sigma_logit_cl <- max(sd(x$eta_cl), 0.05)
     x$z_sd_iRBC <- jit(x$z_sd_iRBC, 0.05)
+    ## the R and cycle_length blocks differ by model: hierarchical ones have
+    ## eta_*/mu_*/sigma_*, pooled ones a single logit_*. Jitter whichever is
+    ## present, and keep the hierarchy's mean and spread consistent with the
+    ## jittered per-group values.
+    if (length(x$eta_R)) {
+        x$eta_R <- jit(x$eta_R, 0.05)
+        x$mu_logit_R <- mean(x$eta_R); x$sigma_logit_R <- max(sd(x$eta_R), 0.05)
+    }
+    if (length(x$eta_cl)) {
+        x$eta_cl <- jit(x$eta_cl, 0.05)
+        x$mu_logit_cl <- mean(x$eta_cl); x$sigma_logit_cl <- max(sd(x$eta_cl), 0.05)
+    }
+    if (length(x$logit_R))  x$logit_R  <- array(jit(x$logit_R, 0.05), 1)
+    if (length(x$logit_cl)) x$logit_cl <- array(jit(x$logit_cl, 0.05), 1)
+    if (length(x$delta_total0)) x$delta_total0 <- array(jit(x$delta_total0, 0.05), 1)
+    if (length(x$sigma_total0))
+        x$sigma_total0 <- array(cl2(jit(x$sigma_total0, 0.05), 0.02, 5), 1)
     x
 }
 init_arg <- NULL
-if (!is.null(cfg$init_file)) {
-    if (!file.exists(cfg$init_file)) stop("init_file not found: ", cfg$init_file)
-    cat("  initial values from", cfg$init_file,
-        sprintf("(chain 1 exactly there; log-likelihood %.2f)\n", readRDS(cfg$init_file)$ll))
+if (!is.null(INIT_FILE)) {
+    if (!file.exists(INIT_FILE)) stop("init file not found: ", INIT_FILE)
+    z <- readRDS(INIT_FILE)
+    cat("  initial values from", INIT_FILE,
+        sprintf("(chain 1 exactly there; log-likelihood %.2f)\n",
+                if (is.null(z$ll)) NA_real_ else z$ll))
 }
 
 if (WOCKFIT_MODE == "chain") {
@@ -1356,7 +1438,7 @@ if (WOCKFIT_MODE == "chain") {
         list(d, model = cfg$model, chains = 1L, iter = ITER,
              warmup = WARMUP, seed = SEED, chain_id = k,
              threads_per_chain = threads_per_chain, control = cfg$control),
-        if (!is.null(cfg$init_file)) list(init = list(make_init(k)))))
+        if (!is.null(INIT_FILE)) list(init = list(make_init(k)))))
     write_rds(list(fit = fk, data = d, chain = k, seed = SEED), chain_path(k))
     cat("\nFinished chain", k, "of", cfg_name, "\n")
     print(rstan::get_elapsed_time(fk))
@@ -1380,7 +1462,7 @@ if (WOCKFIT_MODE == "merge") {
         list(d, model = cfg$model, chains = N_CHAINS, iter = ITER,
              warmup = WARMUP, seed = SEED,
              threads_per_chain = threads_per_chain, control = cfg$control),
-        if (!is.null(cfg$init_file)) list(init = lapply(seq_len(N_CHAINS), make_init))))
+        if (!is.null(INIT_FILE)) list(init = lapply(seq_len(N_CHAINS), make_init))))
 }
 
 write_rds(f, sprintf("wock-fit-%s.rds", cfg_name))
