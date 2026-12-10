@@ -1110,3 +1110,28 @@ reaches neither path; `start_dist` 1-4 keep the
 
 See `_scripts/start-alpha-below-one.R` and
 `_scripts/preflight-start-dist5.R` section 1.
+
+
+## An init list must not set a shape the model did not declare
+
+`rstan` checks an init value's `dim()` against the declaration, and the
+models mix the two forms in the same block: in the POOLED variants
+`logit_R` and `logit_cl` are plain `real`, declared with no dimensions,
+while `delta_total0`, `sigma_total0`, `start_beta` and `mu_start_m` beside
+them are `array[1] real`. Wrapping a scalar in `array(., 1)` gives
+
+    Exception: mismatch in number dimensions declared and found in context;
+    variable name=logit_R; dims declared=(); dims found=(1)
+
+and the chain dies at "Unrecoverable error evaluating the log probability
+at the initial value". **Never set a shape when jittering an init**: start
+from `rstan::get_inits()`, whose shapes are correct by construction, and
+restore `dim()` after arithmetic. `jit_keep()` in
+`_scripts/make-init-fn.R` does exactly that.
+
+**And validate every chain, not the init point.** Chain 1 is returned
+unjittered, so a check that only evaluates the init point passes while
+chains 2-8 die. That is what lost all three tasks of SLURM 35763 on
+2026-12-09, 1.5-2.2 h each. `_scripts/make-init-83-85.R` section 3 now
+runs `jitter_init()` for k = 1..8 and requires all 8 to validate, through
+the same file the driver sources, so the two cannot drift.

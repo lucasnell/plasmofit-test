@@ -1,38 +1,51 @@
-# Handoff — 2026-10-27
+# Handoff — 2026-12-10
 
 ## State of play right now — read this first
 
-**2026-12-07: the recovery test is the live work, and it is the study tied
-to the project goal.** Lucas fixed it on 12-06 as (c) the expensive arm --
-our model fitted to the Pak generator -- full model, truth from entry 78,
-no per-cohort phase, 12 replicates, later trimmed to 8 to buy a
-generating-mesh arm.
+**The live work is the per-cohort START LOCATION, `start_dist` 5. Nothing
+is running.** SLURM 35763 lost all three of its tasks to a bug in my own
+init code; it is fixed and the resubmit command is at the top of
+`TODO.md`. Read `PROJECT_INDEX.md` for the ladder, then
+`claude/findings.md` sections "`start_dist` 5: the per-cohort start
+location, built" and "Entries 83 and 84 fitted: both FAIL the gate".
 
-*What it says so far, and none of it is reportable yet.* Our model recovers
-a 38.8 h truth to +0.167 h (se 0.098) and a 41.4 h truth to +0.143 h
-(se 0.077); the sine-wave on the SAME datasets gives +0.169 and -1.618. So
-a truth near 41.4 explains both published numbers with a 1.0 h residual
-against 2.4 h for a truth near 38.8 -- which REVERSES the inversion
-argument of 12-06, made before our own bias was measured.
+**What to do first in a new session.** Resubmit 35763. Keep `--array=1-3%2`
+— the half-node rule came back into force on 2026-12-10 and two 64-CPU
+tasks is exactly the budget.
 
-*Why it is not reportable.* 1 of 14 fits passes the gate. The off chains
-sit ~750 log units down at a near-uniform start with both shapes on their
-lower bound -- entry 81's boundary attractor, reached because Stan's
-default init is uniform(-2, 2) unconstrained. `RECOV_INIT=interior` fixes
-the init without touching `cycle_length`; SLURM 35642 is testing it on the
-worst case before the rerun.
+**What `start_dist` 5 changed, in one line each.** The Beta start's
+location is hierarchical over a new `grp_start` grouping, defaulting to the
+`grp_init` column so no earlier fit moves; `start_alpha`'s lower bound of 1
+is dropped, because only a < 1 AND b < 1 gives the U-shape biology rules
+out; `windowed_beta_starts()` integrates its first compartment after
+substituting x = u^(1/a), without which a < 1 was silently biased;
+`archer_fit()` back-fills `grp_start` and `grp_t0`, which retires the
+manual `grp_t0` patch CLAUDE.md used to record.
 
-*The confound.* Generator mesh and fit mesh are both 768, so the model was
-handed a correct assumption the sine-wave was not, and the one setting
-known to move the answer was assumed away. The mesh arm generates at Park
-et al.'s 450 and 1009 and still fits at 768.
+**The result so far, and why it is not a result.** Entries 83 and 84 both
+failed the gate at R-hat 9.552 and 20.956. The good-mode read — chains
+within 20 `lp__` units of the best, 7 of 8 and 6 of 8 — is interesting:
+the freed bound is used, entry 84 beats entry 78 by +105.8 elpd, and the 27
+cohort start means span 1.04 to 11.11 h. But 86.8% of that spread is
+between TRIALS, not between cohorts within a trial, which is what entry 85
+(13 groups, and no more expensive than entry 78) tests. **No number from
+either fit is reportable, and the two rungs move `cycle_length` in opposite
+directions.**
 
-*Also.* The cheap arm was rebuilt on entry 78's own fitted inoculum and now
-runs at generating mesh 768, so its numbers are NOT comparable with the
-2026-12-04 audit's, which were at 384. The sine-wave's bias is a smooth
-wave in the truth spanning 2.816 h over 38-44 h, not a constant and not a
-slope; two framings of mine (attenuation, then erratic) are withdrawn in
-`findings.md`.
+**The limitation that travels with the reseeds.** Every chain starts inside
+the good mode, so a passing R-hat shows that mode is stable and that the
+divergence trap at `start_a` ~ 78 is avoidable. It cannot show no other
+mode exists. The jitter is wide on purpose and
+`_scripts/make-init-83-85.R` reports the spread of the starting mean across
+the 8 inits, but that does not remove the limitation.
+
+**Two files at the repo root I did not create** and have left alone:
+`entry78-estimates.csv` and `entry78-pred.json`, both 2026-12-09 07:59,
+alongside the older `_scripts/recovery-shapes-sd.R` and its two CSVs.
+
+---
+
+## Earlier state, 2026-12-07 — the recovery test, now complete
 
 *Dead ends.* Entry 77 (per-cohort phase) cancelled -- treedepth saturation,
 8-16 days against a 7-day walltime. Entry 81 (`n_c` 1536) fails at the

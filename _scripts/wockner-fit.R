@@ -1371,52 +1371,14 @@ if (is.null(INIT_FILE) && identical(Sys.getenv("WOCKFIT_INIT"), "auto")) {
     if (file.exists(cand)) INIT_FILE <- cand
 }
 
-make_init <- function(k) {
-    x <- readRDS(INIT_FILE)$init
-    if (k == 1L) return(x)
-    set.seed(SEED + 1000L * k)
-    jit <- function(v, s) if (length(v)) v + rnorm(length(v), 0, s) else v
-    cl2 <- function(v, lo, hi) pmin(pmax(v, lo), hi)
-    cap <- d$start_shape_cap
-    ## start_dist 5 gets its own, WIDER jitter: the point of a reseed there
-    ## is chains that start apart and still agree, so a jitter as tight as
-    ## entry 61's 0.02 on the shapes would make R-hat meaningless. The
-    ## start_dist < 5 branch is entry 61's original code, unchanged, so that
-    ## config reproduces exactly.
-    if (d$start_dist == 5L) {
-        if (length(x$start_beta))
-            x$start_beta <- array(cl2(jit(x$start_beta, 0.30), 1.01, cap - 0.01), 1)
-        if (length(x$mu_start_m))
-            x$mu_start_m <- array(cl2(jit(x$mu_start_m, 0.30), -4, 1), 1)
-        if (length(x$sigma_start_m))
-            x$sigma_start_m <- array(cl2(jit(x$sigma_start_m, 0.20), 0.02, 3), 1)
-        if (length(x$z_start_m)) x$z_start_m <- jit(x$z_start_m, 0.30)
-    } else {
-        x$delay <- cl2(jit(x$delay, 0.3), 0.01, d$delay_max - 0.01)
-        x$start_alpha <- array(min(max(jit(x$start_alpha, 0.02), 1.001), cap - 0.001), 1)
-        x$start_beta  <- array(min(max(jit(x$start_beta, 0.02), 1.001), cap - 0.001), 1)
-    }
-    x$log10_total0 <- jit(x$log10_total0, 0.05)
-    x$z_sd_iRBC <- jit(x$z_sd_iRBC, 0.05)
-    ## the R and cycle_length blocks differ by model: hierarchical ones have
-    ## eta_*/mu_*/sigma_*, pooled ones a single logit_*. Jitter whichever is
-    ## present, and keep the hierarchy's mean and spread consistent with the
-    ## jittered per-group values.
-    if (length(x$eta_R)) {
-        x$eta_R <- jit(x$eta_R, 0.05)
-        x$mu_logit_R <- mean(x$eta_R); x$sigma_logit_R <- max(sd(x$eta_R), 0.05)
-    }
-    if (length(x$eta_cl)) {
-        x$eta_cl <- jit(x$eta_cl, 0.05)
-        x$mu_logit_cl <- mean(x$eta_cl); x$sigma_logit_cl <- max(sd(x$eta_cl), 0.05)
-    }
-    if (length(x$logit_R))  x$logit_R  <- array(jit(x$logit_R, 0.05), 1)
-    if (length(x$logit_cl)) x$logit_cl <- array(jit(x$logit_cl, 0.05), 1)
-    if (length(x$delta_total0)) x$delta_total0 <- array(jit(x$delta_total0, 0.05), 1)
-    if (length(x$sigma_total0))
-        x$sigma_total0 <- array(cl2(jit(x$sigma_total0, 0.05), 0.02, 5), 1)
-    x
-}
+## the jitter itself lives in _scripts/make-init-fn.R so that the builder
+## that validates it cannot drift from the driver that uses it; see that
+## file's header for what the drift cost on 2026-12-09.
+source("../_scripts/make-init-fn.R", local = TRUE)
+make_init <- function(k)
+    jitter_init(readRDS(INIT_FILE)$init, k, SEED, d$start_dist,
+                d$start_shape_cap, d$delay_max)
+
 init_arg <- NULL
 if (!is.null(INIT_FILE)) {
     if (!file.exists(INIT_FILE)) stop("init file not found: ", INIT_FILE)

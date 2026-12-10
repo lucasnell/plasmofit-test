@@ -542,3 +542,10 @@ numbers, and their saved outputs in `_data/` are tracked.
   so names, shapes and zero-sized declarations are right. Writes
   `_data/init-<config>.rds`, which `WOCKFIT_INIT=auto` picks up. Output
   `_data/make-init-83-85-<date>.txt`.
+
+
+- `make-init-fn.R` — the jitter applied to chain 2 and up when a fit is
+  given explicit inits. Sourced by BOTH `_scripts/wockner-fit.R` and
+  `_scripts/make-init-83-85.R` so the driver and its validator cannot drift
+  apart; `jit_keep()` never sets a shape, which is the bug that lost SLURM
+  35763. No output of its own.

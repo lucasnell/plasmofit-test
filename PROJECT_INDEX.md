@@ -1,21 +1,52 @@
 # plasmofit — malaria within-host dynamics — index
 
-**Status as of 2026-12-07. THE RECOVERY TEST IS THE LIVE WORK.** SLURM
-35624 (the expensive arm, 14 of 24 read) and 35642 (an initialisation
-test); a rerun with interior inits plus a generating-mesh arm is built and
-waiting on 35642. Designs, costs and reading rules in `TODO.md`.
+**Status as of 2026-12-10. THE PER-COHORT START LOCATION IS THE LIVE
+WORK.** Nothing is running. SLURM 35763 (reseeds of entries 83 and 84 plus
+the new entry 85) lost all three tasks to a bug in my own init code, now
+fixed, and is waiting to be resubmitted; the command is at the top of
+`TODO.md`.
 
-**The headline so far, DIAGNOSTIC ONLY.** Our model fitted to an
-independent generator recovers a 38.8 h truth to **+0.167 h (se 0.098)**
-and a 41.4 h truth to **+0.143 h (se 0.077)**, against the sine-wave's
-+0.169 and **-1.618** on the same datasets. But **1 of 14 fits passes the
-gate**: the rest have 2-3 chains of 8 stuck ~750 log units down in a
-near-uniform-start basin, which is an initialisation failure, not a
-competing mode. No recovery claim is reportable until fits pass on all 8
-chains. The comparison is also conditional on a correctly specified mesh
-(generator and fit are both `n_c` 768), which the mesh arm now tests at
-Park et al.'s 450 and 1009. `claude/findings.md`, "The expensive arm,
-first read".
+**What `start_dist` 5 is.** Package `bc71ddf`/`3e21293`: the Beta start on
+[0, 24 h] keeps its old-age shape but its LOCATION becomes hierarchical
+over a new grouping `grp_start`, and `start_alpha`'s lower bound of 1 is
+dropped. That bound was the package's choice, not biology's -- Beta(a, b)
+is U-shaped only when BOTH shapes are below 1 -- and it caps sd/mean rather
+than bounding the mean, so under it a cohort can shift later freely but not
+earlier. Freeing it needed `windowed_beta_starts()` fixed first: below
+a = 1 its 5-point rule left compartment 1 2.2% light at a = 0.7 and 23.6%
+at a = 0.3.
+
+**The ladder, all four sharing entry 78's settings and differing only in
+the start.** An entry number is the config's POSITION in
+`_scripts/wockner-fit.R`'s `CONFIGS`.
+
+| entry | config | start grouping | dof | trajectories |
+|---|---|---|---|---|
+| 78 | `pb_t0series_sd13_nc768` | `start_dist` 1, shapes flat on [1, 14] | 196 | 14 |
+| 83 | `pb_start1_sd13_nc768` | `start_dist` 5, pooled | 196 | 14 |
+| 84 | `pb_start27_sd13_nc768` | `start_dist` 5, trial x cohort, 27 | 224 | 27 |
+| 85 | `pb_start13_sd13_nc768` | `start_dist` 5, trial, 13 | 210 | 14 |
+
+78 -> 83 is the parameterisation and the freed bound; 83 -> 84 is the
+hierarchy; 85 against 84 is the cohort split at 14 parameters. Only 84
+costs more, because only it cuts ACROSS `grp_init`.
+
+**The first run of 83 and 84, DIAGNOSTIC ONLY: both FAILED the gate** at
+max R-hat 9.552 and 20.956 with 980 and 1000 divergences of 8000. The
+failure was 1 chain of 8 and 2 of 8 leaving the model entirely, 110 to 719
+`lp__` units down with 980-1000 of 1000 divergences, so the retained
+chains would have passed at 1.027 and 1.047. On those: the freed bound IS
+used (`start_a` 0.539, 99.4-100% of draws below 1, a start entry 78 cannot
+represent); 84 beats 78 by +105.8 elpd (se 14.85); the 27 cohort start
+means span 1.04 to 11.11 h with a noise-corrected sd of 3.08 h against
+1.81 h from the prior; but **86.8% of that spread is BETWEEN TRIALS**,
+which is why entry 85 exists. And the two rungs move `cycle_length`
+opposite ways, 40.642 h (83) against 42.033 h (84) around entry 78's
+41.358 h. **Nothing here is reportable.** `claude/findings.md`, "Entries 83
+and 84 fitted: both FAIL the gate".
+
+**THE RECOVERY TEST is complete and written up** (`claude/findings.md`,
+`claude/recovery-test-map.md`), and is no longer the live work.
 
 **Entries 77 and 81 are dead ends as configured.** 77 (a per-cohort phase,
 27 `unit_vector[2]` phases at `n_c` 768) was cancelled: it saturated

@@ -9,32 +9,49 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-**SLURM 35763, three tasks, submitted 2026-12-09** (Lucas: "build the
-trial-level rung and submit all three"). Reseeds of 83 and 84 from their
-own good modes, plus the new entry 85. `--array=1-3%2 --cpus-per-task=64
---mem=64G`, `WOCKFIT_CHAINS=8`, `WOCKFIT_INIT=auto`,
-`PIN_PLAN="83:20261209 84:20261209 85:20261209"`, so outputs carry the
-suffix `-pinned-s20261209` and nothing from the first run is overwritten.
-`%2` holds us to 2 x 64 = 128 CPUs, the half-node budget, which these will
-still be inside when the suspension lifts on 2026-12-10. Confirmed at
-launch that both running tasks picked up their init files (log-likelihood
--433.11 and -309.01 at the init point). Expect ~5.1 h (83), ~9.8 h (84),
-~5.1 h (85, 14 trajectories).
+**SLURM 35763 LOST ALL THREE TASKS, 2026-12-10. NOT A RESULT -- A BUG IN
+MY OWN INIT CODE.** Every task died at the merge with "The following
+elements of 'sflist' do not contain samples: 2, 3, 4, 5, 6, 7, 8". Chains
+2-8 never started:
 
-| entry | config | start grouping | dof | traj |
-|---|---|---|---|---|
-| 83 | `pb_start1_sd13_nc768` | pooled, 1 | 196 | 14 |
-| 84 | `pb_start27_sd13_nc768` | trial x cohort, 27 | 224 | 27 |
-| 85 | `pb_start13_sd13_nc768` | **trial, 13** | **210** | **14** |
+    Chain 2: Unrecoverable error evaluating the log probability at the
+    initial value.
+    Exception: mismatch in number dimensions declared and found in context;
+    variable name=logit_R; dims declared=(); dims found=(1)
 
-**THE LIMITATION THAT TRAVELS WITH THESE FITS.** Every chain starts inside
-the good mode, so a passing R-hat shows that mode is stable and that the
-divergence trap at `start_a` ~ 78 is avoidable. It CANNOT show no other
-mode exists. The jitter is deliberately wide (`mu_start_m` 0.30 on the
-logit scale, `start_beta` 0.30, `sigma_start_m` 0.20, `z_start_m` 0.30) so
-the chains are not starting from one point, but that does not remove the
-limitation. `_scripts/make-init-83-85.R`,
-`_data/make-init-83-85-2026-12-09.txt`.
+`make_init()` wrapped `logit_R` and `logit_cl` in `array(., 1)`. In the
+POOLED models those are plain `real`, declared with no dimensions, while
+`delta_total0` and `start_beta` beside them ARE `array[1] real` -- so a
+hardcoded shape is wrong for half the parameters either way. **Chain 1
+survived because it is returned unjittered**, which is exactly why
+`_scripts/make-init-83-85.R`, which validated only the init POINT, passed
+it. 1.5 to 2.2 h of wall time on each of three tasks, no fit files written.
+
+**FIXED 2026-12-10, and the fix is structural.** The jitter now lives in
+`_scripts/make-init-fn.R`, which BOTH the driver and the builder source, so
+they cannot drift apart again. It never sets a shape: `jit_keep()` restores
+whatever `dim()` the value already had, which is the shape
+`rstan::get_inits()` gave it and therefore the shape the model declares.
+`_scripts/make-init-83-85.R` section 3 now applies that same function for
+k = 1..8 and requires all 8 to validate. It does:
+
+| config | chains ok | log_prob range | mean start age across the 8 inits |
+|---|---|---|---|
+| `pb_start1_sd13_nc768` | 8/8 | −528.4 to −433.1 | 2.967 to 4.335 h |
+| `pb_start27_sd13_nc768` | 8/8 | −587.3 to −309.0 | 5.959 to 8.169 h |
+| `pb_start13_sd13_nc768` | 8/8 | −487.0 to −341.0 | 5.959 to 8.169 h |
+
+- [ ] **RESUBMIT 35763.** Same line as before; the chain files from the
+      failed run are overwritten by chain mode, so nothing needs deleting:
+
+      sbatch --array=1-3%2 --cpus-per-task=64 --mem=64G \
+        --export=ALL,WOCKFIT_CHAINS=8,WOCKFIT_INIT=auto,\
+      PIN_PLAN="83:20261209 84:20261209 85:20261209" \
+        _scripts/wockner-fit-pinned.sh
+
+      Expect ~5.1 h (83), ~9.8 h (84), ~5.1 h (85). **The half-node rule is
+      back in force from 2026-12-10**, so keep `%2` -- 2 x 64 = 128 CPUs is
+      exactly the budget.
 
 **ENTRIES 83 AND 84 BOTH FAIL THE CONVERGENCE GATE.** Max R-hat 9.552 and
 20.956 against the 1.05 gate, 980 and 1000 divergences of 8000, `lp__`
@@ -55,7 +72,9 @@ elpd (se 14.85) and entry 83 by +99.4 (se 15.09); and the 27 cohort start
 means span 1.04 to 11.11 h with a noise-corrected sd of 3.08 h against
 1.81 h from the prior.
 
-- [x] **RESEEDED 2026-12-09 as SLURM 35763**, see above. Was: the blocking
+- [ ] **RESEED 83 AND 84 SO THEY PASS THE GATE** -- attempted 2026-12-09 as
+      SLURM 35763, which died on the init bug above and must be resubmitted.
+      This is still the blocking
       item: everything above is a good-mode read and stays unreportable
       until 8 of 8 chains agree. The bad chains are identifiable from the
       start shapes alone (`start_a` 78, 29, 0.054 against the good mode's
@@ -67,7 +86,7 @@ means span 1.04 to 11.11 h with a noise-corrected sd of 3.08 h against
       migrated to the boundary anyway and it proved a genuine second mode.
       These chains look different, divergence-ridden rather than settled,
       but that is a hypothesis and not a finding.
-- [x] **TRIAL-LEVEL RUNG BUILT as entry 85 and submitted with them.** The
+- [x] **TRIAL-LEVEL RUNG BUILT as entry 85** and goes in with them. The
       noise-corrected decomposition of entry 84's good-mode group means
       puts **86.8% of the structure BETWEEN TRIALS** and only 13.2%
       between cohorts within a trial (Mefloquine's three cohorts at 1.403 h

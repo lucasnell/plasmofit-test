@@ -1,0 +1,65 @@
+INITIAL VALUES FOR THE 83/84/85 RESEEDS
+Generated 2026-12-10 09:58 by _scripts/make-init-83-85.R
+============================================================================================================================================ 
+
+1. WHAT EACH INIT IS BUILT FROM. Cells: the config being initialised;
+   the fit its values come from; how many of that fit's 8 chains were
+   inside 20 lp units of the best; and the number of start groups the
+   target config has.
+
+   config                       source fit                   chains   groups
+   pb_start1_sd13_nc768         pb_start1_sd13_nc768              7        1
+   pb_start27_sd13_nc768        pb_start27_sd13_nc768             6       27
+   pb_start13_sd13_nc768        pb_start27_sd13_nc768             6       13
+
+2. THE INITS. Cells: the config; log_prob at the init point, which
+   must be finite; the largest absolute gradient component there, a
+   blown-up value meaning the point is on a cliff; and the start the
+   init implies -- start_beta, the overall mean starting age in hours
+   from mu_start_m, and the sd in hours of the group means. Entry 78
+   fits a mean of 5.97 h; entry 83's good mode 3.44 h and entry 84's
+   6.67 h.
+
+   config                       log_prob     max |grad|   start_beta   mean age (h)   sd of group means (h)
+   pb_start1_sd13_nc768              -433.1           29.7       3.1861          3.361                   0.000
+   pb_start27_sd13_nc768             -309.0           25.5       2.4386          6.624                   2.985
+   (pb_start13_sd13_nc768: transformed parameters left at the handle's own values: start_a, start_b, start_m, start_mean_h)
+   pb_start13_sd13_nc768             -341.0           44.2       2.4386          6.624                   2.409
+
+3. EVERY CHAIN'S INIT VALIDATES, NOT JUST CHAIN 1'S. This is the
+   check that was missing on 2026-12-09 and cost all three tasks of
+   SLURM 35763: chain 1 is returned unjittered, so a validator that
+   only looked at the init POINT passed while chains 2-8 died at
+   "dims declared=(); dims found=(1)" for logit_R. The jitter now
+   lives in `_scripts/make-init-fn.R`, which the driver sources too,
+   and is applied HERE through that same function. Cells: for each
+   config, log_prob at every chain's init, which must be finite for
+   all 8, and the spread of the mean starting age across the 8 inits
+   in hours -- chains that all start at one point make R-hat a weak
+   statement, so this should not be near zero.
+
+   config                       chains ok   log_prob range           mean age across inits (h)
+   pb_start1_sd13_nc768              8/8      -528.4 to -433.1           2.967 to 4.335   
+   pb_start27_sd13_nc768             8/8      -587.3 to -309.0           5.959 to 8.169   
+   pb_start13_sd13_nc768             8/8      -487.0 to -341.0           5.959 to 8.169   
+
+4. THE JITTER THE DRIVER WILL APPLY. Chain 1 starts exactly at the
+   point above; chains 2-8 are jittered on the constrained scale by
+   `make_init()` in `_scripts/wockner-fit.R`. Cells: the parameter and
+   the sd of its jitter, with what that does to the quantity it
+   controls. Wide on purpose: chains that start at one point and stay
+   together make R-hat a weak statement.
+
+   mu_start_m      0.30 logit   mean starting age x/ 1.3 either way
+   start_beta      0.30         the old-age tail
+   sigma_start_m   0.20 logit   the between-group spread
+   z_start_m       0.30         each group's offset
+   log10_total0    0.05         per-series inoculum
+   logit_R, logit_cl, delta_total0, sigma_total0, z_sd_iRBC   0.05
+
+   AND THE LIMITATION, which travels with any result from these fits:
+   starting every chain inside the good mode cannot show that no other
+   mode exists. It can only show that the good mode is stable and that
+   the divergence trap at start_a ~ 78 is avoidable.
+
+DONE

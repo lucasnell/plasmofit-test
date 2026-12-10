@@ -149,7 +149,39 @@ for (nm in names(SRC)) {
     rm(h); gc(FALSE)
 }
 
-cat("\n3. THE JITTER THE DRIVER WILL APPLY. Chain 1 starts exactly at the\n")
+cat("\n3. EVERY CHAIN'S INIT VALIDATES, NOT JUST CHAIN 1'S. This is the\n")
+cat("   check that was missing on 2026-12-09 and cost all three tasks of\n")
+cat("   SLURM 35763: chain 1 is returned unjittered, so a validator that\n")
+cat("   only looked at the init POINT passed while chains 2-8 died at\n")
+cat("   \"dims declared=(); dims found=(1)\" for logit_R. The jitter now\n")
+cat("   lives in `_scripts/make-init-fn.R`, which the driver sources too,\n")
+cat("   and is applied HERE through that same function. Cells: for each\n")
+cat("   config, log_prob at every chain's init, which must be finite for\n")
+cat("   all 8, and the spread of the mean starting age across the 8 inits\n")
+cat("   in hours -- chains that all start at one point make R-hat a weak\n")
+cat("   statement, so this should not be near zero.\n\n")
+source("_scripts/make-init-fn.R", local = TRUE)
+SEED <- 20261209L
+cat("   config                       chains ok   log_prob range           mean age across inits (h)\n")
+for (nm in names(SRC)) {
+    d <- build(nm); h <- handle(d)
+    x0 <- readRDS(sprintf("_data/init-%s.rds", nm))$init
+    lps <- numeric(8); ages <- numeric(8); ok <- 0L
+    for (k in 1:8) {
+        xk <- jitter_init(x0, k, SEED, d$start_dist, d$start_shape_cap, d$delay_max)
+        v <- try(rstan::log_prob(h, rstan::unconstrain_pars(h, xk)), silent = TRUE)
+        if (inherits(v, "try-error") || !is.finite(v)) { lps[k] <- NA; next }
+        lps[k] <- v; ok <- ok + 1L
+        ages[k] <- WIN * plogis(xk$mu_start_m[1])
+    }
+    cat(sprintf("   %-28s %6d/8   %9.1f to %-9.1f %12.3f to %-8.3f%s\n", nm, ok,
+                min(lps, na.rm = TRUE), max(lps, na.rm = TRUE),
+                min(ages), max(ages), if (ok == 8L) "" else "   <-- FAILED"))
+    stopifnot(ok == 8L)
+    rm(h); gc(FALSE)
+}
+
+cat("\n4. THE JITTER THE DRIVER WILL APPLY. Chain 1 starts exactly at the\n")
 cat("   point above; chains 2-8 are jittered on the constrained scale by\n")
 cat("   `make_init()` in `_scripts/wockner-fit.R`. Cells: the parameter and\n")
 cat("   the sd of its jitter, with what that does to the quantity it\n")
