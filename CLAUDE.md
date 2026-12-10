@@ -116,6 +116,14 @@ claude/references.md, not as authorship. -->
   | 4 | 48G | 32 | 10 | **10** |
   | 40 | 32G | 3 | 15 | **3** |
 
+  *A FIFTH exception (Lucas, 2026-12-10): "I give approval to run all 3
+  jobs at once", scoped to **SLURM 35767 only** -- entries 83, 84 and 85,
+  3 x 64 = 192 CPUs and 196,608 MB, 75% of the node on CPUs and 19% on
+  memory. It ENDS when 35767 does. `sinfo` showed the node 0/256 allocated
+  and `squeue` empty when it was taken; if someone else queues while these
+  run, shrink our footprint rather than waiting to be asked. The half-node
+  rule applies to everything else.*
+
   *A temporary 75% exception for the simulation study (2026-10-15) ended
   with the study on 2026-10-20. A second, for the single-unit fixed-pin
   grid (Lucas, 2026-10-29; SLURM 32439), ended with that job on

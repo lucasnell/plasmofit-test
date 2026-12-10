@@ -9,6 +9,27 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
+**SLURM 35767, three tasks, submitted 2026-12-10, RUNNING.** The resubmit
+after 35763's init bug. `--array=1-3 --cpus-per-task=64 --mem=64G`,
+`WOCKFIT_CHAINS=8`, `WOCKFIT_INIT=auto`,
+`PIN_PLAN="83:20261209 84:20261209 85:20261209"`, suffix
+`-pinned-s20261209`. **All three concurrent on Lucas's explicit approval**
+("I give approval to run all 3 jobs at once"), which is 192 CPUs, 75% of
+the node -- recorded as a scoped exception in `CLAUDE.md` that ends with
+this job. The node was 0/256 allocated and the queue empty when it was
+taken. Expect ~5.1 h (83), ~9.8 h (84), ~5.1 h (85).
+
+**Confirmed at launch that the init fix holds**: chain 2 of all three
+tasks reached "Iteration: 1 / 1700 (Warmup)", which is exactly what died
+last time.
+
+**When they land, read them with `_scripts/read-83-84.R` extended to 85**,
+and apply the gate before anything else. The contrasts: 78 -> 83 is the
+parameterisation and the freed bound; 83 -> 84 is the hierarchy; 85 vs 84
+is the cohort split at 14 parameters; 85 vs 83 is the trial-level
+hierarchy. Report `sigma_start_m` in hours through `start_mean_h`, never
+on the logit scale.
+
 **SLURM 35763 LOST ALL THREE TASKS, 2026-12-10. NOT A RESULT -- A BUG IN
 MY OWN INIT CODE.** Every task died at the merge with "The following
 elements of 'sflist' do not contain samples: 2, 3, 4, 5, 6, 7, 8". Chains
@@ -41,8 +62,8 @@ k = 1..8 and requires all 8 to validate. It does:
 | `pb_start27_sd13_nc768` | 8/8 | −587.3 to −309.0 | 5.959 to 8.169 h |
 | `pb_start13_sd13_nc768` | 8/8 | −487.0 to −341.0 | 5.959 to 8.169 h |
 
-- [ ] **RESUBMIT 35763.** Same line as before; the chain files from the
-      failed run are overwritten by chain mode, so nothing needs deleting:
+- [x] **RESUBMITTED 2026-12-10 as SLURM 35767.** The line used, with
+      `--array=1-3` rather than `%2` on Lucas's approval:
 
       sbatch --array=1-3%2 --cpus-per-task=64 --mem=64G \
         --export=ALL,WOCKFIT_CHAINS=8,WOCKFIT_INIT=auto,\
