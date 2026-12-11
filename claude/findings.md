@@ -10001,3 +10001,32 @@ which is fixed and revalidated here.
 half-node budget, since the 3-at-once exception ended with SLURM 35767):
 about 63 h of fit time and 32 h of wall time per mask, from the full-data
 fits' 3.84 h (entry 85) and 8.81 h (entry 84).
+
+### The decision rule for 84 against 85, pre-registered (2026-12-11)
+
+Lucas, 2026-12-11: "submit kfc, and use your decision rule". Recorded and
+committed BEFORE the array was submitted, so it cannot be adjusted to the
+result.
+
+> **Keep entry 85 unless entry 84 beats it by more than 2 standard errors
+> of the paired difference on the 22 discriminating cohorts under the
+> `kfc` mask.**
+
+The statistic is the summed paired difference in held-out log predictive
+density, entry 84 minus entry 85, over the 894 observations of the 22
+cohorts in multi-cohort trials, each scored by the fold fitted without its
+whole cohort, with standard error `sqrt(n) * sd(difference)`; positive
+favours entry 84. Entry 85 is the default because it is smaller on every
+axis — 210 free parameters against 224, 13 start groups against 27, 13
+distinct trajectories against 27, 3.84 h against 8.81 h — so the cohort
+split must earn itself on prediction for a cohort never seen.
+
+Folds failing max R-hat < 1.05 are dropped before the statistic is
+computed; if 3 or more of 5 fail for either model the mask is unusable and
+the rule does not apply, in which case the sampling gets fixed rather than
+the statistic swapped. The 5 single-cohort cohorts are excluded, since
+holding one out removes its trial and both models then use the hyperprior.
+`kfa` is a sensitivity reported whatever it says, not a tie-breaker: an
+anchored first point leaks phase and so flatters whichever model localises
+the start more finely. PSIS-LOO's +18.24 (se 8.02) does not enter — it is
+the criterion this test replaces.

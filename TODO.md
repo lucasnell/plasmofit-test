@@ -66,8 +66,47 @@ but if several fail the mask is not usable. The 2026-12-09 failure mode was
 different (bad inits, now fixed and revalidated here), so this is a new
 risk, not that one.
 
-- [ ] **Submit it.** `kfc` first; `kfa` adds the power if `kfc` comes back
-      inside 2 se.
+### THE DECISION RULE, PRE-REGISTERED 2026-12-11 BEFORE ANY FOLD RAN
+
+Lucas, 2026-12-11: "submit kfc, and use your decision rule". Written here
+and committed before the array was submitted, so it cannot be adjusted to
+whatever comes back.
+
+> **Keep entry 85 unless entry 84 beats it by more than 2 standard errors
+> of the paired difference on the 22 DISCRIMINATING cohorts under the
+> `kfc` mask.**
+
+Spelled out, so there is nothing left to choose afterwards:
+
+- **The statistic** is the summed paired difference in held-out log
+  predictive density, entry 84 minus entry 85, over the observations of the
+  22 cohorts that sit in multi-cohort trials -- 894 of the 1130, each scored
+  by the fold fitted without its whole cohort -- with the standard error of
+  that paired difference, `sqrt(n) * sd(difference)`. Positive favours
+  entry 84. This is section 2 of `_scripts/read-kfold-cohort.R`, row
+  "22 discriminating cohorts", mask `kfc`.
+- **The threshold** is 2 se. At or below it, entry 85 is kept.
+- **Entry 85 is the default** because it is the smaller model on every axis
+  that matters: 210 free parameters against 224, 13 start groups against
+  27, 13 distinct trajectories against 27, and 3.84 h against 8.81 h. The
+  cohort split has to earn itself on prediction for a cohort never seen.
+- **Any fold failing max R-hat < 1.05 is dropped**, by the reader, before
+  the statistic is computed; the rule is then applied to what remains. If
+  3 or more of the 5 folds fail for either model, the mask is unusable and
+  the rule does not apply -- fix the sampling, do not fall back to a
+  different statistic.
+- **The 5 single-cohort cohorts (236 observations) are NOT in the
+  statistic.** Holding one out removes its whole trial, so both models use
+  the hyperprior and they cannot discriminate. They are reported beside the
+  headline only as the check that the two do coincide there.
+- **`kfa` is a sensitivity, not a tie-breaker.** It is run if `kfc` lands
+  inside 2 se, and it is reported whatever it says; it does not overturn
+  the `kfc` verdict, because an anchored first point leaks phase and so
+  flatters whichever model localises the start more finely.
+- **PSIS-LOO's +18.24 (se 8.02) does not enter.** That is the criterion
+  this test exists to replace.
+
+- [x] **SUBMITTED `kfc` 2026-12-11** -- see "Running now".
 - [ ] **Read it** with `Rscript --vanilla _scripts/read-kfold-cohort.R >
       _data/read-kfold-cohort-<date>.txt` (defaults to the suffix above).
 
