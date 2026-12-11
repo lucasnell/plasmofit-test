@@ -2,20 +2,19 @@
 
 ## State of play right now — read this first
 
-**The live work is the per-group START LOCATION, `start_dist` 5, and the
-next thing to do is SUBMIT THE COHORT-LEVEL K-FOLD** -- built and
-preflighted 2026-12-11, not submitted:
+**The live work is the per-group START LOCATION, `start_dist` 5, and
+SLURM 35792 IS RUNNING** -- the `kfc` cohort-level k-fold, entries 86-95,
+submitted 2026-12-11, two 64-CPU tasks at a time (`%2`, exactly the
+half-node budget), about 32 h. It settles entry 84 against entry 85, and
+**the decision rule was pre-registered and committed before it was
+submitted**: keep entry 85 unless entry 84 beats it by more than 2 se of
+the paired difference on the 22 discriminating cohorts. `TODO.md` has the
+rule spelled out; apply it without modification. Read the fits with
 
-    bash _scripts/submit-kfold-cohort.sh kfc     # entries 86-95,  ~32 h wall
-    bash _scripts/submit-kfold-cohort.sh kfa     # entries 96-105, ~32 h wall
-    bash _scripts/submit-kfold-cohort.sh both
+    KFOLD_SUFFIX=-pinned-s20261209 Rscript --vanilla _scripts/read-kfold-cohort.R
 
-`TODO.md` has the design and what the preflight checked;
-`claude/findings.md`, "The cohort-level k-fold, built". Read it afterwards
-with `_scripts/read-kfold-cohort.R`.
-
-**Nothing of ours is running** (`squeue` 2026-12-11: zc527 on 32 CPUs, so
-our 128-CPU half-node budget is free). **SLURM 35767 finished
+`kfa` (entries 96-105) runs only if `kfc` lands inside 2 se, and is a
+sensitivity rather than a tie-breaker. **SLURM 35767 finished
 2026-12-10 and all three reseeds PASS the gate**: entries 83 (pooled
 location), 85 (per trial, 13 groups) and 84 (per trial x cohort, 27
 groups), suffix `-pinned-s20261209`, max R-hat 1.038 / 1.035 / 1.037 with

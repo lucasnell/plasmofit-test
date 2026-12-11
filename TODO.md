@@ -9,12 +9,32 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-Nothing of ours. `squeue` 2026-12-11: zc527 has 35791_1 on 32 CPUs, so the
-node is 32/256 allocated and our half-node budget of 128 CPUs is free.
+**SLURM 35792, the `kfc` cohort-level k-fold, submitted 2026-12-11.**
+`--array=86-95%2 --cpus-per-task=64 --mem=64G
+--export=ALL,WOCKFIT_CHAINS=8,WOCKFIT_SEED=20261209,WOCKFIT_SUFFIX=-pinned-s20261209`,
+through `_scripts/submit-kfold-cohort.sh kfc`. Ten fits, two at a time:
+entries 86-95 are folds 1-5 of entry 85 and entry 84 with the whole cohort
+held out. **`%2` is exactly the half-node budget, no exception needed** --
+the node was 32/256 allocated (zc527's 35791_1) at submission and is now
+160/256, of which 128 are ours. Expect ~32 h.
 
-## READY TO SUBMIT: the cohort-level k-fold for entries 84 and 85
+**Confirmed at launch**: tasks 86 and 87 both report
+`hold_out: 218 of 1130 observations masked (19.3%), 34 series fully
+masked`, which is fold 1 exactly; both load the right init file; and chain
+2 of each -- the chain that died in SLURM 35763 -- reached
+`Iteration: 1 / 1700 (Warmup)`.
 
-Built and preflighted 2026-12-11, not submitted. **This is the test that
+**When it lands**, read it with
+
+    KFOLD_SUFFIX=-pinned-s20261209 Rscript --vanilla _scripts/read-kfold-cohort.R \
+        > _data/read-kfold-cohort-<date>.txt
+
+and apply the pre-registered rule below WITHOUT modification. `kfa`
+(entries 96-105) is run only if `kfc` lands inside 2 se.
+
+## The cohort-level k-fold for entries 84 and 85
+
+Built and preflighted 2026-12-11, `kfc` submitted as SLURM 35792. **This is the test that
 settles 84 against 85**, and the reason the +18.24 elpd does not: see the
 item below and `claude/findings.md`, "Why the +18.24 of 84 over 85 is not
 enough to choose between them".
