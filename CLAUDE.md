@@ -19,6 +19,16 @@
   a cohort-level random effect on phase gives 38.8 h (95% CI 38.3-39.2),
   shorter than all three of our converged models
   (`claude/references.md`, "Wockner et al. (2020)").
+  *"which has never been done" is from 2026-11-30 and is now PARTLY STALE
+  (noted 2026-12-11, after Lucas queried it). Since then:
+  `_scripts/wockner-sinewave.R` implements their method and reproduces
+  their Table 5; `_scripts/recovery-cheap-matched.R` and
+  `_scripts/recovery-wockner-arm.R`/`-grid.R` score it on simulated data;
+  and `_data/read-recovery-expensive-2026-12-08.txt` section 4 sets our
+  model beside it on the same datasets. **What is still undone is a common
+  predictive score on the REAL 1130 observations, and a gate-passing
+  version of the simulation head-to-head** (1 of 16 expensive fits passes).
+  Read the item as naming those two, not the whole comparison.*
   **(b)** "Better" needs a criterion fixed in advance. Prediction on held-out
   observations is one; recovery of a known truth in simulation is the
   stronger one, and we have the machinery for it (`_scripts/unitsim*`).

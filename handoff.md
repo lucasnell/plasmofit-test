@@ -54,15 +54,39 @@ difference, `cycle_length` the pooled scalar's posterior mean:
 
 **What to do first in a new session.**
 
-1. Score Wockner et al.'s own sine-wave method on these 1130 observations.
-   It is item (a) of the GOAL in `CLAUDE.md`, it has still never been
-   done, and without it "ours predicts better" is a claim about our family
-   against itself.
-2. Decide 84 against 85 on something other than elpd — held-out prediction
-   or recovery in simulation. 84 wins by 2.3 se for 14 more parameters, 27
-   trajectories instead of 13, and 8.81 h against 3.84 h of wall time. The
-   entry-78 precedent (13 trial ERROR groups beat 27 because the cohort
-   split fit noise) does NOT transfer: here the cohort split is not noise.
+1. **Decide 84 against 85 first** (Lucas, 2026-12-11: "We need to settle
+   84 vs 85 before doing this"). The +18.24 elpd is NOT enough, because
+   leave-one-OBSERVATION-out structurally favours the finer grouping: 84's
+   27 start groups hold 14 to 61 observations each, so dropping one leaves
+   13 to 60 behind to pin that group's start, and `p_loo` rises by only
+   14.6 for 14 extra parameters. The test that discriminates is k-fold
+   leaving out whole COHORTS or whole TRIALS and refitting — 85 then
+   predicts a held-out cohort from its trial-mates, 84 from the hyperprior.
+   13 leave-one-trial-out refits is ~165 CPU-hours for the pair; 5-fold by
+   cohort is the cheap version. **Recovery cannot do this job as the
+   generator stands**: `recovery-gen.R` gives every subject the same
+   noiseless trajectory, so there is no per-cohort start structure in the
+   truth. The `phase` arm, drawn at the cohort level instead of per series,
+   is the change that would make it bite.
+2. **Then the real-data comparison against Wockner et al.** CORRECTED
+   2026-12-11 (Lucas): a previous version of this list said their method
+   had "never been scored", repeating stale wording in `CLAUDE.md`'s GOAL.
+   `_scripts/wockner-sinewave.R` implements it and reproduces their Table 5;
+   `recovery-cheap-matched.R` and `recovery-wockner-arm/-grid.R` score its
+   bias on simulated data; and `_data/read-recovery-expensive-2026-12-08.txt`
+   section 4 has the head-to-head on the same datasets (at a 41.4 h truth
+   ours +0.171 h, the sine-wave −1.618 h). **What is missing is a common
+   predictive score on the REAL 1130 observations** — there the two
+   families are compared only by point estimate — and the recovery
+   head-to-head is not reportable while 15 of 16 expensive fits fail the
+   gate and the sine-wave column carries no convergence question at all.
+3. The `sd_start_m` sensitivity is live for 84 and 85, not just 83
+   (Lucas, 2026-12-11): `mu_start_m ~ normal(logit(0.25), 1)` is in every
+   `start_dist` 5 fit. It does not touch the 83 → 85 → 84 contrasts, which
+   share it, but it does touch 78 → 83 and every absolute location. The
+   hierarchy itself is not prior-driven: `sigma_start_m`'s posterior lower
+   bounds, 0.488 (85) and 0.629 (84), are above its half-normal(0, 0.5)
+   prior median of 0.337.
 
 **The limitation that travels with these three fits.** Every chain started
 inside the good mode, so a passing R-hat shows that mode is stable and the

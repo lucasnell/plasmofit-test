@@ -9878,3 +9878,57 @@ model declares `sigma_start_m` zero-sized, so naming it still fails. Tasks
 2 and 3 wrote their RES files normally. Nothing in either reader depends on
 it; re-running `WOCKFIT_MODE=merge` on the saved chain files would make one
 in minutes if a reader ever needs it.
+
+### Why the +18.24 of 84 over 85 is not enough to choose between them (2026-12-11)
+
+Added after Lucas asked that 84 against 85 be settled before anything else
+is built on it.
+
+**Leave-one-OBSERVATION-out structurally favours the finer grouping.**
+Entry 84's 27 start groups hold 14 to 61 observations each, median 41, out
+of 1130; entry 85's 13 hold 34 to 160, median 76. Dropping one observation
+leaves 13 to 60 behind to pin that group's own start, so the 14 extra
+group parameters are barely penalised. `p_loo` shows it directly: 183.9 for
+85 and 198.5 for 84, a difference of 14.6 against 14 extra parameters,
+which is close to no shrinkage at all at the group level. A criterion that
+charges nothing for a parameter the held-out point does not need cannot
+decide whether that parameter generalises.
+
+**The test that does discriminate is k-fold leaving out whole cohorts, or
+whole trials, with refitting.** Held out a whole cohort, entry 85 must
+predict it from its trial-mates and entry 84 from the hyperprior alone;
+that is the question the two rungs actually disagree about. 13
+leave-one-trial-out refits is about 165 CPU-hours of wall time for the
+pair at 3.84 h and 8.81 h per fit; a 5-fold split by cohort is the cheap
+version.
+
+**Recovery in simulation cannot settle it as the generator stands.**
+`_scripts/recovery-gen.R` gives every simulated subject the same noiseless
+trajectory, differing only in level and observation noise, so the truth has
+no per-cohort start structure for either rung to recover. The nearest
+machinery is the `phase` arm, which jitters the trajectory in time PER
+SERIES at sd 3.3 h; drawing that shift at the COHORT level from a known sd
+is the generator change that would make the test bite. A time shift of the
+whole trajectory is not identical to a shift in the mean starting AGE,
+because the start interacts with the [0, 24 h] window. And the expensive
+arm's own gate problem (1 of 16 passes) sits on top of that.
+
+### The `sd_start_m` sensitivity applies to every `start_dist` 5 rung, not just 83
+
+Corrected 2026-12-11 (Lucas). `mu_start_m[1] ~ normal(mean_start_m,
+sd_start_m)` is in the model for every `start_dist` 5 fit, at
+`mean_start_m` = logit(0.25) and `sd_start_m` = 1 — a 95% prior interval of
+roughly 1.1 to 16.9 h for the overall mean starting age. So the question
+"did the location prior do it?" is live for 84 and 85 as much as for 83.
+
+It does NOT touch the 83 -> 85 -> 84 contrasts, which share that prior
+exactly. It bears on the 78 -> 83 step, where entry 78's flat prior on
+(`start_alpha`, `start_beta`) over [1, 14]² induces a quite different
+implied prior on the mean start, and on the absolute location quoted from
+any rung.
+
+The HIERARCHY is not prior-driven, which is a separate question and
+answerable now. `sigma_start_m` has a half-normal(0, 0.5) prior, median
+0.337, mean 0.399. The posteriors are 0.711 [0.488, 1.047] (85) and 0.835
+[0.629, 1.108] (84): both lower bounds sit above the prior median, so the
+data push the between-group spread up against a prior pulling it down.

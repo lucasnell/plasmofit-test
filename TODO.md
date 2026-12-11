@@ -44,16 +44,58 @@ pooled scalar's posterior mean):
       1.06); here the cohort split is NOT noise -- the noise-corrected
       decomposition leaves 13.5% of the start-location structure between
       cohorts within a trial, and OZ439's three cohorts span 3.68 h. So the
-      precedent does not settle it. Settle it on held-out prediction, not
-      on elpd alone, or on recovery in simulation.
-- [ ] **SCORE WOCKNER ET AL.'s OWN METHOD ON THESE DATA.** Still never
-      done, and it is item (a) of the GOAL in `CLAUDE.md`. Every number
-      above is our family against itself. Entry 84 sits 3.2 h above their
-      38.8 h (95% CI 38.3-39.2) with non-overlapping intervals, and the
-      per-group start location -- the largest single gain in prediction
-      this project has found -- makes that gap WIDER, not narrower. Until
-      their sine-wave fit is scored on the same 1130 observations there is
-      no claim that ours predicts better.
+      precedent does not settle it.
+      **AND PSIS-LOO CANNOT SETTLE IT EITHER, which is why the +18.24 is
+      not enough.** Leave-one-OBSERVATION-out barely penalises the 14 extra
+      group parameters: entry 84's 27 start groups hold 14 to 61
+      observations each (median 41, 1130 in all), so dropping one leaves 13
+      to 60 behind to pin that group's start. A finer grouping is almost
+      guaranteed to win on this criterion whether or not it generalises.
+      **The test that does discriminate is k-fold leaving out whole
+      COHORTS, or whole TRIALS, and refitting** -- 85 then has to predict a
+      held-out cohort from its trial-mates while 84 has to predict it from
+      the hyperprior, which is the actual question. 13 leave-one-trial-out
+      refits at entry 85's 3.84 h and entry 84's 8.81 h is ~165 CPU-hours
+      of wall time for the pair; a 5-fold split by cohort is the cheap
+      version. Recovery in simulation is the alternative -- see the next
+      item for why it does not work as the machinery stands.
+- [ ] **RECOVERY CANNOT SETTLE 84 AGAINST 85 AS THE GENERATOR STANDS.**
+      Noted 2026-12-11. `_scripts/recovery-gen.R` gives every simulated
+      subject the SAME noiseless trajectory, differing only in level and
+      noise, so there is no per-cohort start structure in the truth at all
+      and both rungs would be fitting something that is not there. The
+      nearest machinery is the `phase` arm (`RECOV_ARM=phase`,
+      `RECOV_SD_PHASE`), which jitters the trajectory in time PER SERIES at
+      sd 3.3 h; drawing that shift at the COHORT level instead, from a
+      known sd, is the generator change that would make the test bite.
+      Note also that a time shift of the whole trajectory is not identical
+      to a shift in the mean starting AGE, since the start interacts with
+      the [0, 24 h] window. Cost on top of that: the expensive arm's own
+      gate problem, 1 of 16.
+
+- [ ] **SCORE WOCKNER ET AL.'s METHOD ON THE REAL DATA -- the part that is
+      still missing.** CORRECTED 2026-12-11 (Lucas): a line here used to say
+      this had "never been done", which is wrong and repeats stale wording
+      in `CLAUDE.md`'s GOAL. What HAS been done: `_scripts/wockner-sinewave.R`
+      implements their method and reproduces their Table 5 (by cohort 39.00
+      (2.50) against 39.0 (2.46), by subject 39.64 (3.99) against 39.5
+      (4.04)); `_scripts/recovery-cheap-matched.R` measures its cycle-length
+      bias over 200 replicates per cell; `_scripts/recovery-wockner-arm.R`
+      and `-grid.R` score its four growth estimators on the recovery test's
+      own noisy datasets; and the expensive arm fits OUR model to those same
+      datasets, giving the head-to-head in
+      `_data/read-recovery-expensive-2026-12-08.txt` section 4 -- at a
+      41.4 h truth ours is +0.171 h and the sine-wave -1.618 h.
+      **What is missing is on the REAL data**: both families are compared
+      there only by point estimate (41.358 or 42.025 against 38.8 h), never
+      by a common predictive score on the same 1130 observations. Both
+      assign a density to log10 of the same response, so a k-fold score is
+      computable on equal footing.
+      **And the recovery head-to-head is not reportable**: 1 of 16 expensive
+      fits passes the gate, the other 15 lose 2-3 chains of 8 to a
+      near-uniform-start basin ~725 lp units down, so our column there is a
+      good-mode diagnostic while the sine-wave column has no convergence
+      question attached. The two are not yet on equal footing.
 - [ ] **Does the CONCENTRATION have to vary by group too?** Lucas's
       original concern, still open. On the fixed window the mean no longer
       caps the spread, so a shared `start_beta` is an assumption and not a
@@ -63,10 +105,21 @@ pooled scalar's posterior mean):
       elpd at 1.9 se -- and once a per-group location is in, only 3.9%
       (84) and 5.5% (85) of draws sit below 1, against 99.8% in the pooled
       rung 83. The sub-1 shape was standing in for the missing location.
-      The planned `sd_start_m` sensitivity (did the LOCATION PRIOR produce
-      83's shift?) is therefore much less pressing: 83 is not a candidate.
-      Keep the freed bound as the correct modelling choice, drop the
-      sensitivity unless 83 is revived.
+      **The `sd_start_m` SENSITIVITY STILL APPLIES TO 84 AND 85**, corrected
+      2026-12-11 (Lucas): `mu_start_m[1] ~ normal(mean_start_m, sd_start_m)`
+      is in EVERY `start_dist` 5 fit, not just the pooled rung, at
+      `mean_start_m` = logit(0.25) and `sd_start_m` = 1 -- a 95% prior
+      interval of about 1.1 to 16.9 h for the overall mean start. It is a
+      line a reviewer will ask about for whichever rung is kept. It does NOT
+      touch the 83 -> 85 -> 84 contrasts, which share it exactly; it bears
+      on 78 -> 83, where entry 78's flat prior on the shapes over [1, 14]^2
+      induces a quite different prior on the mean start, and on the absolute
+      location in any rung.
+      *Reassurance that the HIERARCHY is not prior-driven*: `sigma_start_m`
+      has a half-normal(0, 0.5) prior, median 0.337, and the posteriors are
+      0.711 [0.488, 1.047] (85) and 0.835 [0.629, 1.108] (84) -- both lower
+      bounds above the prior median, so the data push the spread up against
+      a prior pulling it down.
 - [ ] **Entry 83's RES file still does not write.** With a one-level
       `grp_start` the model declares `sigma_start_m` zero-sized, so
       `start_pars_for()` naming it fails at `unconstrain_pars()`. Tasks 2

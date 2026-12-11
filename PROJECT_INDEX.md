@@ -49,10 +49,16 @@ Wockner et al.'s 38.8 h**: the one rung that moves toward it is the one
 that buys nothing. `claude/findings.md`, "The reseeds PASS: entries 83, 85
 and 84 are posteriors, and the hierarchy wins".
 
-**The open items** are scoring Wockner et al.'s own method on these data
-(item (a) of the GOAL in `CLAUDE.md`, still never done) and deciding 84
-against 85 on held-out prediction or simulation recovery rather than elpd
-alone. `TODO.md`.
+**The open items, in order** (Lucas, 2026-12-11). FIRST, decide 84 against
+85 -- and the +18.24 elpd does not do it, because leave-one-OBSERVATION-out
+barely charges for the 14 extra group parameters when each of 84's 27 start
+groups keeps 14 to 61 observations. K-fold leaving out whole cohorts or
+whole trials is the test that discriminates; recovery cannot be, because
+`_scripts/recovery-gen.R` puts no per-cohort start structure in the truth.
+THEN the real-data comparison against Wockner et al.: their method is
+already implemented, validated against their Table 5 and scored on
+simulated data, so what is missing is a common predictive score on the real
+1130 observations and a gate-passing simulation head-to-head. `TODO.md`.
 
 **THE RECOVERY TEST is complete and written up** (`claude/findings.md`,
 `claude/recovery-test-map.md`), and is no longer the live work.
