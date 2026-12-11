@@ -9,137 +9,75 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-**SLURM 35767, three tasks, submitted 2026-12-10, RUNNING.** The resubmit
-after 35763's init bug. `--array=1-3 --cpus-per-task=64 --mem=64G`,
-`WOCKFIT_CHAINS=8`, `WOCKFIT_INIT=auto`,
-`PIN_PLAN="83:20261209 84:20261209 85:20261209"`, suffix
-`-pinned-s20261209`. **All three concurrent on Lucas's explicit approval**
-("I give approval to run all 3 jobs at once"), which is 192 CPUs, 75% of
-the node -- recorded as a scoped exception in `CLAUDE.md` that ends with
-this job. The node was 0/256 allocated and the queue empty when it was
-taken. Expect ~5.1 h (83), ~9.8 h (84), ~5.1 h (85).
+Nothing. `squeue -u lan68` empty 2026-12-11.
 
-**Confirmed at launch that the init fix holds**: chain 2 of all three
-tasks reached "Iteration: 1 / 1700 (Warmup)", which is exactly what died
-last time.
+## Just landed: SLURM 35767, all three reseeds PASS the gate (2026-12-11)
 
-**When they land, read them with `_scripts/read-83-84.R` extended to 85**,
-and apply the gate before anything else. The contrasts: 78 -> 83 is the
-parameterisation and the freed bound; 83 -> 84 is the hierarchy; 85 vs 84
-is the cohort split at 14 parameters; 85 vs 83 is the trial-level
-hierarchy. Report `sigma_start_m` in hours through `start_mean_h`, never
-on the logit scale.
+Entries 83, 85 and 84, suffix `-pinned-s20261209`, finished 2026-12-10.
+Read with `_scripts/read-83-85.R` (`_data/read-83-85-2026-12-11.txt`) and
+`_scripts/decomp-85-vs-84.R` (`_data/decomp-85-vs-84-2026-12-11.txt`);
+findings.md, "The reseeds PASS: entries 83, 85 and 84 are posteriors, and
+the hierarchy wins". **Max R-hat 1.038, 1.035, 1.037 against the 1.05 gate,
+ZERO divergences in all three, `lp__` spreads 1.6 to 2.1 across 8 chains.**
+The init fix of `_scripts/make-init-fn.R` did it. The 2026-12-09 good-mode
+read turned out to be right to 0.01 h on `cycle_length`, but it is
+superseded and nothing from it should be quoted now.
 
-**SLURM 35763 LOST ALL THREE TASKS, 2026-12-10. NOT A RESULT -- A BUG IN
-MY OWN INIT CODE.** Every task died at the merge with "The following
-elements of 'sflist' do not contain samples: 2, 3, 4, 5, 6, 7, 8". Chains
-2-8 never started:
+What the four rungs say, all numbers from all 8 chains (`elpd_loo` over
+1130 observations with the se of the PAIRED difference; `cycle_length` the
+pooled scalar's posterior mean):
 
-    Chain 2: Unrecoverable error evaluating the log probability at the
-    initial value.
-    Exception: mismatch in number dimensions declared and found in context;
-    variable name=logit_R; dims declared=(); dims found=(1)
+| entry | `grp_start` | dof | elpd vs 78 | `cycle_length` (h) |
+|---|---|---|---|---|
+| 78 | — (`start_dist` 1) | 196 | — | 41.358 |
+| 83 | one group | 196 | +5.41 (se 2.88), 1.9 se | 40.652 |
+| 85 | trial (13) | 210 | +85.32 (se 13.26) | 41.954 |
+| 84 | trial x cohort (27) | 224 | **+103.57 (se 14.95)** | 42.025 |
 
-`make_init()` wrapped `logit_R` and `logit_cl` in `array(., 1)`. In the
-POOLED models those are plain `real`, declared with no dimensions, while
-`delta_total0` and `start_beta` beside them ARE `array[1] real` -- so a
-hardcoded shape is wrong for half the parameters either way. **Chain 1
-survived because it is returned unjittered**, which is exactly why
-`_scripts/make-init-83-85.R`, which validated only the init POINT, passed
-it. 1.5 to 2.2 h of wall time on each of three tasks, no fit files written.
+84 over 85 is +18.24 elpd (se 8.02), 2.3 se.
 
-**FIXED 2026-12-10, and the fix is structural.** The jitter now lives in
-`_scripts/make-init-fn.R`, which BOTH the driver and the builder source, so
-they cannot drift apart again. It never sets a shape: `jit_keep()` restores
-whatever `dim()` the value already had, which is the shape
-`rstan::get_inits()` gave it and therefore the shape the model declares.
-`_scripts/make-init-83-85.R` section 3 now applies that same function for
-k = 1..8 and requires all 8 to validate. It does:
-
-| config | chains ok | log_prob range | mean start age across the 8 inits |
-|---|---|---|---|
-| `pb_start1_sd13_nc768` | 8/8 | −528.4 to −433.1 | 2.967 to 4.335 h |
-| `pb_start27_sd13_nc768` | 8/8 | −587.3 to −309.0 | 5.959 to 8.169 h |
-| `pb_start13_sd13_nc768` | 8/8 | −487.0 to −341.0 | 5.959 to 8.169 h |
-
-- [x] **RESUBMITTED 2026-12-10 as SLURM 35767.** The line used, with
-      `--array=1-3` rather than `%2` on Lucas's approval:
-
-      sbatch --array=1-3%2 --cpus-per-task=64 --mem=64G \
-        --export=ALL,WOCKFIT_CHAINS=8,WOCKFIT_INIT=auto,\
-      PIN_PLAN="83:20261209 84:20261209 85:20261209" \
-        _scripts/wockner-fit-pinned.sh
-
-      Expect ~5.1 h (83), ~9.8 h (84), ~5.1 h (85). **The half-node rule is
-      back in force from 2026-12-10**, so keep `%2` -- 2 x 64 = 128 CPUs is
-      exactly the budget.
-
-**ENTRIES 83 AND 84 BOTH FAIL THE CONVERGENCE GATE.** Max R-hat 9.552 and
-20.956 against the 1.05 gate, 980 and 1000 divergences of 8000, `lp__`
-spread 174.7 and 718.7 across the 8 chains. **Neither is a posterior and
-nothing from them is reportable.** `_scripts/read-83-84.R`
-(`_data/read-83-84-2026-12-09.txt`), `_scripts/diagnose-83-84.R`
-(`_data/diagnose-83-84-2026-12-09.txt`); findings.md, "Entries 83 and 84
-fitted: both FAIL the gate".
-
-**But the failure looks recoverable and the good-mode read is
-interesting.** The discarded chains are 1 of 8 and 2 of 8, sitting 110 to
-719 `lp__` units below with 980-1000 of 1000 divergences and `start_a` at
-78 and 29 -- they fell off the model rather than finding a rival mode. On
-the retained chains max R-hat is 1.027 and 1.047, both of which would pass.
-Good-mode: entry 83 sits at `start_a` 0.539 with 99.4-100% of draws below
-1, a start entry 78 cannot represent; entry 84 beats entry 78 by +105.8
-elpd (se 14.85) and entry 83 by +99.4 (se 15.09); and the 27 cohort start
-means span 1.04 to 11.11 h with a noise-corrected sd of 3.08 h against
-1.81 h from the prior.
-
-- [ ] **RESEED 83 AND 84 SO THEY PASS THE GATE** -- attempted 2026-12-09 as
-      SLURM 35763, which died on the init bug above and must be resubmitted.
-      This is still the blocking
-      item: everything above is a good-mode read and stays unreportable
-      until 8 of 8 chains agree. The bad chains are identifiable from the
-      start shapes alone (`start_a` 78, 29, 0.054 against the good mode's
-      0.5 to 1.2), so initialising `start_beta` near 3, `mu_start_m` near
-      logit(0.25) and `sigma_start_m` small -- the point
-      `_scripts/preflight-start-dist5.R`'s `set_start()` already builds --
-      is the obvious first attempt. NOTE the project's history here: the
-      interior-init test on the OLD start family did not work, chains
-      migrated to the boundary anyway and it proved a genuine second mode.
-      These chains look different, divergence-ridden rather than settled,
-      but that is a hypothesis and not a finding.
-- [x] **TRIAL-LEVEL RUNG BUILT as entry 85** and goes in with them. The
-      noise-corrected decomposition of entry 84's good-mode group means
-      puts **86.8% of the structure BETWEEN TRIALS** and only 13.2%
-      between cohorts within a trial (Mefloquine's three cohorts at 1.403 h
-      with a within-trial sd of 0.366). A 13-group rung should capture most
-      of the gain with 14 fewer parameters and 13 trajectories instead of
-      27, which also makes it cheaper than entry 84.
-- [ ] **THE TWO RUNGS MOVE `cycle_length` OPPOSITE WAYS** and this has to
-      be resolved before any of it is written up: good-mode 83 gives
-      40.642 h [40.201, 41.136], 0.72 h TOWARD Wockner et al.'s 38.8 h, and
-      good-mode 84 gives 42.033 h [41.608, 42.381], 0.68 h AWAY. Entry 78
-      sits at 41.358 h.
-- [ ] **If 83 beats 78 once it converges, check whether the LOCATION PRIOR
-      did it.** 78 -> 83 is not a pure relaxation of the bound: 78 is flat
-      on (`start_alpha`, `start_beta`) over [1, 14]^2, 83 is flat on
-      `start_beta` but normal on logit(mean/24 h). An `sd_start_m`
-      sensitivity settles it, at 14 trajectories.
-- [ ] **`start_pars_for()` fixed 2026-12-09** so the RES file writes for
-      `start_dist` 5. It listed the start parameters by name and did not
-      know `mu_start_m`, so `grad_time()` -> `unconstrain_pars()` rejected
-      the draw after the fit, the data list and the LOO had all written.
-      The two existing fits have no RES file; re-running
+- [ ] **DECIDE BETWEEN 84 AND 85, and it is a real decision.** 84 wins by
+      2.3 se for 14 more parameters, 27 trajectories instead of 13 and 8.81 h
+      against 3.84 h. 85 captures 94% of 84's gain over entry 78. The
+      argument that chose 13 trial ERROR groups over 27 in entry 78 was
+      that the cohort split fit noise (observed/expected spread ratio
+      1.06); here the cohort split is NOT noise -- the noise-corrected
+      decomposition leaves 13.5% of the start-location structure between
+      cohorts within a trial, and OZ439's three cohorts span 3.68 h. So the
+      precedent does not settle it. Settle it on held-out prediction, not
+      on elpd alone, or on recovery in simulation.
+- [ ] **SCORE WOCKNER ET AL.'s OWN METHOD ON THESE DATA.** Still never
+      done, and it is item (a) of the GOAL in `CLAUDE.md`. Every number
+      above is our family against itself. Entry 84 sits 3.2 h above their
+      38.8 h (95% CI 38.3-39.2) with non-overlapping intervals, and the
+      per-group start location -- the largest single gain in prediction
+      this project has found -- makes that gap WIDER, not narrower. Until
+      their sine-wave fit is scored on the same 1130 observations there is
+      no claim that ours predicts better.
+- [ ] **Does the CONCENTRATION have to vary by group too?** Lucas's
+      original concern, still open. On the fixed window the mean no longer
+      caps the spread, so a shared `start_beta` is an assumption and not a
+      constraint. The check is the per-cohort residual structure after
+      entry 84, not another fit first.
+- [ ] **`start_alpha` freed below 1 buys nothing on its own** -- +5.41
+      elpd at 1.9 se -- and once a per-group location is in, only 3.9%
+      (84) and 5.5% (85) of draws sit below 1, against 99.8% in the pooled
+      rung 83. The sub-1 shape was standing in for the missing location.
+      The planned `sd_start_m` sensitivity (did the LOCATION PRIOR produce
+      83's shift?) is therefore much less pressing: 83 is not a candidate.
+      Keep the freed bound as the correct modelling choice, drop the
+      sensitivity unless 83 is revived.
+- [ ] **Entry 83's RES file still does not write.** With a one-level
+      `grp_start` the model declares `sigma_start_m` zero-sized, so
+      `start_pars_for()` naming it fails at `unconstrain_pars()`. Tasks 2
+      and 3 wrote theirs normally. Nothing in either reader needs it;
       `WOCKFIT_MODE=merge` on the saved chain files would make one in
-      minutes, but no reader needs it.
-- [ ] **Then decide whether the concentration must also vary by cohort.**
-      Lucas's original concern. On the fixed window the mean no longer caps
-      the spread, so the two are not forced together and a shared
-      `start_beta` is an assumption rather than a constraint. The check is
-      the per-cohort residual structure after entry 84, not another fit
-      first.
-- [ ] **Entry 78 is the comparison**: same data, same `n_c` 768, same error
-      grouping. Is `sigma_start_m` distinguishable from 0, and does elpd
-      move?
+      minutes.
+- [x] ~~RESEED 83 AND 84 SO THEY PASS THE GATE~~ -- done, SLURM 35767.
+- [x] ~~TRIAL-LEVEL RUNG BUILT as entry 85~~ -- fitted and read.
+- [x] ~~THE TWO RUNGS MOVE `cycle_length` OPPOSITE WAYS~~ -- resolved. The
+      rung that moves TOWARD 38.8 h is the one that buys nothing; both
+      rungs that buy a lot move away.
 
 **SLURM 35619 FINISHED, all four rungs read 2026-12-06**
 (`_scripts/read-nc-ladder-78.R`, `_data/read-nc-ladder-78-2026-12-06.txt`).

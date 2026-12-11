@@ -1,0 +1,52 @@
+START-LOCATION SPREAD: BETWEEN TRIALS OR BETWEEN COHORTS?
+Generated 2026-12-11 06:35 by _scripts/decomp-85-vs-84.R
+============================================================================================================================================ 
+
+1. NOISE-CORRECTED VARIANCE DECOMPOSITION OF ENTRY 84's 27 GROUP MEANS.
+   Cells: variances in h^2 of the 27 posterior MEAN starting ages (one
+   number per trial x cohort group), with the sd in hours beside each.
+   The correction, as in `_scripts/series-level-decomp.R`, subtracts
+   the mean WITHIN-group posterior variance from the observed between-
+   group variance and floors at zero, so spread that is only estimation
+   uncertainty does not count as structure. ALL 8 CHAINS, max R-hat
+   1.037. Percentages are of the noise-corrected total.
+
+   groups 27 in 13 trials; group means 1.032 to 11.060 h
+   observed between-group variance        8.5418 h^2  (sd 2.923 h)
+   mean within-group posterior variance   1.2741 h^2  (sd 1.129 h)
+   noise-corrected total                  7.2677 h^2  (sd 2.696 h)
+   of which BETWEEN trials                6.2847 h^2  (86.5%)
+   of which between cohorts WITHIN one    0.9829 h^2  (13.5%)
+
+   The 2026-12-08/09 good-mode read of the FAILED fit gave 86.8% /
+   13.2% here. That fit was not a posterior; this line is the number.
+
+2. ENTRY 85's TRIAL MEANS AGAINST ENTRY 84's COHORT MEANS AVERAGED
+   WITHIN TRIAL. Cells: posterior mean starting age in hours. Column 2
+   is entry 85's `start_mean_h` for that trial (13 groups, one draw-
+   wise posterior per trial, summarised by its mean). Column 3 is the
+   unweighted mean of entry 84's posterior mean starting ages over
+   that trial's cohorts, so it is a mean of means and carries no
+   interval. Column 4 is 85 minus 84, hours, positive meaning entry 85
+   puts that trial's inoculum later. Column 5 is the sd across entry
+   84's cohorts within the trial, the structure entry 85 cannot hold.
+
+   trial                      85 mean (h)   84 trial mean (h)   85 - 84 (h)   cohorts   84 within-trial sd (h)
+   Mefloquine                       1.110               1.393        -0.283         3                    0.364
+   OZ439                            4.834               5.095        -0.261         3                    3.680
+   DSMOZ_2                          6.353               6.488        -0.136         1                        -
+   DSM265                           6.623               7.272        -0.649         2                    2.628
+   KAE609                           6.959               7.124        -0.165         1                        -
+   SJ733IBSMCS                      7.593               7.545        +0.048         3                    1.295
+   ACT451840                        7.963               8.116        -0.153         1                        -
+   EFITA_OZGAM                      8.333               8.443        -0.110         3                    1.218
+   OZ439/DSM265                     8.461               8.581        -0.121         2                    0.091
+   MMV048_PIB                       8.555               8.829        -0.274         1                        -
+   MMV048_PartB                     9.254               9.787        -0.533         2                    1.770
+   Ferroquine                       9.502               9.770        -0.267         1                        -
+   Piperaquine                      9.610               9.655        -0.045         4                    1.568
+
+   mean |85 - 84| over the 13 trials: 0.234 h; largest 0.649 h (DSM265)
+   mean within-trial sd over the 8 multi-cohort trials: 1.577 h
+
+DONE

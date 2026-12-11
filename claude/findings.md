@@ -9543,6 +9543,13 @@ the change removes.
 
 ## Entries 83 and 84 fitted: both FAIL the gate (2026-12-09)
 
+> **SUPERSEDED 2026-12-11** by "The reseeds PASS: entries 83, 85 and 84
+> are posteriors, and the hierarchy wins" below. The reseeds reproduce
+> this section's good-mode `cycle_length` to 0.01 h, so the diagnostic
+> read was right, but every number here came from a fit that failed the
+> gate and the converged ones replace them. Kept for the record of what
+> the failure looked like.
+
 SLURM 35753, finished 2026-12-08/09. `_scripts/read-83-84.R`
 (`_data/read-83-84-2026-12-09.txt`) and `_scripts/diagnose-83-84.R`
 (`_data/diagnose-83-84-2026-12-09.txt`).
@@ -9690,3 +9697,184 @@ parameters by name and did not know `start_dist` 5's `mu_start_m`, so
 `grad_time()` -> `unconstrain_pars()` rejected the draw and the RES file
 never wrote. Fixed 2026-12-09; `intersect()` keeps it safe for every
 earlier fit. Nothing in either reader depends on the RES file.
+
+## The reseeds PASS: entries 83, 85 and 84 are posteriors, and the hierarchy wins (2026-12-11)
+
+SLURM 35767, three tasks, submitted and finished 2026-12-10. Suffix
+`-pinned-s20261209`, 8 chains each from the validated inits of
+`_scripts/make-init-83-85.R` through `_scripts/make-init-fn.R`.
+`_scripts/read-83-85.R` (`_data/read-83-85-2026-12-11.txt`) and
+`_scripts/decomp-85-vs-84.R` (`_data/decomp-85-vs-84-2026-12-11.txt`).
+**Everything in the 2026-12-09 section above is superseded by this one**:
+that run's good-mode numbers were a non-posterior's and are now replaced by
+numbers from all 8 chains.
+
+### The gate
+
+Cells: max R-hat over every monitored quantity, gate < 1.05; smallest bulk
+ESS over the same; divergent transitions out of 8000 retained draws; the
+spread of mean `lp__` across the 8 chains; wall time of the slowest chain;
+and the same fit's max R-hat in the 2026-12-08/09 run, for 83 and 84.
+
+| entry | `grp_start` | dof | max R-hat | min ESS | divergent | `lp__` spread | slowest chain | prev max R-hat |
+|---|---|---|---|---|---|---|---|---|
+| 78 | — (`start_dist` 1) | 196 | **1.015** P | 363 | 0 | 1.1 | 5.10 h | — |
+| 83 | one group | 196 | **1.038** P | 236 | 0 | 1.8 | 6.10 h | 9.552 F |
+| 85 | trial (13) | 210 | **1.035** P | 285 | 0 | 2.1 | 3.84 h | — |
+| 84 | trial × cohort (27) | 224 | **1.037** P | 279 | 0 | 1.6 | 8.81 h | 20.956 F |
+
+**Zero divergences in all four, and the per-chain `lp__` spreads are 1.6 to
+2.1 units.** The 2026-12-09 failures were an init bug's chains falling off
+the model, exactly as the good-mode read supposed; initialising
+`start_beta`, `mu_start_m` and `sigma_start_m` at the preflight point
+removed them. Entry 85 is the cheapest of the three at 3.84 h.
+
+### Prediction: the hierarchy earns its keep, the reparameterisation does not
+
+Cells: `elpd_loo` with its standard error, `p_loo` against the fit's
+degrees of freedom, and the count of Pareto k above 0.7, all over the 1130
+observations; then each contrast as the summed paired difference in elpd
+with the standard error OF THE PAIRED DIFFERENCE, positive favouring the
+first entry named.
+
+| entry | `elpd_loo` | se | `p_loo` | dof | bad k |
+|---|---|---|---|---|---|
+| 78 | −692.1 | 32.7 | 167.3 | 196 | 4 |
+| 83 | −686.7 | 32.6 | 168.1 | 196 | 5 |
+| 85 | −606.8 | 32.4 | 183.9 | 210 | 6 |
+| 84 | **−588.6** | 32.4 | 198.5 | 224 | 5 |
+
+| contrast | what it isolates | Δelpd | se | se units |
+|---|---|---|---|---|
+| 83 − 78 | the parameterisation and `start_alpha` freed below 1 | +5.41 | 2.88 | 1.9 |
+| 85 − 78 | both, plus the trial-level hierarchy | +85.32 | 13.26 | 6.4 |
+| 84 − 78 | both, plus the cohort-level hierarchy | **+103.57** | 14.95 | 6.9 |
+| 85 − 83 | the trial-level hierarchy alone | +79.91 | 13.59 | 5.9 |
+| 84 − 83 | the cohort-level hierarchy alone | +98.15 | 15.17 | 6.5 |
+| 84 − 85 | the cohort split, at 14 further parameters | +18.24 | 8.02 | 2.3 |
+
+**Freeing the bound on its own buys nothing: +5.41 elpd at 1.9 se.** The
+per-group start LOCATION is what the data want, and they want it at the
+cohort level: 84 beats 85 by 18.24 elpd at 2.3 se, which clears the 2-se
+line but is an order of magnitude smaller than the +79.91 the first
+hierarchy rung buys. The prediction of 2026-12-09, that a trial-level rung
+would "capture most of the gain with 14 fewer parameters", holds at 94% of
+it (79.91 of 85.32 against entry 78) but does not tie.
+
+`p_loo` is 167 to 199 against dof of 196 to 224, and every fit has 4 to 6
+Pareto k above 0.7, so leave-one-observation-out is straining on all four
+alike; the contrasts are paired over the same 1130 observations, which is
+the protection against that.
+
+### The freed bound is used only when there is no hierarchy
+
+Cells: posterior mean Beta shapes over all 8 chains, averaged over groups
+where they differ; the mean and sd of starting age in hours, computed per
+draw from that draw's shapes and then averaged; the largest sd an a >= 1
+Beta could have at that mean on a 24 h window,
+`mean*sqrt((24−mean)/(24+mean))`; and the share of draws with `start_a` < 1,
+the region entry 78's bound excluded.
+
+| entry | `start_a` | `start_b` | mean age (h) | sd of ages (h) | a >= 1 ceiling (h) | over? | draws below 1 |
+|---|---|---|---|---|---|---|---|
+| 78 | 1.0510 | 3.1890 | 5.966 | 4.532 | 4.628 | no | 0.0% |
+| 83 | **0.5474** | 3.1878 | 3.479 | **3.848** | 3.006 | **YES** | **99.8%** |
+| 85 | 1.1618 | 2.5151 | 7.603 | 5.161 | 5.477 | no | 5.5% |
+| 84 | 1.1791 | 2.4489 | 7.825 | 5.227 | 5.579 | no | 3.9% |
+
+**The sub-1 start shape was compensating for the missing per-group
+location.** With one pooled start the model buys an early, relatively broad
+start that entry 78 could not represent at any shapes, and 99.8% of draws
+sit below the old bound. Give it a per-trial or per-cohort location and it
+goes back above 1 and the mean start moves 4 h later. So the 2026-12-08
+case for freeing the bound stands as a modelling matter — the bound was
+mine, not the biology's — but on these data it is the per-group location,
+not the bound, that was doing the work. Note that entry 83 nonetheless
+remains the only rung whose start the old family could not have reached.
+
+### The estimand: the per-group shift is resolved, and it is large
+
+`sigma_start_m` is the between-group sd of logit(mean age / 24 h) and is
+not interpretable as it stands. Cells: posterior mean with 95% interval on
+the logit scale; then, computed PER DRAW and summarised the same way, the
+sd in HOURS of that draw's group means `start_mean_h` and their full range;
+then the fitted sd of starting ages WITHIN a group in hours, as the scale
+to read the between-group sd against. All 8 chains.
+
+| quantity | entry 85 (13 trials) | entry 84 (27 cohorts) |
+|---|---|---|
+| `sigma_start_m`, logit | 0.7112 [0.4877, 1.0473] | 0.8351 [0.6293, 1.1076] |
+| sd of the group means, h | **2.417** [1.995, 2.820] | **3.069** [2.537, 3.558] |
+| range of the group means, h | 9.016 [7.345, 10.644] | 11.096 [9.035, 13.216] |
+| within-group sd of ages, h | 4.91 | 4.82 |
+| between as % of within | 49.3% | 63.7% |
+
+**Neither interval comes near zero in hours.** The answer to the question
+entry 83 was the control for is that the start location does vary by group,
+by roughly half to two thirds of the within-group spread of starting ages.
+Entry 84's 27 group means run from Mefloquine.CH2 at 1.032 h
+[0.533, 1.698] to Piperaquine.CH3B at 11.060 h [7.907, 14.098].
+
+### It is a trial effect with a real cohort remainder
+
+`_scripts/decomp-85-vs-84.R`, on entry 84's converged fit, all 8 chains.
+Cells: variances in h² of the 27 posterior MEAN starting ages, one number
+per trial × cohort group, with the sd in hours; the correction subtracts
+the mean within-group posterior variance from the observed between-group
+variance and floors at zero, so spread that is only estimation uncertainty
+does not count as structure. Percentages are of the noise-corrected total.
+
+| component | h² | sd (h) | % of corrected total |
+|---|---|---|---|
+| observed between-group | 8.5418 | 2.923 | |
+| mean within-group posterior | 1.2741 | 1.129 | |
+| noise-corrected total | 7.2677 | 2.696 | 100% |
+| of which BETWEEN trials | 6.2847 | 2.507 | **86.5%** |
+| of which between cohorts within a trial | 0.9829 | 0.991 | 13.5% |
+
+The 2026-12-09 good-mode read of the failed fit gave 86.8% / 13.2%; the
+converged fit gives 86.5% / 13.5%, so that diagnostic was right. **But 13.5%
+of the structure is not nothing, and it is what the 18.24 elpd of 84 over
+85 is buying.** Entry 85's 13 trial means track entry 84's cohort means
+averaged within trial to a mean absolute difference of 0.234 h, largest
+0.649 h (DSM265), while the mean within-trial sd across the 8 multi-cohort
+trials is 1.577 h — OZ439's three cohorts span 3.680 h, DSM265's two
+2.628 h.
+
+### `cycle_length`: the preferred model moves AWAY from Wockner et al.
+
+Posterior mean with 95% interval over all 8000 draws. `cycle_length` is a
+single pooled scalar in this model family, not a mean over groups. Wockner
+et al.'s sine-wave fit on these data gives 38.8 h (95% CI 38.3–39.2).
+
+| entry | `cycle_length` (h) | 95% interval | against entry 78 | `R` | 95% interval |
+|---|---|---|---|---|---|
+| 78 | 41.358 | 41.095 – 41.659 | | 17.292 | 15.874 – 18.885 |
+| 83 | **40.652** | 40.212 – 41.147 | −0.71 h, TOWARD 38.8 | 18.016 | 16.441 – 19.772 |
+| 85 | **41.954** | 41.562 – 42.280 | +0.60 h, AWAY | 17.347 | 15.858 – 18.985 |
+| 84 | **42.025** | 41.609 – 42.380 | +0.67 h, AWAY | 17.488 | 15.999 – 18.969 |
+
+The good-mode read of the failed run predicted 40.642 and 42.033; the
+converged fits give 40.652 and 42.025, within 0.01 h. **The opposite
+directions were real, and prediction settles which one counts: the rung
+that moves TOWARD 38.8 h is the one that buys nothing (83, +5.41 elpd at
+1.9 se), and the two that buy a great deal both move away.** Entry 84 is
+3.2 h above Wockner et al. with non-overlapping intervals, a wider gap than
+entry 78's. The per-group start location is the largest single improvement
+in prediction this project has found, and it makes the disagreement with
+the published estimate worse, not better. That is the honest state of the
+comparison and it is not an argument against the model.
+
+### Entry 83's RES file still does not write
+
+Task 1 exited 1 after the fit, the data list and the LOO had written:
+
+    Error: Exception: variable does not exist; processing stage=parameter
+    initialization; variable name=sigma_start_m
+
+`start_pars_for()` was fixed on 2026-12-09 to know `start_dist` 5's
+`mu_start_m` and `sigma_start_m`, but with a ONE-LEVEL `grp_start` the
+model declares `sigma_start_m` zero-sized, so naming it still fails. Tasks
+2 and 3 wrote their RES files normally. Nothing in either reader depends on
+it; re-running `WOCKFIT_MODE=merge` on the saved chain files would make one
+in minutes if a reader ever needs it.

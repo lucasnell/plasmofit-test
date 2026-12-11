@@ -84,10 +84,12 @@ claude/references.md, not as authorship. -->
 - **Cluster, SLURM.** R is at `/programs/R-4.6.1/bin/Rscript`; the user library
   is only on the login-shell path, so run `bash -lc 'Rscript ...'` or the full
   path. Jobs are array scripts in `_scripts/*.sh`, output to `_data/`.
-- **SUSPENDED UNTIL 2026-12-10 (Lucas, 2026-12-03).** The half-node rule
-  below does not apply until then: use whatever the node has. It returns in
-  full on 10 December, so any array submitted before that and still running
-  afterwards should be throttled back. The three earlier one-off exceptions
+- **The 2026-12-03 suspension of the half-node rule EXPIRED on 2026-12-10
+  and the rule is back in full force.** (It read: "The half-node rule below
+  does not apply until then: use whatever the node has. It returns in full
+  on 10 December, so any array submitted before that and still running
+  afterwards should be throttled back.") Nothing of ours is running as of
+  2026-12-11. The three earlier one-off exceptions
   (2026-10-15, 2026-10-29, 2026-12-02, all expired) are superseded by this
   blanket one. **The rule still binds on other people's work**: check
   `squeue` before taking the whole node, and shrink if someone else queues.
@@ -119,7 +121,8 @@ claude/references.md, not as authorship. -->
   *A FIFTH exception (Lucas, 2026-12-10): "I give approval to run all 3
   jobs at once", scoped to **SLURM 35767 only** -- entries 83, 84 and 85,
   3 x 64 = 192 CPUs and 196,608 MB, 75% of the node on CPUs and 19% on
-  memory. It ENDS when 35767 does. `sinfo` showed the node 0/256 allocated
+  memory. **ENDED 2026-12-10 when 35767 finished; the half-node rule is
+  back in full force.** It ENDS when 35767 does. `sinfo` showed the node 0/256 allocated
   and `squeue` empty when it was taken; if someone else queues while these
   run, shrink our footprint rather than waiting to be asked. The half-node
   rule applies to everything else.*

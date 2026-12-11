@@ -1,10 +1,10 @@
 # plasmofit — malaria within-host dynamics — index
 
-**Status as of 2026-12-10. THE PER-COHORT START LOCATION IS THE LIVE
-WORK.** Nothing is running. SLURM 35763 (reseeds of entries 83 and 84 plus
-the new entry 85) lost all three tasks to a bug in my own init code, now
-fixed, and is waiting to be resubmitted; the command is at the top of
-`TODO.md`.
+**Status as of 2026-12-11. THE PER-GROUP START LOCATION IS THE LIVE
+WORK, and its three fits are now posteriors.** Nothing is running. SLURM
+35767 finished 2026-12-10: entries 83, 85 and 84 (suffix
+`-pinned-s20261209`) all PASS the gate with ZERO divergences, after
+`_scripts/make-init-fn.R` fixed the init bug that lost SLURM 35763.
 
 **What `start_dist` 5 is.** Package `bc71ddf`/`3e21293`: the Beta start on
 [0, 24 h] keeps its old-age shape but its LOCATION becomes hierarchical
@@ -18,32 +18,41 @@ at a = 0.3.
 
 **The ladder, all four sharing entry 78's settings and differing only in
 the start.** An entry number is the config's POSITION in
-`_scripts/wockner-fit.R`'s `CONFIGS`.
+`_scripts/wockner-fit.R`'s `CONFIGS`. Cells: max R-hat over every monitored
+quantity against the 1.05 gate; `elpd_loo` difference from entry 78 as the
+summed PAIRED difference over 1130 observations with its own standard
+error, positive favouring the row; `cycle_length` the pooled scalar's
+posterior mean in hours. All over 8000 draws from 8 chains, no mode
+selection. `_data/read-83-85-2026-12-11.txt`.
 
-| entry | config | start grouping | dof | trajectories |
-|---|---|---|---|---|
-| 78 | `pb_t0series_sd13_nc768` | `start_dist` 1, shapes flat on [1, 14] | 196 | 14 |
-| 83 | `pb_start1_sd13_nc768` | `start_dist` 5, pooled | 196 | 14 |
-| 84 | `pb_start27_sd13_nc768` | `start_dist` 5, trial x cohort, 27 | 224 | 27 |
-| 85 | `pb_start13_sd13_nc768` | `start_dist` 5, trial, 13 | 210 | 14 |
+| entry | config | start grouping | dof | traj | max R-hat | elpd vs 78 | `cycle_length` (h) |
+|---|---|---|---|---|---|---|---|
+| 78 | `pb_t0series_sd13_nc768` | `start_dist` 1, shapes flat on [1, 14] | 196 | 14 | 1.015 P | — | 41.358 |
+| 83 | `pb_start1_sd13_nc768` | `start_dist` 5, pooled | 196 | 14 | 1.038 P | +5.41 (se 2.88) | 40.652 |
+| 85 | `pb_start13_sd13_nc768` | `start_dist` 5, trial, 13 | 210 | 14 | 1.035 P | +85.32 (se 13.26) | 41.954 |
+| 84 | `pb_start27_sd13_nc768` | `start_dist` 5, trial x cohort, 27 | 224 | 27 | 1.037 P | **+103.57 (se 14.95)** | 42.025 |
 
-78 -> 83 is the parameterisation and the freed bound; 83 -> 84 is the
-hierarchy; 85 against 84 is the cohort split at 14 parameters. Only 84
-costs more, because only it cuts ACROSS `grp_init`.
+78 -> 83 is the parameterisation and the freed bound; 83 -> 85 is the
+trial-level hierarchy; 85 -> 84 is the cohort split at 14 further
+parameters, worth +18.24 elpd (se 8.02). Only 84 costs more to run,
+because only it cuts ACROSS `grp_init`.
 
-**The first run of 83 and 84, DIAGNOSTIC ONLY: both FAILED the gate** at
-max R-hat 9.552 and 20.956 with 980 and 1000 divergences of 8000. The
-failure was 1 chain of 8 and 2 of 8 leaving the model entirely, 110 to 719
-`lp__` units down with 980-1000 of 1000 divergences, so the retained
-chains would have passed at 1.027 and 1.047. On those: the freed bound IS
-used (`start_a` 0.539, 99.4-100% of draws below 1, a start entry 78 cannot
-represent); 84 beats 78 by +105.8 elpd (se 14.85); the 27 cohort start
-means span 1.04 to 11.11 h with a noise-corrected sd of 3.08 h against
-1.81 h from the prior; but **86.8% of that spread is BETWEEN TRIALS**,
-which is why entry 85 exists. And the two rungs move `cycle_length`
-opposite ways, 40.642 h (83) against 42.033 h (84) around entry 78's
-41.358 h. **Nothing here is reportable.** `claude/findings.md`, "Entries 83
-and 84 fitted: both FAIL the gate".
+**What that says.** The per-group start LOCATION is the largest single
+gain in prediction this project has found, and the cohort level beats the
+trial level by 2.3 se. Freeing `start_alpha` below 1 buys nothing on its
+own (1.9 se): in the pooled rung 99.8% of draws sit below 1, but with a
+per-group location only 3.9% (84) and 5.5% (85) do, so the sub-1 shape was
+standing in for the missing location. The spread is 86.5% between trials
+and 13.5% between cohorts within a trial, noise-corrected on the converged
+fit (`_scripts/decomp-85-vs-84.R`). **And `cycle_length` moves AWAY from
+Wockner et al.'s 38.8 h**: the one rung that moves toward it is the one
+that buys nothing. `claude/findings.md`, "The reseeds PASS: entries 83, 85
+and 84 are posteriors, and the hierarchy wins".
+
+**The open items** are scoring Wockner et al.'s own method on these data
+(item (a) of the GOAL in `CLAUDE.md`, still never done) and deciding 84
+against 85 on held-out prediction or simulation recovery rather than elpd
+alone. `TODO.md`.
 
 **THE RECOVERY TEST is complete and written up** (`claude/findings.md`,
 `claude/recovery-test-map.md`), and is no longer the live work.

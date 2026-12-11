@@ -1,0 +1,159 @@
+THE START LOCATION RESEEDED: ENTRIES 78, 83, 85 AND 84
+Generated 2026-12-11 06:33 by _scripts/read-83-85.R
+================================================================================================================================================================ 
+
+1. THE GATE, AND WHAT THE SAMPLER DID. Cells: max R-hat over every
+   monitored quantity (gate < 1.05) and P/F against it; the smallest
+   bulk ESS over the same; divergent transitions out of the retained
+   draws; the spread of mean lp__ across the 8 chains, which separates
+   one stuck chain from a general failure; and the wall time of the
+   slowest chain in hours. The last column is the SAME fit's max R-hat
+   in the 2026-12-08/09 run that failed, for 83 and 84 only.
+
+   entry  what                                              max R-hat      min ESS   divergent   lp__ spread   slowest chain (h)   prev max R-hat
+    78    start_dist 1, shared Beta, start_alpha >= 1          1.015 P          363           0           1.1                5.10               --
+    83    start_dist 5, location POOLED, start_alpha free      1.038 P          236           0           1.8                6.10            9.552
+    85    start_dist 5, location per trial (13)                1.035 P          285           0           2.1                3.84               --
+    84    start_dist 5, location per trial x cohort (27)       1.037 P          279           0           1.6                8.81           20.956
+
+   PER-CHAIN mean lp__, which is how the 2026-12-09 failures showed
+   themselves (one or two chains 110 to 719 units below the rest).
+
+    78      -539.2    -539.5    -539.5    -539.6    -538.7    -539.8    -539.9    -538.8
+    83      -529.9    -530.4    -530.7    -531.3    -531.7    -531.6    -530.9    -530.9
+    85      -442.2    -442.8    -443.3    -442.0    -442.0    -443.4    -444.1    -442.7
+    84      -420.8    -421.5    -421.6    -420.0    -420.9    -420.7    -421.5    -421.2
+
+2. CYCLE LENGTH AND R, ALL CHAINS, no mode selection anywhere in this
+   file. Cells: posterior mean with its 95% interval over all 8000
+   retained draws. `cycle_length` is a single pooled value in this
+   model family (pooled_both), as is `R`, so these are scalars and not
+   means over groups; units are hours for `cycle_length` and
+   dimensionless for `R`. Wockner et al.'s sine-wave fit on these data
+   gives 38.8 h (95% CI 38.3-39.2).
+
+   entry   cycle_length (h)        95% interval          R            95% interval
+    78          41.358       41.095 - 41.659       17.292   15.874 - 18.885  
+    83          40.652       40.212 - 41.147       18.016   16.441 - 19.772  
+    85          41.954       41.562 - 42.280       17.347   15.858 - 18.985  
+    84          42.025       41.609 - 42.380       17.488   15.999 - 18.969  
+
+3. THE START ITSELF. Cells: posterior mean of the Beta shapes; the
+   mean starting age in hours and the sd of starting ages in hours,
+   both computed PER DRAW from that draw's shapes and then averaged,
+   not from the mean shapes; where the shapes differ by group (85, 84)
+   the row is the mean over those groups. The last column is the
+   largest sd an a >= 1 Beta could have at that mean on a 24 h window,
+   mean*sqrt((24-mean)/(24+mean)): a fitted sd above it is a start
+   entry 78 could not have represented at any shapes. `below 1` is the
+   share of draws with start_a < 1, the region entry 78's bound
+   excluded.
+
+   entry   start_a   start_b   mean age (h)    sd of ages (h)   a>=1 ceiling (h)   over?   below 1
+    78     1.0510    3.1890         5.9659            4.5321             4.6282   no         0.0%
+    83     0.5474    3.1878         3.4785            3.8476             3.0061   YES       99.8%
+    85     1.1618    2.5151         7.6030            5.1605             5.4765   no         5.5%
+    84     1.1791    2.4489         7.8251            5.2271             5.5786   no         3.9%
+
+4. THE ESTIMAND: IS THERE A PER-GROUP SHIFT? `sigma_start_m` is the
+   between-group sd of logit(mean age / 24 h) and is not interpretable
+   as it stands. Cells: its posterior mean and 95% interval on the
+   logit scale; then, computed PER DRAW, the sd in HOURS of that
+   draw's group means `start_mean_h`, and their full range, each
+   summarised the same way. A lower interval bound near zero in hours
+   is the answer that these data do not resolve a per-group shift.
+   Entry 83 is the one-group control and has no `sigma_start_m`.
+
+   ENTRY 85, start_dist 5, location per trial (13)
+   sigma_start_m, logit scale            0.7112  [ 0.4877,  1.0473]
+   sd of the 13 group means, HOURS       2.4170  [ 1.9948,  2.8196]
+   full range of the 13 group means, h   9.0159  [ 7.3449, 10.6442]
+   For scale: the fitted sd of starting ages WITHIN a group is
+   about 4.91 h, so a between-group sd of 2.42 h is 49.3% of it.
+
+   Each group's posterior mean starting age in hours with its 95%
+   interval and its posterior sd, sorted by mean.
+
+   group                       mean (h)     95% interval      post sd (h)
+   Mefloquine                    1.110    0.723 - 1.588         0.222
+   OZ439                         4.834    3.474 - 6.286         0.715
+   DSMOZ_2                       6.353    4.238 - 8.701         1.130
+   DSM265                        6.623    4.795 - 8.530         0.943
+   KAE609                        6.959    5.240 - 8.785         0.891
+   SJ733IBSMCS                   7.593    5.877 - 9.217         0.850
+   ACT451840                     7.963    6.046 - 9.955         0.999
+   EFITA_OZGAM                   8.333    6.774 - 9.790         0.770
+   OZ439/DSM265                  8.461    6.433 - 10.484        1.037
+   MMV048_PIB                    8.555    6.483 - 10.571        1.058
+   MMV048_PartB                  9.254    7.309 - 11.209        1.003
+   Ferroquine                    9.502    7.430 - 11.520        1.037
+   Piperaquine                   9.610    7.685 - 11.406        0.958
+
+   ENTRY 84, start_dist 5, location per trial x cohort (27)
+   sigma_start_m, logit scale            0.8351  [ 0.6293,  1.1076]
+   sd of the 27 group means, HOURS       3.0688  [ 2.5371,  3.5583]
+   full range of the 27 group means, h  11.0962  [ 9.0351, 13.2160]
+   For scale: the fitted sd of starting ages WITHIN a group is
+   about 4.82 h, so a between-group sd of 3.07 h is 63.7% of it.
+
+   Each group's posterior mean starting age in hours with its 95%
+   interval and its posterior sd, sorted by mean.
+
+   group                       mean (h)     95% interval      post sd (h)
+   Mefloquine.CH2                1.032    0.533 - 1.698         0.297
+   Mefloquine.CH1                1.387    0.701 - 2.372         0.433
+   Mefloquine.CH3                1.759    0.890 - 2.900         0.521
+   OZ439.CH1                     2.736    1.531 - 4.266         0.702
+   OZ439.CH2                     3.213    1.913 - 4.742         0.716
+   DSM265.CH1                    5.414    3.599 - 7.460         0.988
+   DSMOZ_2.CH1                   6.488    4.361 - 8.924         1.153
+   SJ733IBSMCS.CH2B              6.702    3.836 - 9.960         1.577
+   SJ733IBSMCS.CH2               6.896    4.928 - 8.985         1.019
+   EFITA_OZGAM.CH1               7.037    5.043 - 9.042         1.008
+   KAE609.CH1                    7.124    5.349 - 8.922         0.907
+   Piperaquine.CH2               7.655    5.398 - 10.099        1.199
+   ACT451840.CH1                 8.116    6.129 - 10.150        1.012
+   OZ439/DSM265.CH2              8.517    5.706 - 11.420        1.468
+   MMV048_PartB.CH2              8.535    6.310 - 10.834        1.156
+   OZ439/DSM265.CH1              8.645    6.290 - 11.051        1.217
+   MMV048_PIB.CH1                8.829    6.586 - 10.993        1.121
+   SJ733IBSMCS.CH1               9.036    6.892 - 11.201        1.106
+   EFITA_OZGAM.CH3               9.114    7.147 - 11.047        0.989
+   DSM265.CH2                    9.131    6.418 - 11.928        1.416
+   Piperaquine.CH1               9.170    6.178 - 12.316        1.573
+   EFITA_OZGAM.CH2               9.178    6.883 - 11.452        1.152
+   OZ439.CH3                     9.335    6.908 - 11.735        1.235
+   Ferroquine.CH1                9.770    7.665 - 11.835        1.060
+   Piperaquine.CH3A             10.736    8.276 - 13.037        1.228
+   MMV048_PartB.CH1             11.038    8.327 - 13.477        1.338
+   Piperaquine.CH3B             11.060    7.907 - 14.098        1.590
+
+5. PREDICTION. Cells: elpd_loo with its standard error, and p_loo
+   against the fit's degrees of freedom; then each contrast with the
+   standard error OF THE PAIRED DIFFERENCE over the 1130 observations,
+   which is what a comparison is read on. Positive favours the first
+   entry named. The contrasts: 78 -> 83 is the parameterisation and
+   the freed bound, 83 -> 85 the trial-level hierarchy, 85 -> 84 the
+   cohort split at 14 further parameters.
+
+   entry   elpd_loo        se     p_loo    dof    bad k (>0.7)
+    78      -692.1      32.7     167.3    196            4
+    83      -686.7      32.6     168.1    196            5
+    85      -606.8      32.4     183.9    210            6
+    84      -588.6      32.4     198.5    224            5
+
+   PAIRED DIFFERENCES.
+   83 minus 78:     +5.41 elpd (se 2.88), 1.9 se   -- inside 2 se, not a difference
+   85 minus 78:    +85.32 elpd (se 13.26), 6.4 se
+   84 minus 78:   +103.57 elpd (se 14.95), 6.9 se
+   85 minus 83:    +79.91 elpd (se 13.59), 5.9 se
+   84 minus 83:    +98.15 elpd (se 15.17), 6.5 se
+   84 minus 85:    +18.24 elpd (se 8.02), 2.3 se
+
+   CAVEAT ON p_loo AND PARETO k. These are hierarchical models fitted
+   to 1130 observations in 177 series, and leave-one-OBSERVATION-out
+   is not leave-one-series-out. A p_loo near or above the dof, or many
+   high k, means the pointwise approximation is straining and the
+   comparison is weaker than its standard error suggests.
+
+DONE

@@ -521,7 +521,24 @@ numbers, and their saved outputs in `_data/` are tracked.
   reaches starts the old bound forbade. Output
   `_data/preflight-start-dist5-<date>.txt`.
 
-- `read-83-84.R` — entries 78, 83 and 84 read together: the convergence
+- `read-83-85.R` — **the current reader for the start-location ladder**,
+  superseding `read-83-84.R`. Entries 78, 83, 85 and 84 (the reseeds, suffix
+  `-pinned-s20261209`) read together: the convergence gate with each fit's
+  per-chain mean `lp__` and its max R-hat in the failed 2026-12-08/09 run,
+  `cycle_length` and `R`, the start shapes in hours against the
+  `start_alpha >= 1` ceiling with the share of draws below 1,
+  `sigma_start_m` converted to hours with every group mean, and elpd with
+  all six paired contrasts. NO mode selection anywhere — all 8 chains
+  throughout, which is what the reseeds earned. Output
+  `_data/read-83-85-<date>.txt`.
+- `decomp-85-vs-84.R` — where the start-location spread sits, on the
+  CONVERGED entry 84: the noise-corrected decomposition of its 27 group
+  means into between-trial and between-cohort-within-trial, all 8 chains,
+  redoing what `diagnose-83-84.R` section 6 did on a fit that failed the
+  gate; then entry 85's 13 trial means beside entry 84's cohort means
+  averaged within trial. Output `_data/decomp-85-vs-84-<date>.txt`.
+- `read-83-84.R` — **SUPERSEDED by `read-83-85.R`.** Entries 78, 83 and 84
+  read together: the convergence
   gate, `cycle_length` and `R`, the start shapes and what they imply in
   hours against the `start_alpha >= 1` ceiling, `sigma_start_m` converted to
   hours with the 27 per-cohort means, and elpd. Sections 3 and 4 use

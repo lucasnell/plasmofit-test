@@ -1,6 +1,92 @@
-# Handoff — 2026-12-10
+# Handoff — 2026-12-11
 
 ## State of play right now — read this first
+
+**The live work is the per-group START LOCATION, `start_dist` 5. Nothing is
+running** (`squeue -u lan68` empty 2026-12-11). **SLURM 35767 finished
+2026-12-10 and all three reseeds PASS the gate**: entries 83 (pooled
+location), 85 (per trial, 13 groups) and 84 (per trial x cohort, 27
+groups), suffix `-pinned-s20261209`, max R-hat 1.038 / 1.035 / 1.037 with
+ZERO divergences and per-chain `lp__` spreads of 1.6 to 2.1. The init bug
+that lost SLURM 35763 is fixed structurally in `_scripts/make-init-fn.R`,
+which both the driver and its validator source.
+
+Read `_data/read-83-85-2026-12-11.txt` and then `claude/findings.md`, "The
+reseeds PASS: entries 83, 85 and 84 are posteriors, and the hierarchy
+wins". The 2026-12-09 section above it is marked superseded; do not quote
+its good-mode numbers.
+
+**The result, and it is a real one.** The per-group start LOCATION is the
+largest single gain in prediction this project has found. All numbers all 8
+chains, `elpd_loo` over 1130 observations with the se of the PAIRED
+difference, `cycle_length` the pooled scalar's posterior mean:
+
+| entry | `grp_start` | dof | elpd vs 78 | `cycle_length` (h) |
+|---|---|---|---|---|
+| 78 | — (`start_dist` 1) | 196 | — | 41.358 |
+| 83 | one group | 196 | +5.41 (se 2.88), 1.9 se | 40.652 |
+| 85 | trial (13) | 210 | +85.32 (se 13.26) | 41.954 |
+| 84 | trial x cohort (27) | 224 | **+103.57 (se 14.95)** | 42.025 |
+
+84 over 85 is +18.24 elpd (se 8.02), 2.3 se — so the cohort split clears
+2 se but buys an order of magnitude less than the first hierarchy rung.
+
+**Three things follow, and the third is uncomfortable.**
+
+1. *Freeing `start_alpha` below 1 buys nothing on its own* (+5.41 at 1.9
+   se). In the pooled rung 99.8% of draws sit below 1; give the model a
+   per-group location and only 3.9% (84) and 5.5% (85) do. The sub-1 shape
+   was standing in for the missing location. Keep the freed bound as the
+   right modelling choice — it was my bound, not the biology's — but it is
+   not where the fit came from.
+2. *The shift is mostly between trials, with a real cohort remainder.* The
+   noise-corrected decomposition of entry 84's 27 group means, now on a
+   converged fit (`_scripts/decomp-85-vs-84.R`), puts 86.5% between trials
+   and 13.5% between cohorts within a trial — the 2026-12-09 diagnostic
+   said 86.8 / 13.2 and was right. That 13.5% is what 84's 18.24 elpd over
+   85 is buying, and it is not noise: OZ439's three cohorts span 3.68 h.
+3. *`cycle_length` moves AWAY from Wockner et al.* The rung that moves
+   toward their 38.8 h (83, at 40.652) is the one that buys nothing; both
+   rungs that buy a lot move away, to 41.954 and 42.025, with intervals
+   that do not overlap 38.3–39.2. The better the model predicts, the wider
+   the disagreement with the published estimate. **State that plainly; do
+   not go looking for the rung that closes the gap.**
+
+**What to do first in a new session.**
+
+1. Score Wockner et al.'s own sine-wave method on these 1130 observations.
+   It is item (a) of the GOAL in `CLAUDE.md`, it has still never been
+   done, and without it "ours predicts better" is a claim about our family
+   against itself.
+2. Decide 84 against 85 on something other than elpd — held-out prediction
+   or recovery in simulation. 84 wins by 2.3 se for 14 more parameters, 27
+   trajectories instead of 13, and 8.81 h against 3.84 h of wall time. The
+   entry-78 precedent (13 trial ERROR groups beat 27 because the cohort
+   split fit noise) does NOT transfer: here the cohort split is not noise.
+
+**The limitation that travels with these three fits.** Every chain started
+inside the good mode, so a passing R-hat shows that mode is stable and the
+divergence trap at `start_a` ~ 78 is avoidable. It cannot show no other
+mode exists. The jitter is wide on purpose and
+`_scripts/make-init-83-85.R` reports the spread of the starting mean across
+the 8 inits (2.97–4.34 h for 83, 5.96–8.17 h for 84 and 85), but that does
+not remove the limitation.
+
+**One loose end.** Entry 83's RES file does not write: with a one-level
+`grp_start` the model declares `sigma_start_m` zero-sized, so
+`start_pars_for()` naming it fails at `unconstrain_pars()` after the fit,
+the data list and the LOO have all written. 85 and 84 wrote theirs. No
+reader needs it.
+
+**Two files at the repo root I did not create** and have left alone:
+`entry78-estimates.csv` and `entry78-pred.json`, both 2026-12-09 07:59,
+alongside the untracked `_scripts/recovery-shapes-sd.R` and its two CSVs.
+
+---
+
+## Earlier state, 2026-12-10 — the reseeds were not yet run
+
+### What that session's state of play said
 
 **The live work is the per-cohort START LOCATION, `start_dist` 5. Nothing
 is running.** SLURM 35763 lost all three of its tasks to a bug in my own
@@ -42,8 +128,6 @@ the 8 inits, but that does not remove the limitation.
 **Two files at the repo root I did not create** and have left alone:
 `entry78-estimates.csv` and `entry78-pred.json`, both 2026-12-09 07:59,
 alongside the older `_scripts/recovery-shapes-sd.R` and its two CSVs.
-
----
 
 ## Earlier state, 2026-12-07 — the recovery test, now complete
 
