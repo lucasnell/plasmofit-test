@@ -1139,6 +1139,56 @@ CONFIGS <- list(
                                                 max_treedepth = 12))
 )
 
+## ---- 86-105: COHORT-LEVEL K-FOLD FOR ENTRIES 85 AND 84 -----------------
+## (Lucas, 2026-12-11: "set up the k-fold by cohort for 84 and 85".)
+##
+## WHY. Entry 84 beats entry 85 by +18.24 elpd (se 8.02) on
+## leave-one-OBSERVATION-out, and that criterion cannot settle it: 84's 27
+## start groups hold 14 to 61 observations each, so dropping one leaves 13
+## to 60 behind to pin that group's start, and p_loo rises by only 14.6 for
+## 14 extra parameters. Holding out a WHOLE COHORT is the test that
+## discriminates -- entry 85 then predicts it from its trial-mates, entry 84
+## from the hyperprior alone. See `claude/findings.md`, "Why the +18.24 of
+## 84 over 85 is not enough to choose between them".
+##
+## TWO MASKS, BOTH PRE-REGISTERED, as Design A ran both its fractions:
+##   kfc<k>  the whole cohort, every observation of it held out. The honest
+##           "predict a cohort you have never seen" question. Each held-out
+##           series' log10_total0 is then drawn from its hierarchy, so the
+##           level is a nuisance common to both models that widens the
+##           predictive and costs power.
+##   kfa<k>  the same cohort with the EARLIEST observation of each series
+##           retained, so the level is anchored and the held-out points test
+##           phase and shape. More power; a single early point carries some
+##           phase information, so it leaks a little. Neither mask is
+##           strictly better, which is why both are specified now rather
+##           than one being chosen after seeing an answer.
+##
+## These are built FROM entries 85 and 84 rather than typed out, so they
+## cannot differ from them in anything but the mask and the init file. The
+## order is fixed and the configs are APPENDED, so entries 1-85 keep their
+## positions. The init file is entry 85's or 84's own validated init: the
+## groupings do not change under a mask, so the shapes still match, and
+## these fits face the same start_a ~ 78 divergence trap that cost SLURM
+## 35763. Run them with WOCKFIT_CHAINS=8.
+local({
+    .cfgs <- list()
+    for (.mask in c("kfc", "kfa")) {
+        for (.k in 1:5) {
+            for (.src in c("pb_start13_sd13_nc768", "pb_start27_sd13_nc768")) {
+                .c <- CONFIGS[[.src]]
+                .c$data$hold_out <- sprintf("ho_%s%d",
+                                            if (.mask == "kfc") "coh" else "coha", .k)
+                .c$init_file <- sprintf("init-%s.rds", .src)
+                .nm <- sprintf("%s%d_%s", .mask, .k,
+                               sub("^pb_(start\\d+).*$", "\\1", .src))
+                .cfgs[[.nm]] <- .c
+            }
+        }
+    }
+    CONFIGS <<- c(CONFIGS, .cfgs)
+})
+
 # log_lik is needed for loo/waic but roughly triples the size of a stored fit.
 # Needed here since the whole point of this run is a loo comparison between
 # models -- this is also the first saved fit with it (see CLAUDE.md).
@@ -1228,8 +1278,8 @@ if (!is.null(cfg$chains) && cfg$chains != N_CHAINS) {
 #            mode does after sampling: same outputs, same names.
 # Chains share SEED and differ in chain_id, as in a multi-chain call.
 WOCKFIT_MODE <- Sys.getenv("WOCKFIT_MODE", "")
-if (!WOCKFIT_MODE %in% c("", "chain", "merge"))
-    stop("WOCKFIT_MODE must be unset, 'chain', or 'merge'")
+if (!WOCKFIT_MODE %in% c("", "chain", "merge", "data"))
+    stop("WOCKFIT_MODE must be unset, 'chain', 'merge', or 'data'")
 threads_per_chain <- as.integer(Sys.getenv("WOCKFIT_THREADS", "1"))
 if (is.na(threads_per_chain) || threads_per_chain < 1L)
     stop("WOCKFIT_THREADS must be a positive integer")
@@ -1295,8 +1345,35 @@ paras_df <- paras_df |>
                            .n_obs_series - pmin(2L, .n_obs_series - 3L)),
         ho_k3 = as.integer(.time_rank >
                            .n_obs_series - pmin(3L, .n_obs_series - 3L))) |>
-    ungroup() |>
-    select(-.n_obs_series, -.time_rank)
+    ungroup()
+
+## COHORT-LEVEL K-FOLD MASKS, ho_coh1..5 and ho_coha1..5, added 2026-12-11
+## for entries 86-105. The fold assignment is defined once in
+## `_scripts/kfold-cohort-folds.R` -- 5 folds, every cohort held out exactly
+## once, NO TRIAL LOSING TWO COHORTS IN ONE FOLD so entry 85 always keeps a
+## trial-mate of whatever it has to predict -- and sourced here rather than
+## copied, so the mask the fits use and the assignment the reader reports
+## cannot drift apart. `cohort_folds()` returns one row per cohort and does
+## not touch `paras_df`'s row order, so the group factor levels
+## archer_stan_data() derives are unchanged (see the rank()/arrange() note
+## above, and claude/gotchas.md).
+##
+##   ho_coh<k>   every observation of a fold-k cohort
+##   ho_coha<k>  the same, except each series keeps its EARLIEST observation,
+##               so its log10_total0 stays anchored
+source("../_scripts/kfold-cohort-folds.R", local = TRUE)
+.folds <- cohort_folds(paras_df)
+paras_df$.fold <- .folds$fold[match(paras_df$obs_error, .folds$obs_error)]
+stopifnot(!anyNA(paras_df$.fold))
+for (.k in seq_len(K_FOLDS)) {
+    paras_df[[sprintf("ho_coh%d", .k)]] <- as.integer(paras_df$.fold == .k)
+    paras_df[[sprintf("ho_coha%d", .k)]] <-
+        as.integer(paras_df$.fold == .k & paras_df$.time_rank > 1L)
+}
+rm(.folds, .k)
+
+paras_df <- paras_df |>
+    select(-.n_obs_series, -.time_rank, -.fold)
 
 ## modifyList, not c(): do.call() with a duplicated argument name takes the
 ## FIRST, so splicing cfg$data onto this list could never override a grouping
@@ -1345,11 +1422,26 @@ cat(sprintf("  cycle_length in (%g, %g), prior centred at %.2f h, sd_bs_cl %g\n"
             d$min_cl, d$max_cl,
             d$min_cl + (d$max_cl - d$min_cl) * inv_logit(d$mean_logit_cl),
             d$sd_bs_cl))
+if (!is.null(d$hold_out))
+    cat(sprintf("  hold_out: %d of %d observations masked (%.1f%%), %d series fully masked\n",
+                sum(d$hold_out), length(d$hold_out),
+                100 * mean(d$hold_out), sum(tapply(d$hold_out,
+                    rep(seq_len(d$n_ts), d$n_obs), function(v) all(v == 1))))) 
 
 
 # ------------------------------------------------------------------------ #
 # Fit
 # ------------------------------------------------------------------------ #
+
+## WOCKFIT_MODE=data builds the data list, writes it and stops before any
+## sampling. Added 2026-12-11 so a new config -- the cohort k-fold masks,
+## entries 86-105 -- can be checked against the driver that will actually
+## run it instead of against a copy of its data-building code.
+if (WOCKFIT_MODE == "data") {
+    write_rds(d, sprintf("wock-data-%s.rds", cfg_name))
+    cat("\ndata mode: wrote wock-data-", cfg_name, ".rds; not sampling\n", sep = "")
+    quit(save = "no")
+}
 
 chain_path <- function(k) sprintf("wock-chain-%s-%d.rds", cfg_name, k)
 

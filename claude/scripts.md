@@ -521,6 +521,36 @@ numbers, and their saved outputs in `_data/` are tracked.
   reaches starts the old bound forbade. Output
   `_data/preflight-start-dist5-<date>.txt`.
 
+- `kfold-cohort-folds.R` — the cohort-level k-fold assignment, defined once
+  and sourced by `wockner-fit.R` so the mask the fits use and the assignment
+  the reader reports cannot drift. 5 folds, every one of the 27 trial x
+  cohort groups held out exactly once, and **no trial losing two cohorts in
+  one fold**, so entry 85 always keeps a trial-mate of whatever it must
+  predict; folds are balanced on observation count, deterministic, no seed.
+  Run directly it prints the assignment and its balance and writes
+  `_data/kfold-cohort-folds.csv`. Output
+  `_data/kfold-cohort-folds-<date>.txt`.
+- `preflight-kfold-cohort.R` — checks entries 86-105 before any of them
+  runs, against the DRIVER (`WOCKFIT_MODE=data`) rather than a copy of its
+  code: that the 20 configs sit at 86-105 and entries 78/83/84/85 have not
+  moved; that the whole-cohort masks partition the 1130 observations and
+  each anchored mask is its whole-cohort mask minus one point per series;
+  that a masked data list differs from its unmasked parent in `hold_out`
+  and nothing else; which trial goes dark in each fold; and that all 8
+  jittered inits give a finite log_prob on the masked data. Output
+  `_data/preflight-kfold-cohort-<date>.txt`.
+- `submit-kfold-cohort.sh` — submits the k-fold: `kfc` (entries 86-95,
+  whole cohort), `kfa` (96-105, first point of each series kept) or `both`
+  (kfa queued behind kfc). 64 CPUs and 64 GB per task at `%2`, which is
+  exactly the half-node budget; seed 20261209 and suffix
+  `-pinned-s20261209`. Prints the sbatch line it uses.
+- `read-kfold-cohort.R` — scores the k-fold. The gate for all 10 fold fits
+  per mask, then each held-out observation's log predictive density from
+  the fold fitted without its whole cohort, summed and paired between
+  entries 84 and 85, **split into the 22 cohorts that can discriminate the
+  two models and the 5 single-cohort trials that cannot**, then cohort by
+  cohort. `KFOLD_SUFFIX` and `KFOLD_MASKS` select which fits to read.
+  Output `_data/read-kfold-cohort-<date>.txt`.
 - `read-83-85.R` — **the current reader for the start-location ladder**,
   superseding `read-83-84.R`. Entries 78, 83, 85 and 84 (the reseeds, suffix
   `-pinned-s20261209`) read together: the convergence gate with each fit's

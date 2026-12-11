@@ -1,0 +1,73 @@
+COHORT-LEVEL K-FOLD ASSIGNMENT FOR ENTRIES 84 AND 85
+Generated 2026-12-11 11:41 by _scripts/kfold-cohort-folds.R
+================================================================================================================================== 
+
+1. THE ASSIGNMENT. Cells: the trial x cohort group; its trial; the
+   fold that holds it out; how many series and observations it
+   holds; how many cohorts its trial has; and whether the fold can
+   discriminate entry 84 from entry 85 for this cohort, which it
+   can only do when the trial has another cohort left in training.
+
+   cohort                     trial                 fold   series   obs   trial cohorts   discriminating
+   DSMOZ_2.CH1                DSMOZ_2                   1        7    41               1   NO
+   Mefloquine.CH3             Mefloquine                1        8    42               3   yes
+   OZ439/DSM265.CH2           OZ439/DSM265              1        5    30               2   yes
+   Piperaquine.CH2            Piperaquine               1        7    52               4   yes
+   SJ733IBSMCS.CH2            SJ733IBSMCS               1        7    53               3   yes
+   ACT451840.CH1              ACT451840                 2        8    45               1   NO
+   Mefloquine.CH2             Mefloquine                2        8    56               3   yes
+   Piperaquine.CH3A           Piperaquine               2        6    46               4   yes
+   SJ733IBSMCS.CH1            SJ733IBSMCS               2        7    51               3   yes
+   DSM265.CH2                 DSM265                    3        4    25               2   yes
+   EFITA_OZGAM.CH2            EFITA_OZGAM               3        4    31               3   yes
+   KAE609.CH1                 KAE609                    3        8    55               1   NO
+   OZ439.CH1                  OZ439                     3        8    40               3   yes
+   OZ439/DSM265.CH1           OZ439/DSM265              3        8    46               2   yes
+   Piperaquine.CH3B           Piperaquine               3        6    33               4   yes
+   SJ733IBSMCS.CH2B           SJ733IBSMCS               3        2    14               3   yes
+   DSM265.CH1                 DSM265                    4        5    32               2   yes
+   EFITA_OZGAM.CH1            EFITA_OZGAM               4        6    35               3   yes
+   MMV048_PartB.CH1           MMV048_PartB              4        7    56               2   yes
+   MMV048_PIB.CH1             MMV048_PIB                4        6    34               1   NO
+   OZ439.CH2                  OZ439                     4        8    40               3   yes
+   Piperaquine.CH1            Piperaquine               4        5    29               4   yes
+   EFITA_OZGAM.CH3            EFITA_OZGAM               5        7    53               3   yes
+   Ferroquine.CH1             Ferroquine                5        8    61               1   NO
+   Mefloquine.CH1             Mefloquine                5        6    34               3   yes
+   MMV048_PartB.CH2           MMV048_PartB              5        8    60               2   yes
+   OZ439.CH3                  OZ439                     5        8    36               3   yes
+
+2. BALANCE. Cells: per fold, the cohorts, series and observations
+   held out, and how many of those cohorts are discriminating.
+
+   fold   cohorts   series    obs   discriminating cohorts   obs in them
+      1         5       34    218                        4           177
+      2         4       29    198                        3           153
+      3         7       40    244                        6           189
+      4         6       37    226                        5           192
+      5         5       37    244                        4           183
+
+   total       27      177   1130                       22           894
+   observation spread across folds: 198 to 244
+
+3. RULE 2 CHECK: no trial loses two cohorts in one fold.
+   max cohorts of one trial in one fold: 1 (must be 1)
+
+   trial                      cohorts   folds used
+   ACT451840                        1   2
+   DSM265                           2   3 4
+   DSMOZ_2                          1   1
+   EFITA_OZGAM                      3   3 4 5
+   Ferroquine                       1   5
+   KAE609                           1   3
+   Mefloquine                       3   1 2 5
+   MMV048_PartB                     2   4 5
+   MMV048_PIB                       1   4
+   OZ439                            3   3 4 5
+   OZ439/DSM265                     2   1 3
+   Piperaquine                      4   1 2 3 4
+   SJ733IBSMCS                      3   1 2 3
+
+wrote _data/kfold-cohort-folds.csv
+
+DONE

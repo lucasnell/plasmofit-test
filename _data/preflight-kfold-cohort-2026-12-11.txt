@@ -1,0 +1,118 @@
+PREFLIGHT: COHORT-LEVEL K-FOLD FOR ENTRIES 84 AND 85
+Generated 2026-12-11 11:46 by _scripts/preflight-kfold-cohort.R
+================================================================================================================================================================ 
+
+1. THE INDEX MAP. An array index means the config's POSITION, so a new
+   config inserted rather than appended would silently re-point every
+   later index. Cells: the index, the config name the DRIVER reported
+   at it, the name this script expected, and whether they agree.
+
+   index   driver said                 expected                    ok
+      78   pb_t0series_sd13_nc768      pb_t0series_sd13_nc768      yes
+      83   pb_start1_sd13_nc768        pb_start1_sd13_nc768        yes
+      84   pb_start27_sd13_nc768       pb_start27_sd13_nc768       yes
+      85   pb_start13_sd13_nc768       pb_start13_sd13_nc768       yes
+      86   kfc1_start13                kfc1_start13                yes
+      87   kfc1_start27                kfc1_start27                yes
+      88   kfc2_start13                kfc2_start13                yes
+      89   kfc2_start27                kfc2_start27                yes
+      90   kfc3_start13                kfc3_start13                yes
+      91   kfc3_start27                kfc3_start27                yes
+      92   kfc4_start13                kfc4_start13                yes
+      93   kfc4_start27                kfc4_start27                yes
+      94   kfc5_start13                kfc5_start13                yes
+      95   kfc5_start27                kfc5_start27                yes
+      96   kfa1_start13                kfa1_start13                yes
+      97   kfa1_start27                kfa1_start27                yes
+      98   kfa2_start13                kfa2_start13                yes
+      99   kfa2_start27                kfa2_start27                yes
+     100   kfa3_start13                kfa3_start13                yes
+     101   kfa3_start27                kfa3_start27                yes
+     102   kfa4_start13                kfa4_start13                yes
+     103   kfa4_start27                kfa4_start27                yes
+     104   kfa5_start13                kfa5_start13                yes
+     105   kfa5_start27                kfa5_start27                yes
+
+   all 24 indices resolve as expected: YES
+
+2. THE MASKS. Cells: per fold, observations held out by the
+   whole-cohort mask and by the anchored mask, the difference (which
+   must equal the number of series in the fold, one anchor each), and
+   how many series keep nothing at all.
+
+   fold   whole-cohort   anchored   difference   series in fold   fully masked series
+      1            218        184           34               34                   34
+      2            198        169           29               29                   29
+      3            244        204           40               40                   40
+      4            226        189           37               37                   37
+      5            244        207           37               37                   37
+
+   total held out over the 5 whole-cohort folds: 1130 (must be 1130)
+   every observation held out exactly once: YES (min 1, max 1)
+
+3. GROUPINGS UNDER A MASK. A mask is per observation and must not
+   change which group anything belongs to, or the saved inits would not
+   fit and the fold fits would not be comparable to the full-data ones.
+   Cells: for each new config, whether every grouping vector and count
+   is identical to its unmasked parent (entry 85 for start13, entry 84
+   for start27), and whether the two lists differ in NOTHING but
+   hold_out.
+
+   config               parent   groupings identical   fields differing
+   kfc1_start13             85   yes                   hold_out
+   kfc1_start27             84   yes                   hold_out
+   kfc2_start13             85   yes                   hold_out
+   kfc2_start27             84   yes                   hold_out
+   kfc3_start13             85   yes                   hold_out
+   kfc3_start27             84   yes                   hold_out
+   kfc4_start13             85   yes                   hold_out
+   kfc4_start27             84   yes                   hold_out
+   kfc5_start13             85   yes                   hold_out
+   kfc5_start27             84   yes                   hold_out
+   kfa1_start13             85   yes                   hold_out
+   kfa1_start27             84   yes                   hold_out
+   kfa2_start13             85   yes                   hold_out
+   kfa2_start27             84   yes                   hold_out
+   kfa3_start13             85   yes                   hold_out
+   kfa3_start27             84   yes                   hold_out
+   kfa4_start13             85   yes                   hold_out
+   kfa4_start27             84   yes                   hold_out
+   kfa5_start13             85   yes                   hold_out
+   kfa5_start27             84   yes                   hold_out
+
+4. TRIALS THAT LOSE ALL THEIR DATA IN A FOLD. `grp_sd` is the trial,
+   so a trial with no retained observation has its `sd_iRBC` drawn from
+   the prior. This happens exactly for the five SINGLE-COHORT trials,
+   and those are the cohorts that cannot discriminate entry 84 from
+   entry 85, since both models then fall back on the hyperprior for the
+   held-out start. Cells: the fold, and the trial index that goes dark.
+
+   fold 1: grp_sd groups with nothing retained: 11 | single-cohort cohorts held out: DSMOZ_2.CH1
+   fold 2: grp_sd groups with nothing retained: 6 | single-cohort cohorts held out: ACT451840.CH1
+   fold 3: grp_sd groups with nothing retained: 10 | single-cohort cohorts held out: KAE609.CH1
+   fold 4: grp_sd groups with nothing retained: 7 | single-cohort cohorts held out: MMV048_PIB.CH1
+   fold 5: grp_sd groups with nothing retained: 5 | single-cohort cohorts held out: Ferroquine.CH1
+
+5. THE INITS ON MASKED DATA. `_scripts/make-init-fn.R`'s jitter is
+   applied for chains 1-8 and log_prob evaluated at each, on the MASKED
+   data list the fold will actually use. Every one must be finite, or
+   the chain dies at iteration 0 as 7 of 8 did in SLURM 35763. Cells:
+   the config, how many of 8 inits give a finite log_prob, and the
+   range of those values.
+
+   config               init file                               chains ok   log_prob range
+   kfc1_start13         init-pb_start13_sd13_nc768.rds                8/8   -589.1 to -248.3
+   kfc1_start27         init-pb_start27_sd13_nc768.rds                8/8   -421.1 to -218.2
+   kfa1_start13         init-pb_start13_sd13_nc768.rds                8/8   -615.6 to -272.5
+   kfa1_start27         init-pb_start27_sd13_nc768.rds                8/8   -447.0 to -241.1
+   kfc5_start13         init-pb_start13_sd13_nc768.rds                8/8   -513.8 to -233.4
+   kfc5_start27         init-pb_start27_sd13_nc768.rds                8/8   -380.1 to -221.7
+
+   (only 6 of the 20 are checked: the inits depend on the config's
+   start grouping and on the mask only through the likelihood, so one
+   fold of each mask and model plus the last whole-cohort fold covers
+   every distinct shape.)
+
+removed this script's throwaway data lists
+
+DONE

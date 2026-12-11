@@ -9932,3 +9932,72 @@ answerable now. `sigma_start_m` has a half-normal(0, 0.5) prior, median
 0.337, mean 0.399. The posteriors are 0.711 [0.488, 1.047] (85) and 0.835
 [0.629, 1.108] (84): both lower bounds sit above the prior median, so the
 data push the between-group spread up against a prior pulling it down.
+
+### The cohort-level k-fold, built (2026-12-11)
+
+Lucas: "set up the k-fold by cohort for 84 and 85". Built and preflighted,
+not yet submitted. `_scripts/kfold-cohort-folds.R` (the assignment),
+entries 86-105 of `_scripts/wockner-fit.R` (the masks),
+`_scripts/preflight-kfold-cohort.R`, `_scripts/submit-kfold-cohort.sh`,
+`_scripts/read-kfold-cohort.R`.
+
+**The assignment**, fixed before any fit runs. 5 folds over the 27 trial ×
+cohort groups; every cohort held out exactly once; **no trial may lose two
+cohorts in one fold**, since otherwise entry 85's trial-level start loses
+the very information the comparison is about. The largest trial has 4
+cohorts, so 5 folds is the smallest number that can always satisfy that.
+Subject to those, folds are balanced on observation count by taking trials
+in decreasing cohort count and sending each cohort to the eligible fold
+holding fewest observations; ties break on fold number, so there is no
+seed. Cells: observations and cohorts held out by each fold, and how many
+of those cohorts are in multi-cohort trials.
+
+| fold | cohorts | series | obs | discriminating cohorts | obs in them |
+|---|---|---|---|---|---|
+| 1 | 5 | 34 | 218 | 4 | 177 |
+| 2 | 4 | 29 | 198 | 3 | 153 |
+| 3 | 7 | 40 | 244 | 6 | 189 |
+| 4 | 6 | 37 | 226 | 5 | 192 |
+| 5 | 5 | 37 | 244 | 4 | 183 |
+| **total** | **27** | **177** | **1130** | **22** | **894** |
+
+**Five cohorts cannot discriminate the two models and are scored
+separately.** DSMOZ_2, KAE609, ACT451840, MMV048_PIB and Ferroquine are
+their trial's only cohort, so holding one out removes the whole trial and
+entries 84 and 85 both fall back on the hyperprior. The preflight confirms
+this is exactly where a `grp_sd` trial group loses all its data: one per
+fold, and the one expected.
+
+**Two masks, both specified now**, as Design A ran both its fractions, so
+neither can be chosen after seeing an answer. `kfc` (entries 86-95) holds
+out every observation of the cohort — the honest "predict a cohort you have
+never seen", at the cost that each held-out series' `log10_total0` then
+comes from its hierarchy and widens the predictive for both models. `kfa`
+(96-105) keeps the earliest observation of each series, so the level is
+anchored and the held-out points test phase and shape — more power, and one
+early point leaks a little phase. Neither is strictly better.
+
+**What the preflight establishes**, all against the driver itself through a
+new `WOCKFIT_MODE=data` rather than a copy of its data-building code
+(`_data/preflight-kfold-cohort-2026-12-11.txt`): entries 78, 83, 84 and 85
+still resolve at their old array indices and the 20 new configs at 86-105,
+because the configs are APPENDED and derived from entries 85 and 84 rather
+than typed out; the five whole-cohort masks partition the 1130 observations
+exactly once (min 1, max 1); each anchored mask is its whole-cohort mask
+minus exactly one point per series in the fold; a masked data list differs
+from its unmasked parent in `hold_out` and nothing else, groupings
+included, so the saved inits still fit and the fold fits stay comparable to
+the full-data ones; and all 8 jittered inits give a finite `log_prob` on
+masked data for both models and both masks.
+
+**What it does not establish.** Nothing above samples. With a cohort held
+out, entry 84's `z_start_m` for that group has no data and is drawn from
+its prior — a funnel the sampler may or may not handle. The reader applies
+the gate per fold and drops any fold that fails, but several failures would
+make a mask unusable. This is a different risk from the 2026-12-09 init bug,
+which is fixed and revalidated here.
+
+**Cost.** 10 fits per mask at 64 CPUs and 64 GB each, `%2` (exactly the
+half-node budget, since the 3-at-once exception ended with SLURM 35767):
+about 63 h of fit time and 32 h of wall time per mask, from the full-data
+fits' 3.84 h (entry 85) and 8.81 h (entry 84).

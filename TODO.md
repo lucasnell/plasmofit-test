@@ -9,7 +9,67 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-Nothing. `squeue -u lan68` empty 2026-12-11.
+Nothing of ours. `squeue` 2026-12-11: zc527 has 35791_1 on 32 CPUs, so the
+node is 32/256 allocated and our half-node budget of 128 CPUs is free.
+
+## READY TO SUBMIT: the cohort-level k-fold for entries 84 and 85
+
+Built and preflighted 2026-12-11, not submitted. **This is the test that
+settles 84 against 85**, and the reason the +18.24 elpd does not: see the
+item below and `claude/findings.md`, "Why the +18.24 of 84 over 85 is not
+enough to choose between them".
+
+    bash _scripts/submit-kfold-cohort.sh kfc     # entries 86-95,  ~32 h wall
+    bash _scripts/submit-kfold-cohort.sh kfa     # entries 96-105, ~32 h wall
+    bash _scripts/submit-kfold-cohort.sh both    # kfa queued behind kfc
+
+Each submits `--array=<range>%2 --cpus-per-task=64 --mem=64G
+--export=ALL,WOCKFIT_CHAINS=8,WOCKFIT_SEED=20261209,WOCKFIT_SUFFIX=-pinned-s20261209`.
+**`%2` is exactly the half-node budget** (2 x 64 = 128 CPUs); the 3-at-once
+exception ended with SLURM 35767 and raising it needs a fresh one.
+
+**The design, fixed before anything runs.** 5 folds over the 27 trial x
+cohort groups, every cohort held out exactly once, **no trial losing two
+cohorts in one fold** so entry 85 always keeps a trial-mate of whatever it
+has to predict (`_scripts/kfold-cohort-folds.R`,
+`_data/kfold-cohort-folds-2026-12-11.txt`). Folds hold 198 to 244 of the
+1130 observations. Two masks, both specified now so neither can be chosen
+after seeing an answer:
+
+| mask | entries | what is held out | the question | the cost |
+|---|---|---|---|---|
+| `kfc` | 86-95 | every observation of the cohort | predict a cohort never seen | each held-out series' `log10_total0` comes from its hierarchy, which widens the predictive for both models and costs power |
+| `kfa` | 96-105 | the same, minus the EARLIEST point of each series | predict a new cohort's trajectory given one reading | more power; one early point leaks a little phase |
+
+**Five cohorts cannot discriminate** -- DSMOZ_2, KAE609, ACT451840,
+MMV048_PIB and Ferroquine are their trial's only cohort, so holding one out
+removes the whole trial and both models fall back on the hyperprior. The
+headline is the 22 cohorts in multi-cohort trials, 894 observations; the
+other 236 are reported beside them. `_scripts/read-kfold-cohort.R` makes
+that split and applies the gate per fold, excluding any fold that fails it.
+
+**Preflighted** (`_scripts/preflight-kfold-cohort.R`,
+`_data/preflight-kfold-cohort-2026-12-11.txt`), all against the driver in
+the new `WOCKFIT_MODE=data` rather than a copy of its code: entries 78, 83,
+84 and 85 still sit at their old indices and the 20 new configs at 86-105;
+the whole-cohort masks partition the 1130 exactly once; each masked data
+list differs from its unmasked parent in `hold_out` and NOTHING else, so
+the saved inits still fit; exactly one trial goes dark per fold and it is
+the expected single-cohort one; and all 8 jittered inits give a finite
+`log_prob` on masked data for both models and both masks.
+
+**What is NOT checked, and is the thing to watch.** Nothing here samples.
+With a cohort held out, entry 84's `z_start_m` for that group has no data
+and is drawn from its prior, which is a funnel the sampler may or may not
+handle; a fold that fails the gate is detected by the reader and dropped,
+but if several fail the mask is not usable. The 2026-12-09 failure mode was
+different (bad inits, now fixed and revalidated here), so this is a new
+risk, not that one.
+
+- [ ] **Submit it.** `kfc` first; `kfa` adds the power if `kfc` comes back
+      inside 2 se.
+- [ ] **Read it** with `Rscript --vanilla _scripts/read-kfold-cohort.R >
+      _data/read-kfold-cohort-<date>.txt` (defaults to the suffix above).
 
 ## Just landed: SLURM 35767, all three reseeds PASS the gate (2026-12-11)
 
