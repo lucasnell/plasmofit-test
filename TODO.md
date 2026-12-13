@@ -29,6 +29,18 @@ entry 85 reports is prior-driven and has to be quoted with this
 sensitivity beside it; the 83 -> 85 -> 84 contrasts are unaffected either
 way, since all three share the prior.
 
+**SLURM 35888, task 2, submitted 2026-12-13.** The entry-85 recovery
+PILOT: truth 41.4 h, replicate 1, `RECOV_MODEL=start13`,
+`WOCKFIT_SCRIPT=_scripts/recovery-expensive.R`, 8 pinned chains, 64 CPUs.
+Expect ~6 h. Confirmed at launch: the log reads `model start13`, and chain
+2 reached `Iteration: 1 / 1700` after rejecting one random initial value.
+Check mode passed first -- Stan accepts the data at **210 free parameters**,
+which is entry 85's dof, and the `cycle_length` prior is within 1.205x of
+flat over 35.5-49.5 h.
+
+Together the two running jobs are 2 x 64 = 128 CPUs, exactly the half-node
+budget; zc527 holds 32 more.
+
 ## NEXT UP: the expensive arm at entry 85
 
 Lucas, 2026-12-13: "reseed the expensive arm at entry 85". Built, pilot
@@ -52,6 +64,32 @@ parameterisation. Whether the sampler flows back to the good region rather
 than running off below 1 is an empirical question -- entry 83 put 99.8% of
 draws below 1 on the real data when there was no per-group location to
 carry the shift.
+
+**AN EARLY AND ACCIDENTAL READ ON THE PILOT'S QUESTION.** On 2026-12-13 I
+ran the check with `RECOV_MODE=check`, which is not the variable the script
+reads (`WOCKFIT_MODE`), so it defaulted to CHAIN mode and ran chain 1 of
+task 2 to completion on the login node -- 1 h 52 m, outside SLURM. My
+mistake. The chain file was DELETED rather than reused, because its
+provenance differed from the seven pinned siblings it would have merged
+with, and reusing it would have saved no wall time. But it was read first,
+and on every axis the pilot is meant to test it is encouraging. Cells: one
+chain, 1000 retained draws, truth 41.4 h.
+
+| quantity | this chain | for comparison |
+|---|---|---|
+| `lp__` | **−457.4** | entry 78's good chains ~−453, its boundary chains ~−1195 |
+| `start_a` | 1.173, **10.7%** of draws below 1 | the boundary mode sits at 1.007; entry 83 on real data put 99.8% below 1 |
+| `start_b` | 2.737 | truth 3.1890 |
+| `sigma_start_m` | **0.0526** [0.0017, 0.1537] | **TRUTH 0** |
+| 13 trial `start_mean_h` | 7.09 to 7.35 h, sd 0.082 | no between-trial structure in the generator |
+| `cycle_length` | 41.878, bias **+0.478 h** | entry 78's good-mode bias at this truth: +0.143 h, mean over 7 replicates (sd 0.205) |
+
+So entry 85 did NOT fall into the boundary mode and did NOT manufacture
+between-trial spread that is not in the truth -- `sigma_start_m` correctly
+sits against zero and the 13 trial means span 0.26 h. **The one number to
+watch is the bias**: +0.478 h is 1.6 replicate-sd above entry 78's mean,
+on ONE chain of ONE replicate, which is not a comparison. It is flagged,
+not concluded.
 
 - [ ] **PILOT ONE REPLICATE BEFORE COMMITTING 16.** Task 2 is truth 41.4 h,
       replicate 1 -- the truth where we beat the sine-wave eleven times
