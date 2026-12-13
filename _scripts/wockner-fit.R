@@ -1189,6 +1189,34 @@ local({
     CONFIGS <<- c(CONFIGS, .cfgs)
 })
 
+## ---- 106: THE `sd_start_m` SENSITIVITY ON ENTRY 85 ---------------------
+## (Lucas, 2026-12-13.) Entry 85 with the prior on the start LOCATION
+## relaxed from sd 1 to sd 2, and nothing else changed.
+##
+## WHY. `mu_start_m[1] ~ normal(mean_start_m, sd_start_m)` is in EVERY
+## `start_dist` 5 fit -- 83, 85 and 84 alike -- at `mean_start_m` =
+## logit(0.25) and `sd_start_m` = 1, which is a 95% prior interval of about
+## 1.1 to 16.9 h for the overall mean starting age. It does NOT touch the
+## 83 -> 85 -> 84 contrasts, which share it exactly, so it was never a
+## threat to the k-fold verdict; it touches the ABSOLUTE start location
+## entry 85 reports, and that is a number a reader will ask about.
+##
+## WHY WIDER AND NOT TIGHTER. The question is whether the posterior is
+## prior-driven. Relaxing to sd 2 gives a 95% prior interval of roughly
+## 0.16 to 22.7 h, essentially the whole window; if the posterior does not
+## move, the data are what is holding the location. A TIGHTER prior moving
+## the posterior would show only that a tight prior is tight, which is not
+## the same question. One fit, one direction, fixed before it runs.
+##
+## The init is entry 85's own validated point: the prior change does not
+## alter any parameter's shape.
+CONFIGS$pb_start13_sdm2_sd13_nc768 <- local({
+    .c <- CONFIGS[["pb_start13_sd13_nc768"]]
+    .c$data$sd_start_m <- 2
+    .c$init_file <- "init-pb_start13_sd13_nc768.rds"
+    .c
+})
+
 # log_lik is needed for loo/waic but roughly triples the size of a stored fit.
 # Needed here since the whole point of this run is a loo comparison between
 # models -- this is also the first saved fit with it (see CLAUDE.md).

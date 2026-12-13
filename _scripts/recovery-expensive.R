@@ -105,8 +105,42 @@ cell <- task_cell(TASK)
 ## read is built from.
 INIT <- Sys.getenv("RECOV_INIT", "random")
 stopifnot(INIT %in% c("random", "interior"))
-TOK  <- sprintf("%s-%s%s", cell_token(cell), PRIOR,
-                if (INIT == "interior") "-init" else "")
+
+## RECOV_MODEL picks WHICH MODEL is fitted to the simulated data, added
+## 2026-12-13 after the cohort k-fold made entry 85 the model (SLURM 35792;
+## `claude/findings.md`, "The cohort-level k-fold: ENTRY 85 IS KEPT").
+##
+##   start1   entry 78's: `start_dist` 1, one shared Beta start with
+##            `start_alpha >= 1`. Everything already on disk is this.
+##   start13  entry 85's: `start_dist` 5, the start LOCATION hierarchical
+##            over `grp_start = "trial"` (13 groups) and `start_alpha`
+##            FREE BELOW 1.
+##
+## WHY IT MIGHT FIX WHAT INTERIOR INITS DID NOT. The gate failure here is a
+## second mode at the start family's LOWER BOUNDARY -- `start_a` pressed to
+## its limit of 1, a near-uniform inoculum, ~47.8 h and `R` ~34 against a
+## true 15.8, 750 log units down (`findings.md`, "CORRECTED 2026-12-07: the
+## gate failure is a boundary MODE, not an initialisation basin"). Entry
+## 85's `start_dist` 5 DROPS that bound, so the boundary the attractor sits
+## on does not exist in this parameterisation. Whether the sampler then
+## flows back to the good region is an empirical question, which is what
+## the one-replicate pilot is for -- not something to assume by running all
+## 16 tasks.
+##
+## WHAT IS MISSPECIFIED EITHER WAY, and must be said in any write-up: the
+## generator gives every simulated subject the SAME start, Beta(1.0510,
+## 3.1890) on [0, 24 h], so the TRUE `sigma_start_m` is ZERO and entry 85
+## is richer than the truth. The model is non-centred in `z_start_m`, which
+## is the parameterisation that handles a variance at zero, but a
+## hierarchical sd with a true value of 0 is still the harder case.
+MODEL <- Sys.getenv("RECOV_MODEL", "start1")
+stopifnot(MODEL %in% c("start1", "start13"))
+
+## The TOKEN carries the model as well as the init scheme, so nothing
+## written here can overwrite the entry-78 run already on disk.
+TOK  <- sprintf("%s-%s%s%s", cell_token(cell), PRIOR,
+                if (INIT == "interior") "-init" else "",
+                if (MODEL == "start13") "-m85" else "")
 fit_path   <- sprintf("%sfit-%s.rds", OUT, TOK)
 data_path  <- sprintf("%sdata-%s.rds", OUT, TOK)
 sum_path   <- sprintf("%ssum-%s.rds", OUT, TOK)
@@ -119,18 +153,23 @@ build <- function() {
                         abundance = "para", grp_init = "inoc",
                         grp_R = "trial", grp_cl = "trial", grp_sd = "trial",
                         grp_t0 = "id", sd_log10_total0 = 1, n_c = 768L,
-                        start_dist = 1L, start_window = 24,
+                        start_window = 24,
                         start_shape_cap = 14, center_cl = 0L,
                         anchor_log10_total0 = rep(0, 177), sd_bs_total0 = 1,
                         calc_log_lik = 1L),
+                   if (MODEL == "start13")
+                       list(start_dist = 5L, grp_start = "trial")
+                   else list(start_dist = 1L),
                    prior_args))
     stopifnot(d$n_total_obs == 1130L, d$n_ts == 177L, d$n_grp_sd == 13L,
-              d$n_grp_t0 == 177L, d$n_c == 768L, d$start_dist == 1L)
+              d$n_grp_t0 == 177L, d$n_c == 768L,
+              d$start_dist == if (MODEL == "start13") 5L else 1L,
+              d$n_grp_start == if (MODEL == "start13") 13L else d$n_grp_init)
     list(d = d, gd = gd)
 }
 
-cat(sprintf("recovery-expensive: arm %s, task %d -> truth %.1f h, gen n_c %d, fit n_c 768, replicate %d, prior %s, init %s\n",
-            cell$arm, TASK, cell$cl, cell$gen_nc, cell$rep, PRIOR, INIT))
+cat(sprintf("recovery-expensive: arm %s, task %d -> truth %.1f h, gen n_c %d, fit n_c 768, replicate %d, prior %s, init %s, model %s\n",
+            cell$arm, TASK, cell$cl, cell$gen_nc, cell$rep, PRIOR, INIT, MODEL))
 
 if (MODE == "check") {
     b <- build(); d <- b$d

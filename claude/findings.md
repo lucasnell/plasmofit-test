@@ -10204,3 +10204,39 @@ against the published method from a diagnostic into a posterior.
 **One thing to settle before re-running it**: the expensive arm fits entry
 78's model, and entry 85 is now the model. Re-running at entry 85 is the
 honest comparison but is a different, larger job than reseeding what exists.
+
+### CORRECTION: the expensive arm's failure is NOT an init problem, and I said it was (2026-12-13)
+
+On 2026-12-13 I recommended reseeding the expensive arm with the
+validated-init machinery that fixed entries 83 and 84, on the grounds that
+its gate failure was "Stan's default `uniform(-2, 2)` init reaching the
+start-shape bound". **That is the superseded 2026-12-07 diagnosis.** The
+section "CORRECTED 2026-12-07: the gate failure is a boundary MODE, not an
+initialisation basin" withdrew it: `RECOV_INIT=interior` was built and run
+on task 13, and chains that START in the interior migrate to the boundary
+during warmup and stay there, 750 log units down, with the off-mode
+`start_a`, `start_b`, `cycle_length` and `R` identical to the random-init
+run. Initialising differently does not fix it, and I should not have
+proposed it.
+
+**What survives, and why reseeding at ENTRY 85 is a different proposal.**
+The boundary mode is both Beta shapes pressed toward their lower limit of
+1 — `start_a` 1.007 — giving a near-uniform inoculum. Entry 85 uses
+`start_dist` 5, which **drops `start_alpha`'s lower bound of 1 entirely**
+(settled 2026-12-08: Beta(a, b) is U-shaped only when BOTH shapes are below
+1, so `start_beta >= 1` is the whole biological requirement). The boundary
+the attractor sits on does not exist in entry 85's parameterisation.
+Whether the sampler then flows back to the good region instead of running
+off below 1 is an empirical question — entry 83's real-data fit put 99.8%
+of draws below 1 when there was no per-group location to carry the shift —
+so it is tested on ONE replicate before 16 tasks are committed.
+
+**What is misspecified either way, and must be stated in any write-up.**
+`_scripts/recovery-gen.R` gives every simulated subject the SAME start,
+Beta(1.0510, 3.1890) on [0, 24 h], so the TRUE `sigma_start_m` is ZERO and
+entry 85 is richer than the truth. The model is non-centred in
+`z_start_m`, which is the parameterisation that handles a variance at zero,
+but a hierarchical sd whose true value is 0 is the harder case, not the
+easier one. The alternative — regenerating with a known per-trial start
+spread so entry 85 is correctly specified — is a larger job and would
+break the pairing with the cheap arm's 200-replicate precision set.

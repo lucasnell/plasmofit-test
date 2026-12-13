@@ -9,7 +9,70 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-Nothing. `squeue -u lan68` empty 2026-12-13.
+**SLURM 35887, entry 106, submitted 2026-12-13.** The `sd_start_m`
+sensitivity on entry 85 (Lucas: "3 - do it"): entry 85 with the prior on
+the start LOCATION relaxed from sd 1 to sd 2 and NOTHING else changed --
+verified field by field against entry 85's data list, which differs in
+`sd_start_m` alone. Prior 95% interval for the overall mean start goes
+from 1.08-16.87 h to 0.16-22.65 h, essentially the whole window. Same
+seed and suffix as entry 85 (`-pinned-s20261209`), entry 85's own
+validated init, 64 CPUs. Expect ~4 h.
+
+Wider and not tighter on purpose: the question is whether the posterior is
+prior-driven, and if it does not move when the prior is relaxed the data
+are what hold the location. A tighter prior moving the posterior would
+show only that a tight prior is tight.
+
+**Read it against entry 85** on `cycle_length`, the 13 `start_mean_h`
+group means and elpd. If the location moves materially, the absolute start
+entry 85 reports is prior-driven and has to be quoted with this
+sensitivity beside it; the 83 -> 85 -> 84 contrasts are unaffected either
+way, since all three share the prior.
+
+## NEXT UP: the expensive arm at entry 85
+
+Lucas, 2026-12-13: "reseed the expensive arm at entry 85". Built, pilot
+not yet submitted -- `_scripts/recovery-expensive.R` gained
+`RECOV_MODEL=start1|start13`, with the token carrying `-m85` so nothing
+can overwrite the entry-78 run on disk.
+
+**FIRST, A CORRECTION TO MY OWN PROPOSAL.** I recommended this on the
+grounds that the arm's gate failure was an init problem. It is not --
+`claude/findings.md`, "CORRECTED 2026-12-13: the expensive arm's failure is
+NOT an init problem, and I said it was". `RECOV_INIT=interior` was already
+built and run, and chains that start in the interior migrate to the
+boundary during warmup anyway. **Initialising differently does not fix it.**
+
+**What makes entry 85 a different proposal, rather than the same fix
+twice.** The failure is a second mode with both Beta shapes pressed toward
+their lower limit of 1, a near-uniform inoculum, ~47.8 h and `R` ~34
+against a true 15.8, 750 log units down. Entry 85's `start_dist` 5 DROPS
+`start_alpha`'s lower bound, so that boundary does not exist in this
+parameterisation. Whether the sampler flows back to the good region rather
+than running off below 1 is an empirical question -- entry 83 put 99.8% of
+draws below 1 on the real data when there was no per-group location to
+carry the shift.
+
+- [ ] **PILOT ONE REPLICATE BEFORE COMMITTING 16.** Task 2 is truth 41.4 h,
+      replicate 1 -- the truth where we beat the sine-wave eleven times
+      over, and a task that failed at max R-hat 27.973 with 6 of 8 chains
+      good under entry 78. One fit, 64 CPUs, ~6 h:
+
+          sbatch --array=2 --cpus-per-task=64 --mem=64G \
+            --export=ALL,WOCKFIT_CHAINS=8,WOCKFIT_SCRIPT=_scripts/recovery-expensive.R,RECOV_MODEL=start13 \
+            _scripts/wockner-fit-pinned.sh
+
+      Pass means 8 of 8 chains inside the gate with no 750-unit outlier.
+      Only then is the full 16-task arm worth submitting.
+- [ ] **STATE THE MISSPECIFICATION IN ANY WRITE-UP.**
+      `_scripts/recovery-gen.R` gives every simulated subject the SAME
+      start, so the TRUE `sigma_start_m` is ZERO and entry 85 is richer
+      than the truth. The model is non-centred in `z_start_m`, the right
+      parameterisation for a variance at zero, but a hierarchical sd whose
+      true value is 0 is the harder case. Regenerating with a known
+      per-trial start spread would make entry 85 correctly specified; it is
+      a larger job and breaks the pairing with the cheap arm's
+      200-replicate precision set.
 
 ## SETTLED 2026-12-13: ENTRY 85 IS THE MODEL
 
