@@ -10141,3 +10141,66 @@ wins.** What that points at is a model neither rung implements -- one where
 the within-trial cohort spread is itself allowed to vary by trial, tight for
 Mefloquine and loose for OZ439. That is a new model and a new test, not a
 re-reading of this one.
+
+### A real-data elpd race against the sine-wave is the WRONG next test (2026-12-13)
+
+Lucas asked what exactly was left undone with the Wockner method, and
+whether the proposal was to combine all observations into a single
+sine-wave analysis. It was not, and the question exposes two problems with
+the proposal that are worth recording so nobody walks into them.
+
+**Their "overall" fit already pools all 1130 observations.** Nested random
+intercepts on `a`, cohort and subject-in-cohort, plus a random effect on
+the sine-wave PHASE at the cohort level. That is where 38.8 h
+(95% CI 38.3-39.2) comes from, and `_scripts/wockner-sinewave.R` already
+reproduces their Table 5 from it. There is nothing to add to the
+specification.
+
+**Problem 1: the two families do not model the same random variable.** Our
+likelihood is `normal_lpdf(log10(y + 1) | log10(yhat + 1), sd_iRBC[g])`;
+theirs is Gaussian on `log10(Y)`. Those differ by a Jacobian, and on these
+data the difference is not negligible: `para` runs from **1** to 109,759,
+and **290 of the 1130 observations are below 100**. Converting both to
+densities of `y` leaves a per-observation difference of `log((y+1)/y)`,
+which sums to **22.0 nats over the 1130, 20.4 of it from those 290**, with
+a single-observation maximum of 0.693 at y = 1 and 110 observations above
+0.05. **That is the same order as the −30.81 the cohort k-fold just used to
+choose a model**, so an elpd race between the families would be settled
+partly by transform bookkeeping. It is fixable -- put both on the density
+of `y` -- but it has to be done deliberately and stated.
+
+**Problem 2, which is the real one: prediction tests description, not the
+cycle length.** A sine wave with free period, amplitude and phase is a
+flexible descriptive curve, and their by-subject fit spends roughly four
+parameters on each of 177 subjects. Ours is a constrained mechanistic
+model. If theirs predicted held-out observations better it would say
+nothing about whether 38.8 h or 41.95 h is nearer the truth. The GOAL in
+`CLAUDE.md` already ranks these: prediction on held-out observations is one
+criterion, "recovery of a known truth in simulation is the stronger one".
+
+**And the recovery comparison is already built and already run.** On the
+same simulated datasets, bias in hours, estimate minus truth:
+
+| truth | ours (good-mode diagnostic) | sine-wave |
+|---|---|---|
+| 38.8 h | +0.167 | +0.169 |
+| 41.4 h | **+0.143** | **−1.618** |
+
+Eleven times better at 41.4 h, matched at 38.8. **It is blocked by one
+thing only: 1 of 16 expensive-arm fits passes the gate.** The diagnosis is
+explicit and is not about the model -- Stan's default `uniform(-2, 2)` init
+on the unconstrained scale reaches the start-shape lower bound, and 2
+chains of 8 settle in a near-uniform-start basin ~750 log units down and
+never leave.
+
+**That is the same failure we have already fixed.** The validated-init
+machinery (`_scripts/make-init-fn.R`, `_scripts/make-init-83-85.R`) took
+entries 83 and 84 from max R-hat 9.552 and 20.956 to 1.038 and 1.037 with
+zero divergences, by starting every chain from a validated interior point
+instead of Stan's default. Applying it to the expensive arm is worth more
+than any real-data elpd, and it turns the strongest result this project has
+against the published method from a diagnostic into a posterior.
+
+**One thing to settle before re-running it**: the expensive arm fits entry
+78's model, and entry 85 is now the model. Re-running at entry 85 is the
+honest comparison but is a different, larger job than reseeding what exists.
