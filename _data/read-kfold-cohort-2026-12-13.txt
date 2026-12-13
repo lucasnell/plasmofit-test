@@ -1,0 +1,128 @@
+THE COHORT-LEVEL K-FOLD: ENTRY 84 AGAINST ENTRY 85 ON HELD-OUT COHORTS
+Generated 2026-12-13 06:01 by _scripts/read-kfold-cohort.R   (fit suffix "-pinned-s20261209")
+========================================================================================================================================================================== 
+
+row map verified against wock-data-kfc1_start13-pinned-s20261209.rds: times agree to 1e-9 over all 1130 rows
+
+1. THE GATE, EVERY FOLD FIT. A fold that fails max R-hat < 1.05 is not
+   a posterior and its fold must not be scored; the summary below says
+   so rather than quietly averaging it in. Cells: max R-hat over every
+   monitored quantity; smallest bulk ESS; divergent transitions out of
+   8000; the spread of mean lp__ across the 8 chains; wall time of the
+   slowest chain in hours; and how many of the 1130 observations that
+   fold holds out.
+
+   mask  entry  fold   max R-hat      min ESS   divergent   lp__ spread   slowest (h)   held out
+   kfc     85     1      1.032 P          215           0           2.3          5.30        218
+   kfc     85     2      1.011 P          262           0           1.9          5.70        198
+   kfc     85     3      1.036 P          355           0           2.3          6.60        244
+   kfc     85     4      1.031 P          208           0           1.9          6.46        226
+   kfc     85     5      1.036 P          185           0           1.9          6.38        244
+   kfc     84     1      1.026 P          267           0           1.9          8.56        218
+   kfc     84     2      1.016 P          347           0           2.1         11.59        198
+   kfc     84     3      1.038 P          244           0           1.6          9.29        244
+   kfc     84     4      1.023 P          298           0           2.7         10.77        226
+   kfc     84     5      1.017 P          252           0           1.6          7.85        244
+
+   mask kfc: 10 of 10 fits present, 10 pass the gate
+
+2. THE COMPARISON. Cells: summed held-out log predictive density over
+   the observations named, in natural log units -- each observation
+   scored by the fold fitted WITHOUT its whole cohort. `84 - 85` is the
+   summed PAIRED difference over the same observations, with the
+   standard error of that paired difference (sqrt(n) times its sd),
+   positive favouring entry 84. The split is the one that matters: the
+   22 cohorts in multi-cohort trials can discriminate the two models,
+   the 5 single-cohort ones cannot, because holding one out removes its
+   whole trial and both models then use the hyperprior.
+   For reference, leave-one-OBSERVATION-out gives 84 - 85 = +18.24
+   (se 8.02) over all 1130.
+
+   MASK kfc (whole cohort held out)
+   subset                          obs    elpd 85     elpd 84     84 - 85       se   se units
+   all scored observations        1130    -1012.3     -1045.0      -32.79    14.80      2.2
+   22 discriminating cohorts       894     -833.3      -864.1      -30.81    14.78      2.1
+   5 single-cohort trials          236     -179.0      -181.0       -1.98     0.79      2.5
+
+3. COHORT BY COHORT, whole-cohort mask. Cells: each held-out cohort's
+   summed paired difference `84 - 85` in log units over its own
+   observations, positive favouring entry 84, with that cohort's
+   observation count, its trial's cohort count, and whether it can
+   discriminate. A per-cohort number has no standard error attached --
+   it is one draw of a noisy quantity, shown so that a result driven by
+   one cohort cannot hide inside a total.
+
+   MASK kfc
+   cohort                      fold    obs   trial cohorts   disc    84 - 85
+   Mefloquine.CH2                 2     56              3   yes       -27.16
+   Mefloquine.CH3                 1     42              3   yes       -16.90
+   Mefloquine.CH1                 5     34              3   yes        -9.44
+   Piperaquine.CH3A               2     46              4   yes        -4.05
+   Piperaquine.CH1                4     29              4   yes        -1.96
+   OZ439/DSM265.CH2               1     30              2   yes        -1.78
+   KAE609.CH1                     3     55              1   NO         -1.52
+   EFITA_OZGAM.CH2                3     31              3   yes        -1.51
+   OZ439/DSM265.CH1               3     46              2   yes        -1.17
+   Piperaquine.CH3B               3     33              4   yes        -1.02
+   EFITA_OZGAM.CH3                5     53              3   yes        -0.75
+   SJ733IBSMCS.CH2B               3     14              3   yes        -0.74
+   SJ733IBSMCS.CH1                2     51              3   yes        -0.70
+   MMV048_PartB.CH1               4     56              2   yes        -0.64
+   EFITA_OZGAM.CH1                4     35              3   yes        -0.63
+   MMV048_PIB.CH1                 4     34              1   NO         -0.53
+   OZ439.CH2                      4     40              3   yes        -0.46
+   DSM265.CH2                     3     25              2   yes        -0.35
+   ACT451840.CH1                  2     45              1   NO         -0.27
+   DSMOZ_2.CH1                    1     41              1   NO          0.06
+   MMV048_PartB.CH2               5     60              2   yes         0.15
+   Ferroquine.CH1                 5     61              1   NO          0.29
+   OZ439.CH1                      3     40              3   yes         1.00
+   DSM265.CH1                     4     32              2   yes         4.18
+   SJ733IBSMCS.CH2                1     53              3   yes         6.84
+   Piperaquine.CH2                1     52              4   yes        10.42
+   OZ439.CH3                      5     36              3   yes        15.87
+
+4. SENSITIVITY OF THE HEADLINE, which is NOT a re-decision. The
+   pre-registered statistic is row "22 discriminating cohorts" of
+   section 2 and the rule is applied to that and nothing else
+   (`TODO.md`, "THE DECISION RULE"). This section exists because a
+   paired total over 894 observations can be carried by one trial, and
+   that has to be visible rather than hidden. Cells: the headline
+   `84 - 85` recomputed with each TRIAL's discriminating cohorts left
+   out in turn, with its standard error over the observations that
+   remain, and the shift from the full headline. Sorted by shift.
+
+   MASK kfc -- headline -30.81 (se 14.78) over 894 observations
+
+   trial left out              its cohorts   its obs   its 84-85   headline without it        se   se units
+   OZ439                                3       116       16.41                -47.22     13.93      3.4
+   SJ733IBSMCS                          3       118        5.40                -36.20     14.15      2.6
+   DSM265                               2        57        3.83                -34.63     14.49      2.4
+   Piperaquine                          4       160        3.38                -34.19     13.68      2.5
+   MMV048_PartB                         2       116       -0.49                -30.31     14.31      2.1
+   EFITA_OZGAM                          3       119       -2.89                -27.92     14.60      1.9
+   OZ439/DSM265                         2        76       -2.95                -27.86     14.58      1.9
+   Mefloquine                           3       132      -53.50                 22.69     10.18      2.2
+
+   Mefloquine alone contributes -53.50 of the -30.81. Without it the
+   remaining 762 observations give +22.69 (se 10.18), 2.2 se -- the
+   OPPOSITE sign. This is reported, not acted on.
+
+5. THE VERDICT AGAINST THE PRE-REGISTERED RULE. The rule, committed
+   2026-12-11 before SLURM 35792 was submitted (`TODO.md`,
+   `claude/findings.md`): KEEP ENTRY 85 UNLESS ENTRY 84 BEATS IT BY
+   MORE THAN 2 SE OF THE PAIRED DIFFERENCE ON THE 22 DISCRIMINATING
+   COHORTS UNDER THE kfc MASK.
+
+   folds failing the gate: 0 of 10 (rule: 3+ for either model makes
+   the mask unusable)
+   84 - 85 on the 22 discriminating cohorts: -30.81 (se 14.78), 2.1 se
+   does entry 84 beat entry 85 by more than 2 se?  NO
+   VERDICT: KEEP ENTRY 85
+   kfa is run only if kfc lands INSIDE 2 se; it is at 2.1 se, so
+   kfa is NOT run.
+
+wrote _data/kfold-cohort-pointwise-2026-12-13.rds (pointwise held-out elpd,
+so any further sensitivity needs no re-reading of the fits)
+
+DONE

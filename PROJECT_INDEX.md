@@ -1,64 +1,64 @@
 # plasmofit — malaria within-host dynamics — index
 
-**Status as of 2026-12-11. THE PER-GROUP START LOCATION IS THE LIVE
-WORK, and its three fits are now posteriors.** Nothing is running. SLURM
-35767 finished 2026-12-10: entries 83, 85 and 84 (suffix
-`-pinned-s20261209`) all PASS the gate with ZERO divergences, after
-`_scripts/make-init-fn.R` fixed the init bug that lost SLURM 35763.
+**Status as of 2026-12-13. THE START-LOCATION QUESTION IS SETTLED:
+ENTRY 85 IS THE MODEL.** Nothing is running. SLURM 35792, the cohort-level
+k-fold, finished 2026-12-13 with 10 of 10 fits passing the gate and zero
+divergences, and the pre-registered rule keeps entry 85.
+
+> **The starting age distribution's LOCATION varies by TRIAL (13 groups),
+> not by trial x cohort (27). `cycle_length` 41.954 h, 95% interval
+> 41.562-42.280, against Wockner et al.'s 38.8 h [38.3, 39.2].**
 
 **What `start_dist` 5 is.** Package `bc71ddf`/`3e21293`: the Beta start on
 [0, 24 h] keeps its old-age shape but its LOCATION becomes hierarchical
 over a new grouping `grp_start`, and `start_alpha`'s lower bound of 1 is
 dropped. That bound was the package's choice, not biology's -- Beta(a, b)
 is U-shaped only when BOTH shapes are below 1 -- and it caps sd/mean rather
-than bounding the mean, so under it a cohort can shift later freely but not
-earlier. Freeing it needed `windowed_beta_starts()` fixed first: below
-a = 1 its 5-point rule left compartment 1 2.2% light at a = 0.7 and 23.6%
-at a = 0.3.
+than bounding the mean. Freeing it needed `windowed_beta_starts()` fixed
+first: below a = 1 its 5-point rule left compartment 1 2.2% light at
+a = 0.7 and 23.6% at a = 0.3.
 
 **The ladder, all four sharing entry 78's settings and differing only in
 the start.** An entry number is the config's POSITION in
 `_scripts/wockner-fit.R`'s `CONFIGS`. Cells: max R-hat over every monitored
-quantity against the 1.05 gate; `elpd_loo` difference from entry 78 as the
-summed PAIRED difference over 1130 observations with its own standard
-error, positive favouring the row; `cycle_length` the pooled scalar's
-posterior mean in hours. All over 8000 draws from 8 chains, no mode
-selection. `_data/read-83-85-2026-12-11.txt`.
+quantity against the 1.05 gate; the summed PAIRED `elpd_loo` difference
+from entry 78 over 1130 observations with its own standard error, positive
+favouring the row; `cycle_length` the pooled scalar's posterior mean in
+hours. All over 8000 draws from 8 chains, no mode selection.
+`_data/read-83-85-2026-12-11.txt`.
 
 | entry | config | start grouping | dof | traj | max R-hat | elpd vs 78 | `cycle_length` (h) |
 |---|---|---|---|---|---|---|---|
 | 78 | `pb_t0series_sd13_nc768` | `start_dist` 1, shapes flat on [1, 14] | 196 | 14 | 1.015 P | — | 41.358 |
 | 83 | `pb_start1_sd13_nc768` | `start_dist` 5, pooled | 196 | 14 | 1.038 P | +5.41 (se 2.88) | 40.652 |
-| 85 | `pb_start13_sd13_nc768` | `start_dist` 5, trial, 13 | 210 | 14 | 1.035 P | +85.32 (se 13.26) | 41.954 |
-| 84 | `pb_start27_sd13_nc768` | `start_dist` 5, trial x cohort, 27 | 224 | 27 | 1.037 P | **+103.57 (se 14.95)** | 42.025 |
+| **85** | `pb_start13_sd13_nc768` | `start_dist` 5, trial, 13 | 210 | 14 | 1.035 P | **+85.32 (se 13.26)** | **41.954** |
+| 84 | `pb_start27_sd13_nc768` | `start_dist` 5, trial x cohort, 27 | 224 | 27 | 1.037 P | +103.57 (se 14.95) | 42.025 |
 
-78 -> 83 is the parameterisation and the freed bound; 83 -> 85 is the
-trial-level hierarchy; 85 -> 84 is the cohort split at 14 further
-parameters, worth +18.24 elpd (se 8.02). Only 84 costs more to run,
-because only it cuts ACROSS `grp_init`.
+**Why entry 85 and not entry 84, which has the higher elpd.** PSIS-LOO puts
+84 ahead by +18.24 (se 8.02), and it cannot be trusted to: each of 84's 27
+start groups holds 14 to 61 observations, so leaving one out leaves 13 to
+60 behind to pin that group's start and the 14 extra parameters cost almost
+nothing. The cohort-level k-fold (SLURM 35792, entries 86-95) holds out a
+WHOLE COHORT, so entry 85 must predict it from its trial-mates and entry 84
+from the hyperprior. **The sign reverses: 84 - 85 = -30.81 (se 14.78) over
+the 894 observations of the 22 cohorts in multi-cohort trials.** The rule
+-- keep 85 unless 84 wins by more than 2 se -- was committed before the
+array was submitted. Mefloquine's three cohorts carry -53.50 of that total
+and the sign flips without them; that is recorded as a sensitivity, not
+acted on. `claude/findings.md`, "The cohort-level k-fold: ENTRY 85 IS
+KEPT".
 
-**What that says.** The per-group start LOCATION is the largest single
-gain in prediction this project has found, and the cohort level beats the
-trial level by 2.3 se. Freeing `start_alpha` below 1 buys nothing on its
-own (1.9 se): in the pooled rung 99.8% of draws sit below 1, but with a
-per-group location only 3.9% (84) and 5.5% (85) do, so the sub-1 shape was
+**What the ladder also says.** Freeing `start_alpha` below 1 buys nothing
+on its own (1.9 se): in the pooled rung 99.8% of draws sit below 1, but
+with a per-group location only 5.5% (85) do, so the sub-1 shape was
 standing in for the missing location. The spread is 86.5% between trials
-and 13.5% between cohorts within a trial, noise-corrected on the converged
-fit (`_scripts/decomp-85-vs-84.R`). **And `cycle_length` moves AWAY from
-Wockner et al.'s 38.8 h**: the one rung that moves toward it is the one
-that buys nothing. `claude/findings.md`, "The reseeds PASS: entries 83, 85
-and 84 are posteriors, and the hierarchy wins".
+and 13.5% between cohorts within a trial. **And `cycle_length` moves AWAY
+from Wockner et al.'s 38.8 h**: the one rung that moves toward it is the
+one that buys nothing.
 
-**The open items, in order** (Lucas, 2026-12-11). FIRST, decide 84 against
-85 -- and the +18.24 elpd does not do it, because leave-one-OBSERVATION-out
-barely charges for the 14 extra group parameters when each of 84's 27 start
-groups keeps 14 to 61 observations. K-fold leaving out whole cohorts or
-whole trials is the test that discriminates; recovery cannot be, because
-`_scripts/recovery-gen.R` puts no per-cohort start structure in the truth.
-THEN the real-data comparison against Wockner et al.: their method is
-already implemented, validated against their Table 5 and scored on
-simulated data, so what is missing is a common predictive score on the real
-1130 observations and a gate-passing simulation head-to-head. `TODO.md`.
+**The open items** are scoring Wockner et al.'s method on the real data,
+which is now the headline comparison, and an `sd_start_m` sensitivity on
+entry 85. `TODO.md`.
 
 **THE RECOVERY TEST is complete and written up** (`claude/findings.md`,
 `claude/recovery-test-map.md`), and is no longer the live work.
@@ -324,3 +324,5 @@ Append-only. Supersede a line with a new one rather than editing it.
 | 2026-10-23 | Single-unit follow-ups: refit all 480 datasets with the `cycle_length` prior centred at the truth (SLURM 32426); then a less synchronous truth (only `b_shape` lowered), production prior, all cells | The main study's 168 h / estimated posterior sat near the production prior (centred 48 h); these separate the prior's location from the likelihood, and test whether the `b_shape` and `n_c` costs depend on synchrony. Lucas |
 | 2026-10-18 | Correct the `n_c` elpd figure: 96 is 68.6 (se 9.7) behind 192 and 71.8 (se 13.2) behind 384 | The 2026-10-06 row and `CLAUDE.md` gave 71.8 against 192; recomputed from the saved LOO objects (`_scripts/nc-ladder-loo.R`, `_data/nc-ladder-loo-2026-10-18.txt`). The conclusion is unchanged |
 | 2026-10-19 | Correct the `log10_total0` elpd figure: widening the prior alone gains 102.6 (se 10.7) | The 2026-09-24 row and `CLAUDE.md` gave 104.7 (se 12.8), which is the inoculum-anchored prior's gain; recomputed from the saved LOO objects (`_scripts/total0-prior-loo.R`, `_data/total0-prior-loo-2026-10-19.txt`). The conclusion is unchanged |
+| 2026-12-11 | Pre-register the 84-vs-85 rule before submitting SLURM 35792: keep entry 85 unless entry 84 beats it by more than 2 se of the paired difference on the 22 discriminating cohorts under the `kfc` mask | PSIS-LOO cannot answer it -- each of 84's 27 start groups keeps 14 to 61 observations when one is dropped, so the finer grouping is nearly free. Entry 85 is the default on parsimony: 210 parameters against 224, 13 trajectories against 27, 3.84 h against 8.81 h. Lucas: "use your decision rule" |
+| 2026-12-13 | **Keep ENTRY 85: the start location varies by TRIAL, 13 groups, not by trial x cohort** | SLURM 35792, 10 of 10 folds pass the gate with zero divergences. Held out a whole cohort, 84 - 85 = -30.81 (se 14.78) over 894 observations -- the OPPOSITE sign to PSIS-LOO's +18.24 (se 8.02). Mefloquine carries -53.50 of it and the sign flips without that trial; recorded as a sensitivity, not acted on, since the statistic was fixed in advance. `kfa` not run, per the rule |

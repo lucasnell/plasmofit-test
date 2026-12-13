@@ -203,4 +203,77 @@ for (m in MASKS) {
     cat("\n")
 }
 
-cat("DONE\n")
+## ------------------------------------------- 4. how fragile is the total
+cat("4. SENSITIVITY OF THE HEADLINE, which is NOT a re-decision. The\n")
+cat("   pre-registered statistic is row \"22 discriminating cohorts\" of\n")
+cat("   section 2 and the rule is applied to that and nothing else\n")
+cat("   (`TODO.md`, \"THE DECISION RULE\"). This section exists because a\n")
+cat("   paired total over 894 observations can be carried by one trial, and\n")
+cat("   that has to be visible rather than hidden. Cells: the headline\n")
+cat("   `84 - 85` recomputed with each TRIAL's discriminating cohorts left\n")
+cat("   out in turn, with its standard error over the observations that\n")
+cat("   remain, and the shift from the full headline. Sorted by shift.\n\n")
+for (m in MASKS) {
+    a <- ELPD[[paste(m, "84")]]; b <- ELPD[[paste(m, "85")]]
+    if (is.null(a) || all(is.na(a))) next
+    bad <- unique(DIAG$fold[DIAG$mask == m & DIAG$rhat >= GATE])
+    base <- !is.na(a) & !is.na(b) & !(MAP$fold %in% bad) & MAP$disc
+    tot <- sum(a[base] - b[base]); se0 <- sqrt(sum(base)) * sd(a[base] - b[base])
+    cat(sprintf("   MASK %s -- headline %+.2f (se %.2f) over %d observations\n\n",
+                m, tot, se0, sum(base)))
+    cat("   trial left out              its cohorts   its obs   its 84-85   headline without it        se   se units\n")
+    tr <- sort(unique(MAP$trial[base]))
+    rows <- lapply(tr, function(t) {
+        i <- base & MAP$trial == t; j <- base & MAP$trial != t
+        d <- a[j] - b[j]
+        c(sum(i), sum(a[i] - b[i]), sum(d), sqrt(sum(j)) * sd(d),
+          length(unique(MAP$obs_error[i])))
+    })
+    o <- order(vapply(rows, `[`, 0, 3))
+    for (q in o) {
+        r <- rows[[q]]
+        cat(sprintf("   %-26s %11d %9d %11.2f %21.2f %9.2f %8.1f\n",
+                    tr[q], r[5], r[1], r[2], r[3], r[4], abs(r[3]) / r[4]))
+    }
+    i <- base & MAP$trial != "Mefloquine"; d <- a[i] - b[i]
+    cat(sprintf("\n   Mefloquine alone contributes %+.2f of the %+.2f. Without it the\n",
+                sum((a - b)[base & MAP$trial == "Mefloquine"]), tot))
+    cat(sprintf("   remaining %d observations give %+.2f (se %.2f), %.1f se -- the\n",
+                sum(i), sum(d), sqrt(sum(i)) * sd(d),
+                abs(sum(d)) / (sqrt(sum(i)) * sd(d))))
+    cat("   OPPOSITE sign. This is reported, not acted on.\n\n")
+}
+
+## --------------------------------------------------------- 5. the verdict
+cat("5. THE VERDICT AGAINST THE PRE-REGISTERED RULE. The rule, committed\n")
+cat("   2026-12-11 before SLURM 35792 was submitted (`TODO.md`,\n")
+cat("   `claude/findings.md`): KEEP ENTRY 85 UNLESS ENTRY 84 BEATS IT BY\n")
+cat("   MORE THAN 2 SE OF THE PAIRED DIFFERENCE ON THE 22 DISCRIMINATING\n")
+cat("   COHORTS UNDER THE kfc MASK.\n\n")
+for (m in MASKS) {
+    if (m != "kfc") next
+    a <- ELPD[[paste(m, "84")]]; b <- ELPD[[paste(m, "85")]]
+    if (is.null(a) || all(is.na(a))) next
+    bad <- unique(DIAG$fold[DIAG$mask == m & DIAG$rhat >= GATE])
+    i <- !is.na(a) & !is.na(b) & !(MAP$fold %in% bad) & MAP$disc
+    d <- a[i] - b[i]; tot <- sum(d); se0 <- sqrt(sum(i)) * sd(d)
+    nf <- sum(DIAG$mask == m & DIAG$rhat >= GATE)
+    cat(sprintf("   folds failing the gate: %d of 10 (rule: 3+ for either model makes\n", nf))
+    cat("   the mask unusable)\n")
+    cat(sprintf("   84 - 85 on the 22 discriminating cohorts: %+.2f (se %.2f), %.1f se\n",
+                tot, se0, abs(tot) / se0))
+    cat(sprintf("   does entry 84 beat entry 85 by more than 2 se?  %s\n",
+                if (tot > 2 * se0) "YES -- adopt entry 84" else "NO"))
+    cat(sprintf("   VERDICT: %s\n", if (tot > 2 * se0) "ENTRY 84" else "KEEP ENTRY 85"))
+    cat(sprintf("   kfa is run only if kfc lands INSIDE 2 se; it is at %.1f se, so\n",
+                abs(tot) / se0))
+    cat(sprintf("   kfa %s.\n", if (abs(tot) < 2 * se0) "IS run" else "is NOT run"))
+}
+
+saveRDS(list(elpd = ELPD, diag = DIAG, map = MAP, suffix = SUF),
+        sprintf("_data/kfold-cohort-pointwise-%s.rds", format(Sys.Date())))
+cat(sprintf("\nwrote _data/kfold-cohort-pointwise-%s.rds (pointwise held-out elpd,\n",
+            format(Sys.Date())))
+cat("so any further sensitivity needs no re-reading of the fits)\n")
+
+cat("\nDONE\n")

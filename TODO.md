@@ -9,28 +9,62 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-**SLURM 35792, the `kfc` cohort-level k-fold, submitted 2026-12-11.**
-`--array=86-95%2 --cpus-per-task=64 --mem=64G
---export=ALL,WOCKFIT_CHAINS=8,WOCKFIT_SEED=20261209,WOCKFIT_SUFFIX=-pinned-s20261209`,
-through `_scripts/submit-kfold-cohort.sh kfc`. Ten fits, two at a time:
-entries 86-95 are folds 1-5 of entry 85 and entry 84 with the whole cohort
-held out. **`%2` is exactly the half-node budget, no exception needed** --
-the node was 32/256 allocated (zc527's 35791_1) at submission and is now
-160/256, of which 128 are ours. Expect ~32 h.
+Nothing. `squeue -u lan68` empty 2026-12-13.
 
-**Confirmed at launch**: tasks 86 and 87 both report
-`hold_out: 218 of 1130 observations masked (19.3%), 34 series fully
-masked`, which is fold 1 exactly; both load the right init file; and chain
-2 of each -- the chain that died in SLURM 35763 -- reached
-`Iteration: 1 / 1700 (Warmup)`.
+## SETTLED 2026-12-13: ENTRY 85 IS THE MODEL
 
-**When it lands**, read it with
+SLURM 35792 finished 2026-12-13, all ten fits COMPLETED, **10 of 10 pass
+the gate with zero divergences**. `_scripts/read-kfold-cohort.R`,
+`_data/read-kfold-cohort-2026-12-13.txt`, pointwise values in
+`_data/kfold-cohort-pointwise-2026-12-13.rds`; `claude/findings.md`, "The
+cohort-level k-fold: ENTRY 85 IS KEPT, and PSIS-LOO had the sign wrong".
 
-    KFOLD_SUFFIX=-pinned-s20261209 Rscript --vanilla _scripts/read-kfold-cohort.R \
-        > _data/read-kfold-cohort-<date>.txt
+**The pre-registered statistic**, summed paired held-out log predictive
+density over the 894 observations of the 22 discriminating cohorts, entry
+84 minus entry 85, se of the paired difference:
 
-and apply the pre-registered rule below WITHOUT modification. `kfa`
-(entries 96-105) is run only if `kfc` lands inside 2 se.
+    84 - 85 = -30.81 (se 14.78), 2.1 se   -- entry 84 LOSES
+
+against **+18.24 (se 8.02) from leave-one-observation-out. The sign
+reverses**, which is exactly the artefact the test was built to remove.
+Under the rule fixed on 2026-12-11, entry 84 does not beat entry 85 by more
+than 2 se, so:
+
+> **The start location varies by TRIAL (13 groups), not by trial x cohort.
+> `cycle_length` 41.954 h, 95% interval 41.562-42.280.**
+
+`kfa` (entries 96-105) is NOT run -- the rule runs it only if `kfc` lands
+inside 2 se, and it is at 2.1.
+
+**The sensitivity is stark and is recorded, not acted on.** Mefloquine's
+three cohorts contribute -53.50 of the -30.81, and without that trial the
+sign flips to +22.69 (se 10.18). Two things stop that being a
+one-outlier result: the contribution is spread over all three Mefloquine
+cohorts (-27.16, -16.90, -9.44), each held out in a different fold; and the
+mechanism is the one under test, since Mefloquine's cohorts sit at 1.03 to
+1.76 h, the earliest and tightest in the data, where trial-level pooling is
+worth most. OZ439 runs the other way for the same reason -- its cohorts
+span 3.68 h, so pooling mis-predicts and entry 84 gains +16.41.
+
+- [ ] **THE MODEL THIS POINTS AT, and it is new work.** Each rung wins
+      where its own assumption holds. What neither implements is a
+      within-trial cohort spread that VARIES BY TRIAL -- tight for
+      Mefloquine, loose for OZ439. That is a different model and needs its
+      own pre-registered test; it is not a re-reading of SLURM 35792.
+      Weigh it against the cost: entry 85 is the model now, and this would
+      reopen the question the k-fold just closed.
+- [ ] **SCORE WOCKNER ET AL. ON THE REAL DATA.** Now the headline
+      comparison. Entry 85 gives 41.954 h [41.562, 42.280] against their
+      38.8 h [38.3, 39.2], non-overlapping. See the item below for what
+      already exists and what does not.
+- [ ] **The `sd_start_m` sensitivity, now on entry 85.**
+      `mu_start_m ~ normal(logit(0.25), 1)` is in every `start_dist` 5
+      fit; it does not touch the 83 -> 85 -> 84 contrasts, which share it,
+      but it does touch the absolute location entry 85 reports.
+- [x] ~~Submit `kfc`~~ -- SLURM 35792, done.
+- [x] ~~Read it and apply the rule~~ -- done, verdict above.
+
+## The cohort-level k-fold for entries 84 and 85
 
 ## The cohort-level k-fold for entries 84 and 85
 

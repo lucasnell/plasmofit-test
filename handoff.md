@@ -1,31 +1,70 @@
-# Handoff — 2026-12-11
+# Handoff — 2026-12-13
 
 ## State of play right now — read this first
 
-**The live work is the per-group START LOCATION, `start_dist` 5, and
-SLURM 35792 IS RUNNING** -- the `kfc` cohort-level k-fold, entries 86-95,
-submitted 2026-12-11, two 64-CPU tasks at a time (`%2`, exactly the
-half-node budget), about 32 h. It settles entry 84 against entry 85, and
-**the decision rule was pre-registered and committed before it was
-submitted**: keep entry 85 unless entry 84 beats it by more than 2 se of
-the paired difference on the 22 discriminating cohorts. `TODO.md` has the
-rule spelled out; apply it without modification. Read the fits with
+**THE START-LOCATION QUESTION IS SETTLED. Entry 85 is the model: the
+starting age distribution's LOCATION varies by TRIAL (13 groups), not by
+trial x cohort (27).** `cycle_length` 41.954 h, 95% interval
+41.562-42.280. Nothing is running.
 
-    KFOLD_SUFFIX=-pinned-s20261209 Rscript --vanilla _scripts/read-kfold-cohort.R
+SLURM 35792, the cohort-level k-fold, finished 2026-12-13 — ten fits, **10
+of 10 pass the gate, zero divergences**. The pre-registered rule, committed
+2026-12-11 *before* the array went in, keeps entry 85. Read
+`_data/read-kfold-cohort-2026-12-13.txt` and then `claude/findings.md`,
+"The cohort-level k-fold: ENTRY 85 IS KEPT, and PSIS-LOO had the sign
+wrong".
 
-`kfa` (entries 96-105) runs only if `kfc` lands inside 2 se, and is a
-sensitivity rather than a tie-breaker. **SLURM 35767 finished
-2026-12-10 and all three reseeds PASS the gate**: entries 83 (pooled
-location), 85 (per trial, 13 groups) and 84 (per trial x cohort, 27
-groups), suffix `-pinned-s20261209`, max R-hat 1.038 / 1.035 / 1.037 with
-ZERO divergences and per-chain `lp__` spreads of 1.6 to 2.1. The init bug
-that lost SLURM 35763 is fixed structurally in `_scripts/make-init-fn.R`,
-which both the driver and its validator source.
+**The headline, and why it mattered to run.** The statistic is the summed
+PAIRED held-out log predictive density over the 894 observations of the 22
+cohorts in multi-cohort trials, entry 84 minus entry 85, each observation
+scored by the fold fitted without its whole cohort:
 
-Read `_data/read-83-85-2026-12-11.txt` and then `claude/findings.md`, "The
-reseeds PASS: entries 83, 85 and 84 are posteriors, and the hierarchy
-wins". The 2026-12-09 section above it is marked superseded; do not quote
-its good-mode numbers.
+    84 - 85 = -30.81 (se 14.78), 2.1 se      cohort-level k-fold
+    84 - 85 = +18.24 (se  8.02), 2.3 se      PSIS-LOO on the full fits
+
+**The sign reverses.** With 14 to 61 observations per start group, dropping
+one leaves 13 to 60 behind to pin that group's start, so leave-one-
+observation-out pays almost nothing for the 14 extra parameters. Asked to
+predict a cohort it has never seen, the cohort-level start does not
+generalise.
+
+**The sensitivity is stark, and is recorded rather than acted on.**
+Mefloquine's three cohorts contribute -53.50 of the -30.81; without that
+trial the sign flips to +22.69 (se 10.18). The statistic was fixed in
+advance precisely so a trial cannot be dropped afterwards for what it does
+to the answer. Two things stop it being a one-outlier result: the
+contribution is spread over all three Mefloquine cohorts (-27.16, -16.90,
+-9.44), each held out in a different fold; and the mechanism is the one
+under test, since Mefloquine's cohorts sit at 1.03-1.76 h, the earliest and
+tightest in the data, exactly where trial-level pooling is worth most.
+OZ439 runs the other way for the same reason -- its cohorts span 3.68 h, so
+pooling mis-predicts and entry 84 gains +16.41. **Each rung wins where its
+own assumption holds.**
+
+`kfa` (entries 96-105) was NOT run: the rule runs it only if `kfc` lands
+inside 2 se, and it is at 2.1.
+
+**What to do next.**
+
+1. **Score Wockner et al.'s method on the real data.** Now the headline
+   comparison, and the last thing between here and a write-up. Entry 85
+   gives 41.954 h [41.562, 42.280] against their 38.8 h [38.3, 39.2],
+   non-overlapping. Their method is already implemented
+   (`_scripts/wockner-sinewave.R`, reproduces their Table 5) and scored on
+   simulated data; what is missing is a common predictive score on the real
+   1130 observations, and a gate-passing version of the simulation
+   head-to-head (1 of 16 expensive fits passes).
+2. **The `sd_start_m` sensitivity, now on entry 85.**
+   `mu_start_m ~ normal(logit(0.25), 1)` is in every `start_dist` 5 fit. It
+   does not touch the 83 -> 85 -> 84 contrasts, which share it, but it does
+   touch the absolute location entry 85 reports.
+3. **A model neither rung implements**, if it is judged worth reopening the
+   question: a within-trial cohort spread that VARIES BY TRIAL, tight for
+   Mefloquine and loose for OZ439. New model, new pre-registered test.
+
+---
+
+## Earlier state, 2026-12-11 — the reseeds had just landed
 
 **The result, and it is a real one.** The per-group start LOCATION is the
 largest single gain in prediction this project has found. All numbers all 8

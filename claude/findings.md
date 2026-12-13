@@ -10030,3 +10030,114 @@ holding one out removes its trial and both models then use the hyperprior.
 anchored first point leaks phase and so flatters whichever model localises
 the start more finely. PSIS-LOO's +18.24 (se 8.02) does not enter — it is
 the criterion this test replaces.
+
+## The cohort-level k-fold: ENTRY 85 IS KEPT, and PSIS-LOO had the sign wrong (2026-12-13)
+
+SLURM 35792, ten fits, submitted 2026-12-11 and finished 2026-12-13, all
+COMPLETED. `_scripts/read-kfold-cohort.R`,
+`_data/read-kfold-cohort-2026-12-13.txt`; pointwise values saved in
+`_data/kfold-cohort-pointwise-2026-12-13.rds`.
+
+### Every fold is a posterior
+
+Cells: max R-hat over every monitored quantity against the 1.05 gate;
+smallest bulk ESS; divergent transitions out of 8000; spread of mean `lp__`
+across the 8 chains; wall time of the slowest chain; observations held out.
+
+| entry | folds | max R-hat | min ESS | divergent | `lp__` spread | slowest chain |
+|---|---|---|---|---|---|---|
+| 85 | 1-5 | 1.011 to 1.036, all P | 185 to 355 | 0 in all five | 1.9 to 2.3 | 5.30 to 6.60 h |
+| 84 | 1-5 | 1.016 to 1.038, all P | 244 to 347 | 0 in all five | 1.6 to 2.7 | 7.85 to 11.59 h |
+
+**10 of 10 pass, zero divergences anywhere.** The funnel that was the
+flagged risk -- a held-out cohort leaves entry 84's `z_start_m` for that
+group drawn from its prior -- did not materialise.
+
+### The result, and it reverses PSIS-LOO
+
+Cells: summed held-out log predictive density in natural log units, each
+observation scored by the fold fitted WITHOUT its whole cohort; then the
+summed PAIRED difference over the same observations with the standard error
+of that paired difference, positive favouring entry 84.
+
+| subset | obs | elpd 85 | elpd 84 | 84 − 85 | se | se units |
+|---|---|---|---|---|---|---|
+| all scored | 1130 | −1012.3 | −1045.0 | **−32.79** | 14.80 | 2.2 |
+| 22 discriminating cohorts | 894 | −833.3 | −864.1 | **−30.81** | 14.78 | 2.1 |
+| 5 single-cohort trials | 236 | −179.0 | −181.0 | −1.98 | 0.79 | 2.5 |
+
+**Leave-one-observation-out gave +18.24 (se 8.02) favouring entry 84;
+held out a whole cohort it is −30.81 (se 14.78) favouring entry 85. The
+sign reverses.** That is the structural artefact the test was built to
+remove: with 14 to 61 observations per start group, dropping one leaves 13
+to 60 behind to pin that group's start, so the finer grouping is paid for
+almost nothing. Asked to predict a cohort it has never seen, the
+cohort-level start does not generalise.
+
+The held-out-cohort elpd is far worse than the PSIS-LOO figure (−1012 against
+−606.8 for entry 85) because a fully held-out series has its `log10_total0`
+drawn from its hierarchy. That cost is common to both models and the
+comparison is paired, so it widens the standard error rather than biasing
+the contrast.
+
+**The 5 single-cohort cohorts were NOT inert, which corrects the design
+note.** They were called non-discriminating because holding one out removes
+its whole trial and both models fall back on the hyperprior. They still
+favour entry 85 by −1.98 (se 0.79), consistently. The mechanism is that the
+hyperpriors themselves differ -- `sigma_start_m` is 0.835 in entry 84 and
+0.711 in entry 85 -- so entry 84's predictive for an unseen group is wider
+and pays for it. Small, and it does not enter the pre-registered statistic.
+
+### The verdict under the rule fixed in advance
+
+The rule, committed 2026-12-11 before the array was submitted: **keep entry
+85 unless entry 84 beats it by more than 2 se of the paired difference on
+the 22 discriminating cohorts under the `kfc` mask.** 0 of 10 folds failed
+the gate; entry 84 does not beat entry 85, it loses by 2.1 se.
+
+> **ENTRY 85 IS THE MODEL. The start location varies by TRIAL, 13 groups,
+> not by trial × cohort.** `cycle_length` 41.954 h, 95% interval
+> 41.562-42.280.
+
+`kfa` is not run: the rule runs it only if `kfc` lands inside 2 se.
+
+### The sensitivity, which is stark and is reported rather than acted on
+
+Cells: the headline recomputed with each trial's discriminating cohorts
+left out in turn, with the standard error over what remains.
+
+| trial left out | its cohorts | its obs | its 84 − 85 | headline without it | se | se units |
+|---|---|---|---|---|---|---|
+| OZ439 | 3 | 116 | +16.41 | −47.22 | 13.93 | 3.4 |
+| SJ733IBSMCS | 3 | 118 | +5.40 | −36.20 | 14.15 | 2.6 |
+| DSM265 | 2 | 57 | +3.83 | −34.63 | 14.49 | 2.4 |
+| Piperaquine | 4 | 160 | +3.38 | −34.19 | 13.68 | 2.5 |
+| MMV048_PartB | 2 | 116 | −0.49 | −30.31 | 14.31 | 2.1 |
+| EFITA_OZGAM | 3 | 119 | −2.89 | −27.92 | 14.60 | 1.9 |
+| OZ439/DSM265 | 2 | 76 | −2.95 | −27.86 | 14.58 | 1.9 |
+| **Mefloquine** | 3 | 132 | **−53.50** | **+22.69** | 10.18 | 2.2 |
+
+**Mefloquine contributes −53.50 of the −30.81, and without it the sign
+flips to +22.69 (2.2 se) favouring entry 84.** That is reported, not acted
+on: the statistic was fixed in advance precisely so that a trial cannot be
+dropped after the fact because of what it does to the answer.
+
+**Two things stop this being a one-outlier result.** The Mefloquine
+contribution is spread over all THREE of its cohorts -- −27.16, −16.90 and
+−9.44 -- each held out in a different fold, so it is three independent
+demonstrations of one mechanism rather than one cohort misbehaving. And the
+mechanism is the one the comparison is about: Mefloquine's cohorts sit at
+1.03, 1.39 and 1.76 h, the earliest in the dataset and tight (within-trial
+sd 0.364 h), so entry 85's trial-level start predicts a held-out Mefloquine
+cohort almost exactly while entry 84's hyperprior drags it toward the
+population mean near 7.8 h and is badly wrong.
+
+The reverse case is equally mechanical. OZ439's three cohorts span 3.68 h
+(2.74, 3.21, 9.34 h), so trial-level pooling mis-predicts the held-out
+CH3 and entry 84's wider hyperprior does better: +16.41.
+
+**So each rung wins where its own assumption holds, and net the trial level
+wins.** What that points at is a model neither rung implements -- one where
+the within-trial cohort spread is itself allowed to vary by trial, tight for
+Mefloquine and loose for OZ439. That is a new model and a new test, not a
+re-reading of this one.

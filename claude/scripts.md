@@ -545,12 +545,16 @@ numbers, and their saved outputs in `_data/` are tracked.
   exactly the half-node budget; seed 20261209 and suffix
   `-pinned-s20261209`. Prints the sbatch line it uses.
 - `read-kfold-cohort.R` — scores the k-fold. The gate for all 10 fold fits
-  per mask, then each held-out observation's log predictive density from
-  the fold fitted without its whole cohort, summed and paired between
-  entries 84 and 85, **split into the 22 cohorts that can discriminate the
-  two models and the 5 single-cohort trials that cannot**, then cohort by
-  cohort. `KFOLD_SUFFIX` and `KFOLD_MASKS` select which fits to read.
-  Output `_data/read-kfold-cohort-<date>.txt`.
+  per mask; each held-out observation's log predictive density from the
+  fold fitted without its whole cohort, summed and paired between entries
+  84 and 85, split into the 22 cohorts in multi-cohort trials and the 5
+  single-cohort ones; cohort by cohort; a leave-one-TRIAL-out jackknife of
+  the headline, which is a reported sensitivity and not a re-decision; and
+  the verdict stated against the pre-registered rule. Saves the pointwise
+  held-out elpd to `_data/kfold-cohort-pointwise-<date>.rds`, so further
+  sensitivity needs no re-reading of the 10 fits. `KFOLD_SUFFIX` and
+  `KFOLD_MASKS` select which fits to read. Output
+  `_data/read-kfold-cohort-<date>.txt`.
 - `read-83-85.R` — **the current reader for the start-location ladder**,
   superseding `read-83-84.R`. Entries 78, 83, 85 and 84 (the reseeds, suffix
   `-pinned-s20261209`) read together: the convergence gate with each fit's
