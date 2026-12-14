@@ -10240,3 +10240,119 @@ but a hierarchical sd whose true value is 0 is the harder case, not the
 easier one. The alternative — regenerating with a known per-trial start
 spread so entry 85 is correctly specified — is a larger job and would
 break the pairing with the cheap arm's 200-replicate precision set.
+
+## Entry 85's start location is NOT prior-driven (2026-12-14)
+
+SLURM 35887, entry 106, finished 2026-12-13. `_scripts/read-sdstartm.R`,
+`_data/read-sdstartm-2026-12-14.txt`.
+
+Entry 106 is entry 85 with `sd_start_m` relaxed from 1 to 2 and nothing
+else: the two data lists were checked field by field and differ in that one
+entry. `mu_start_m[1] ~ normal(logit(0.25), sd_start_m)` gives a 95% prior
+interval for the overall mean starting age of **1.08-16.87 h at sd 1 and
+0.16-22.65 h at sd 2**, essentially the whole 24 h window. Wider rather
+than tighter was fixed before the fit ran: the question is whether the data
+hold the location, and a tighter prior moving the posterior would show only
+that a tight prior is tight.
+
+Both fits pass the gate (1.035 and 1.028, zero divergences). Cells:
+posterior mean with 95% interval over all 8000 draws; the shift is in the
+row's own units.
+
+| quantity | entry 85 (sd 1) | entry 106 (sd 2) | shift |
+|---|---|---|---|
+| overall mean start, h | 6.8284 [4.7492, 9.1959] | 6.8991 [4.7908, 9.3326] | **+0.071** |
+| `sigma_start_m`, logit | 0.7112 [0.4877, 1.0473] | 0.7167 [0.4872, 1.0491] | +0.0055 |
+| sd of the 13 means, h | 2.4170 [1.9948, 2.8196] | 2.4191 [1.9969, 2.8098] | +0.0021 |
+| `start_beta` | 2.5151 [2.0682, 3.0159] | 2.5107 [2.0660, 3.0238] | −0.0044 |
+| `cycle_length`, h | 41.9544 [41.5617, 42.2796] | 41.9577 [41.5545, 42.2872] | **+0.0033** |
+| `R` | 17.3472 | 17.3370 | −0.0102 |
+
+**Doubling the prior sd moves the overall mean start by 0.07 h and
+`cycle_length` by 0.003 h.** The 13 trial means shift by a mean absolute
+0.012 h, largest 0.029 h (SJ733IBSMCS); Mefloquine stays at 1.11 h and
+Piperaquine at 9.61 h. Prediction is unmoved: elpd_loo −606.8 against
+−605.9, a paired difference of +0.90 (se 0.51), 1.8 se. **The location is
+the data's, not the prior's**, and entry 85's start numbers can be quoted
+without this caveat attached. The 83 -> 85 -> 84 contrasts were never at
+risk, since all three share the prior exactly.
+
+## The entry-85 recovery pilot FAILS the gate, but not the way entry 78 does (2026-12-14)
+
+SLURM 35888 task 2, truth 41.4 h, replicate 1, `RECOV_MODEL=start13`,
+finished 2026-12-13 in 8.32 h. `_scripts/diagnose-recovery-m85.R`,
+`_data/diagnose-recovery-m85-2026-12-14.txt`. Max R-hat **10.612**, min ESS
+4.0, 970 divergences of 8000, `lp__` spread 242.5. **Not a posterior.**
+
+### The per-chain picture is what matters
+
+Cells: each chain's mean `lp__` and gap below the best; posterior mean
+`cycle_length` in hours and `R`; the Beta shapes averaged over the 13 trial
+groups; `sigma_start_m` on the logit scale; the mean starting age those
+shapes imply; divergences out of 1000. Truth: 41.4 h, Beta(1.0510, 3.1890),
+`sigma_start_m` 0.
+
+| chains | mean `lp__` | `cycle_length` | `R` | `start_a` | `start_b` | mean start | divergent |
+|---|---|---|---|---|---|---|---|
+| 1, 2, 4, 5, 6, 7, 8 | −457.5 to −458.6 | 41.858-41.884 | 14.99-15.38 | 1.17 | 2.73-2.76 | 7.14-7.23 h | **0 of 7000** |
+| 3 | **−700.0** | 36.302 | 12.20 | **59.59** | 1.3753 | **23.46 h** | **970 of 1000** |
+
+**Seven of eight chains agree to 1.1 `lp__` units with zero divergences.**
+The eighth is 242.5 units down at a mean starting age of 23.5 h on a 24 h
+window — the HIGH end — and is divergence-ridden.
+
+### That is a different failure from entry 78's, and the difference is the point
+
+| case | off chains | gap (lp) | off-mode `start_a` | divergences |
+|---|---|---|---|---|
+| entry 78, expensive arm (2026-12-07) | 2 of 8 | ~750 | **1.007**, its LOWER bound | 0 of 2000 |
+| entries 83, 84, real data (2026-12-09) | 1 and 2 of 8 | 110-719 | 78, 29 | 980-1000 per chain |
+| entry 85, this pilot | 1 of 8 | 242.5 | **59.59** | 970 of 1000 |
+
+**`start_dist` 5 removed the boundary mode.** No chain went near
+`start_a` = 1; the agreeing chains sit at 1.17 against a truth of 1.051.
+Entry 78's off chains were settled and divergence-free — a rival mode, which
+is why `RECOV_INIT=interior` could not escape it. This pilot's off chain is
+divergence-ridden at the opposite end of the window, which is the signature
+entries 83 and 84 showed before their reseed and which the validated-init
+machinery cured.
+
+### What the agreeing chains say, diagnostic only
+
+`cycle_length` 41.872 [41.336, 42.402], **bias +0.472 h**.
+`sigma_start_m` 0.0525 [0.0020, 0.1519] against a TRUTH of 0, and the 13
+trial start means span 7.08 to 7.34 h, sd 0.082 — **entry 85 does not
+invent between-trial structure that the generator does not contain**, which
+was the other thing the pilot was for.
+
+**The number to watch is the bias.** Entry 78's good-mode bias at this
+truth is +0.143 h, mean over 7 replicates with a replicate sd of 0.205, so
++0.472 h is about 1.6 replicate-sd above it. This is ONE replicate and one
+mode and is not that comparison. Two things bear on it: entry 78 is
+correctly specified for this generator and entry 85 is not, since the true
+`sigma_start_m` is 0; and the sine-wave's bias on the same datasets is
+−1.618 h, so even +0.472 h would leave entry 85 more than three times
+closer. Neither is a reason to stop measuring it.
+
+### The reseed, and what would falsify it
+
+`_scripts/make-init-recovery-m85.R` builds
+`_data/recovery/init-start13.rds` from the pilot's seven agreeing chains,
+and `recovery-expensive.R` gained `RECOV_INIT=validated` to use it.
+**Only the four START parameters are set** — `start_beta`, `mu_start_m`,
+`sigma_start_m`, `z_start_m` — and rstan honours a partial init list, so
+`logit_cl` and everything else stay on Stan's own random init. That is what
+keeps the test honest: the quantity being recovered is untouched, and the
+start values are legitimate at both truths because the generator fixes
+`START_A = 1.0510`, `START_B = 3.1890` for every dataset regardless of
+cycle length. All 8 jittered inits validate with finite `log_prob`, and
+they spread the implied mean start over 4.12 to 10.07 h — the truth, 5.95 h,
+sits inside that — so eight chains agreeing would still mean something.
+Submitted as SLURM 35931.
+
+**It is falsified if the reseeded pilot still loses a chain to the
+high-mean end.** That would say the 23.5 h excursion is a feature of this
+posterior rather than of where the sampler was put down, and the arm would
+need a different answer — most likely regenerating with a known per-trial
+start spread so entry 85 is correctly specified, which is a larger job and
+breaks the pairing with the cheap arm's 200-replicate precision set.

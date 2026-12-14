@@ -1,0 +1,70 @@
+THE sd_start_m SENSITIVITY ON ENTRY 85
+Generated 2026-12-14 06:31 by _scripts/read-sdstartm.R
+================================================================================================================================================================ 
+
+0. THE TWO DATA LISTS DIFFER IN ONE FIELD. Anything else here would
+   mean the sensitivity is confounded.
+
+   fields differing: sd_start_m 
+   sd_start_m 1 -> 2
+   prior 95% for the overall mean start at sd 1: 1.08 to 16.87 h
+   prior 95% for the overall mean start at sd 2: 0.16 to 22.65 h
+
+1. THE GATE. Cells: max R-hat over every monitored quantity (gate
+   < 1.05); smallest bulk ESS; divergent transitions out of 8000; the
+   spread of mean lp__ across the 8 chains; slowest chain in hours.
+
+   entry  sd_start_m   max R-hat      min ESS   divergent   lp__ spread   slowest (h)
+    85            1       1.035 P          285           0           2.1          3.84
+    106           2       1.028 P          277           0           2.2          5.05
+
+2. DOES THE LOCATION MOVE? Cells: posterior mean with 95% interval,
+   over all 8000 draws. `mu_start_m` is on the logit scale and is not
+   readable as it stands; the row below it is the overall mean start in
+   HOURS, 24 * inv_logit(mu_start_m), computed per draw. `sigma_start_m`
+   is the between-trial sd on the logit scale, and the row below IT is
+   the sd in hours of that draw's 13 group means. The last column is
+   the shift from entry 85, in the row's own units.
+
+   quantity                      entry 85 (sd 1)                entry 106 (sd 2)              shift
+   mu_start_m, logit             -0.9338  [-1.3996, -0.4761]    -0.9198  [-1.3887, -0.4521]    +0.0141
+   overall mean start, HOURS      6.8284  [ 4.7492,  9.1959]     6.8991  [ 4.7908,  9.3326]    +0.0708
+   sigma_start_m, logit           0.7112  [ 0.4877,  1.0473]     0.7167  [ 0.4872,  1.0491]    +0.0055
+   sd of the 13 means, HOURS      2.4170  [ 1.9948,  2.8196]     2.4191  [ 1.9969,  2.8098]    +0.0021
+   start_beta                     2.5151  [ 2.0682,  3.0159]     2.5107  [ 2.0660,  3.0238]    -0.0044
+   cycle_length, HOURS           41.9544  [41.5617, 42.2796]    41.9577  [41.5545, 42.2872]    +0.0033
+   R                             17.3472  [15.8583, 18.9851]    17.3370  [15.7813, 18.9737]    -0.0102
+
+3. THE 13 TRIAL MEANS. Cells: each trial's posterior mean starting age
+   in hours under each prior, and the shift. Sorted by entry 85's value.
+
+   trial                      entry 85 (h)   entry 106 (h)   shift (h)
+   Mefloquine                        1.110           1.106      -0.004
+   OZ439                             4.834           4.838       0.004
+   DSMOZ_2                           6.353           6.362       0.009
+   DSM265                            6.623           6.633       0.010
+   KAE609                            6.959           6.966       0.007
+   SJ733IBSMCS                       7.593           7.622       0.029
+   ACT451840                         7.963           7.962      -0.001
+   EFITA_OZGAM                       8.333           8.353       0.020
+   OZ439/DSM265                      8.461           8.456      -0.004
+   MMV048_PIB                        8.555           8.579       0.024
+   MMV048_PartB                      9.254           9.244      -0.009
+   Ferroquine                        9.502           9.525       0.022
+   Piperaquine                       9.610           9.622       0.012
+
+   mean |shift| 0.012 h, largest 0.029 h (SJ733IBSMCS)
+
+4. PREDICTION. Cells: elpd_loo with its standard error and p_loo, then
+   the summed PAIRED difference over the 1130 observations with the
+   standard error of that difference, positive favouring entry 106.
+   A prior change this large should barely move elpd if the data hold
+   the location.
+
+   entry   elpd_loo        se     p_loo    bad k (>0.7)
+    85      -606.8      32.4     183.9            6
+    106     -605.9      32.3     183.1            5
+
+   106 minus 85: +0.90 elpd (se 0.51), 1.8 se   -- inside 2 se, not a difference
+
+DONE

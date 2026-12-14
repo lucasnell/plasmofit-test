@@ -9,108 +9,63 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-**SLURM 35887, entry 106, submitted 2026-12-13.** The `sd_start_m`
-sensitivity on entry 85 (Lucas: "3 - do it"): entry 85 with the prior on
-the start LOCATION relaxed from sd 1 to sd 2 and NOTHING else changed --
-verified field by field against entry 85's data list, which differs in
-`sd_start_m` alone. Prior 95% interval for the overall mean start goes
-from 1.08-16.87 h to 0.16-22.65 h, essentially the whole window. Same
-seed and suffix as entry 85 (`-pinned-s20261209`), entry 85's own
-validated init, 64 CPUs. Expect ~4 h.
+**SLURM 35931, task 2, submitted 2026-12-14.** The entry-85 recovery pilot
+RESEEDED with a validated init (`RECOV_INIT=validated`,
+`RECOV_MODEL=start13`), token `cl41p4-rep01-flat-vinit-m85`. 64 CPUs, the
+node was 0/256 allocated. Expect ~8 h. Confirmed at launch: the log reads
+`init validated, model start13`.
 
-Wider and not tighter on purpose: the question is whether the posterior is
-prior-driven, and if it does not move when the prior is relaxed the data
-are what hold the location. A tighter prior moving the posterior would
-show only that a tight prior is tight.
+**It passes if 8 of 8 chains are inside the gate with no divergence-ridden
+outlier. It is FALSIFIED if a chain still runs to the high-mean end** --
+that would make the 23.5 h excursion a feature of this posterior rather
+than of where the sampler was put down, and the arm would need a different
+answer.
 
-**Read it against entry 85** on `cycle_length`, the 13 `start_mean_h`
-group means and elpd. If the location moves materially, the absolute start
-entry 85 reports is prior-driven and has to be quoted with this
-sensitivity beside it; the 83 -> 85 -> 84 contrasts are unaffected either
-way, since all three share the prior.
+## DONE 2026-12-13/14: the sd_start_m sensitivity PASSES
 
-**SLURM 35888, task 2, submitted 2026-12-13.** The entry-85 recovery
-PILOT: truth 41.4 h, replicate 1, `RECOV_MODEL=start13`,
-`WOCKFIT_SCRIPT=_scripts/recovery-expensive.R`, 8 pinned chains, 64 CPUs.
-Expect ~6 h. Confirmed at launch: the log reads `model start13`, and chain
-2 reached `Iteration: 1 / 1700` after rejecting one random initial value.
-Check mode passed first -- Stan accepts the data at **210 free parameters**,
-which is entry 85's dof, and the `cycle_length` prior is within 1.205x of
-flat over 35.5-49.5 h.
+SLURM 35887, entry 106. `_scripts/read-sdstartm.R`,
+`_data/read-sdstartm-2026-12-14.txt`; `claude/findings.md`, "Entry 85's
+start location is NOT prior-driven". Both fits pass the gate.
 
-Together the two running jobs are 2 x 64 = 128 CPUs, exactly the half-node
-budget; zc527 holds 32 more.
+Doubling the prior sd on the start location (1 -> 2, a 95% prior interval
+of 1.08-16.87 h widening to 0.16-22.65 h) moves the **overall mean start by
+0.071 h** and **`cycle_length` by 0.003 h**. The 13 trial means shift by a
+mean absolute 0.012 h, largest 0.029 h. elpd moves +0.90 (se 0.51), 1.8 se.
+**The location is the data's, not the prior's**, and entry 85's start
+numbers need no caveat attached.
 
-## NEXT UP: the expensive arm at entry 85
+## DONE 2026-12-13/14: the entry-85 pilot, and what it showed
 
-Lucas, 2026-12-13: "reseed the expensive arm at entry 85". Built, pilot
-not yet submitted -- `_scripts/recovery-expensive.R` gained
-`RECOV_MODEL=start1|start13`, with the token carrying `-m85` so nothing
-can overwrite the entry-78 run on disk.
+SLURM 35888 task 2. **FAILS the gate** at max R-hat 10.612, 970 divergences
+of 8000, `lp__` spread 242.5 -- but the per-chain picture is the opposite
+of entry 78's. `_scripts/diagnose-recovery-m85.R`,
+`_data/diagnose-recovery-m85-2026-12-14.txt`.
 
-**FIRST, A CORRECTION TO MY OWN PROPOSAL.** I recommended this on the
-grounds that the arm's gate failure was an init problem. It is not --
-`claude/findings.md`, "CORRECTED 2026-12-13: the expensive arm's failure is
-NOT an init problem, and I said it was". `RECOV_INIT=interior` was already
-built and run, and chains that start in the interior migrate to the
-boundary during warmup anyway. **Initialising differently does not fix it.**
+- **7 of 8 chains agree to 1.1 `lp__` units with ZERO divergences**, at
+  `cycle_length` 41.858-41.884 and `start_a` 1.17 against a truth of 1.051.
+- The eighth is 242.5 units down at a mean starting age of **23.5 h on a
+  24 h window**, with 970 of 1000 divergences.
+- **`start_dist` 5 removed the boundary mode**: no chain went near
+  `start_a` = 1, which is where entry 78's two off chains sit, settled and
+  divergence-free. That was the thing the pilot was for.
+- **Entry 85 does not invent structure the generator lacks**:
+  `sigma_start_m` 0.0525 [0.0020, 0.1519] against a TRUTH of 0, with the 13
+  trial means spanning 7.08-7.34 h.
+- **Watch the bias.** Good-mode `cycle_length` 41.872, bias **+0.472 h**
+  against entry 78's +0.143 h (mean over 7 replicates, replicate sd 0.205).
+  One replicate, one mode, and entry 85 is richer than this generator's
+  truth. For scale the sine-wave is -1.618 h on the same datasets, so even
+  +0.472 h leaves entry 85 three times closer.
 
-**What makes entry 85 a different proposal, rather than the same fix
-twice.** The failure is a second mode with both Beta shapes pressed toward
-their lower limit of 1, a near-uniform inoculum, ~47.8 h and `R` ~34
-against a true 15.8, 750 log units down. Entry 85's `start_dist` 5 DROPS
-`start_alpha`'s lower bound, so that boundary does not exist in this
-parameterisation. Whether the sampler flows back to the good region rather
-than running off below 1 is an empirical question -- entry 83 put 99.8% of
-draws below 1 on the real data when there was no per-group location to
-carry the shift.
-
-**AN EARLY AND ACCIDENTAL READ ON THE PILOT'S QUESTION.** On 2026-12-13 I
-ran the check with `RECOV_MODE=check`, which is not the variable the script
-reads (`WOCKFIT_MODE`), so it defaulted to CHAIN mode and ran chain 1 of
-task 2 to completion on the login node -- 1 h 52 m, outside SLURM. My
-mistake. The chain file was DELETED rather than reused, because its
-provenance differed from the seven pinned siblings it would have merged
-with, and reusing it would have saved no wall time. But it was read first,
-and on every axis the pilot is meant to test it is encouraging. Cells: one
-chain, 1000 retained draws, truth 41.4 h.
-
-| quantity | this chain | for comparison |
-|---|---|---|
-| `lp__` | **−457.4** | entry 78's good chains ~−453, its boundary chains ~−1195 |
-| `start_a` | 1.173, **10.7%** of draws below 1 | the boundary mode sits at 1.007; entry 83 on real data put 99.8% below 1 |
-| `start_b` | 2.737 | truth 3.1890 |
-| `sigma_start_m` | **0.0526** [0.0017, 0.1537] | **TRUTH 0** |
-| 13 trial `start_mean_h` | 7.09 to 7.35 h, sd 0.082 | no between-trial structure in the generator |
-| `cycle_length` | 41.878, bias **+0.478 h** | entry 78's good-mode bias at this truth: +0.143 h, mean over 7 replicates (sd 0.205) |
-
-So entry 85 did NOT fall into the boundary mode and did NOT manufacture
-between-trial spread that is not in the truth -- `sigma_start_m` correctly
-sits against zero and the 13 trial means span 0.26 h. **The one number to
-watch is the bias**: +0.478 h is 1.6 replicate-sd above entry 78's mean,
-on ONE chain of ONE replicate, which is not a comparison. It is flagged,
-not concluded.
-
-- [ ] **PILOT ONE REPLICATE BEFORE COMMITTING 16.** Task 2 is truth 41.4 h,
-      replicate 1 -- the truth where we beat the sine-wave eleven times
-      over, and a task that failed at max R-hat 27.973 with 6 of 8 chains
-      good under entry 78. One fit, 64 CPUs, ~6 h:
-
-          sbatch --array=2 --cpus-per-task=64 --mem=64G \
-            --export=ALL,WOCKFIT_CHAINS=8,WOCKFIT_SCRIPT=_scripts/recovery-expensive.R,RECOV_MODEL=start13 \
-            _scripts/wockner-fit-pinned.sh
-
-      Pass means 8 of 8 chains inside the gate with no 750-unit outlier.
-      Only then is the full 16-task arm worth submitting.
-- [ ] **STATE THE MISSPECIFICATION IN ANY WRITE-UP.**
-      `_scripts/recovery-gen.R` gives every simulated subject the SAME
-      start, so the TRUE `sigma_start_m` is ZERO and entry 85 is richer
-      than the truth. The model is non-centred in `z_start_m`, the right
-      parameterisation for a variance at zero, but a hierarchical sd whose
-      true value is 0 is the harder case. Regenerating with a known
-      per-trial start spread would make entry 85 correctly specified; it is
-      a larger job and breaks the pairing with the cheap arm's
-      200-replicate precision set.
+- [ ] **IF THE RESEED PASSES, submit the full 16-task arm** with
+      `RECOV_MODEL=start13,RECOV_INIT=validated`, `--array=1-16%2`
+      (2 x 64 = 128 CPUs, the half-node budget). Then read it with
+      `_scripts/read-recovery-expensive.R` against the sine-wave's own
+      numbers on the same datasets.
+- [ ] **IF IT DOES NOT**, the next option is regenerating with a known
+      per-trial start spread so entry 85 is correctly specified -- a larger
+      job, and it breaks the pairing with the cheap arm's 200-replicate
+      precision set. Do not reach for a third init variation.
 
 ## SETTLED 2026-12-13: ENTRY 85 IS THE MODEL
 

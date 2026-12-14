@@ -103,8 +103,31 @@ cell <- task_cell(TASK)
 ## NEW names and cannot overwrite the random-init run already on disk. The
 ## untagged names belong to the first run, which the 2026-12-07 diagnostic
 ## read is built from.
+## RECOV_INIT:
+##   random     Stan's default uniform(-2, 2) on the unconstrained scale.
+##   interior   the 2026-12-07 attempt: `start_alpha` and `start_beta` put
+##              in the interval every real-data fit occupies. **It does not
+##              work** -- chains that start there migrate to the boundary
+##              during warmup anyway (`findings.md`, "CORRECTED 2026-12-07").
+##              Kept because it documents what was tried.
+##   validated  (2026-12-14) the whole parameter vector from
+##              `_data/recovery/init-<model>.rds`, jittered per chain by
+##              `_scripts/make-init-fn.R` -- the SAME machinery that took
+##              entries 83 and 84 from max R-hat 9.552 and 20.956 to 1.038
+##              and 1.037 with zero divergences.
+##
+## WHY `validated` IS NOT `interior` AGAIN. They answer different failures.
+## `interior` was aimed at entry 78's boundary MODE -- `start_a` pressed to
+## its lower limit of 1, settled, ZERO divergences -- and a mode is not
+## something an init can avoid. The entry-85 pilot fails differently: 7 of
+## 8 chains agree to 1.1 lp units with zero divergences, and the eighth
+## sits 242 units down at a mean start of 23.5 h on a 24 h window with 970
+## of 1000 divergences. That is a chain that FELL OFF the model, which is
+## the signature entries 83 and 84 showed before their reseed and which the
+## validated init cured. It would be falsified by a reseeded pilot still
+## losing a chain to the high-mean end.
 INIT <- Sys.getenv("RECOV_INIT", "random")
-stopifnot(INIT %in% c("random", "interior"))
+stopifnot(INIT %in% c("random", "interior", "validated"))
 
 ## RECOV_MODEL picks WHICH MODEL is fitted to the simulated data, added
 ## 2026-12-13 after the cohort k-fold made entry 85 the model (SLURM 35792;
@@ -139,7 +162,7 @@ stopifnot(MODEL %in% c("start1", "start13"))
 ## The TOKEN carries the model as well as the init scheme, so nothing
 ## written here can overwrite the entry-78 run already on disk.
 TOK  <- sprintf("%s-%s%s%s", cell_token(cell), PRIOR,
-                if (INIT == "interior") "-init" else "",
+                switch(INIT, interior = "-init", validated = "-vinit", ""),
                 if (MODEL == "start13") "-m85" else "")
 fit_path   <- sprintf("%sfit-%s.rds", OUT, TOK)
 data_path  <- sprintf("%sdata-%s.rds", OUT, TOK)
@@ -225,6 +248,16 @@ if (MODE == "chain") {
     ## within it, and it does not touch cycle_length, the quantity being
     ## recovered.
     ini <- "random"
+    if (INIT == "validated") {
+        ipath <- sprintf("%sinit-%s.rds", OUT, MODEL)
+        if (!file.exists(ipath)) stop("validated init not found: ", ipath)
+        source("_scripts/make-init-fn.R", local = TRUE)
+        iz <- readRDS(ipath)
+        cat(sprintf("  validated init from %s (chain 1 exactly there; log_prob %.2f)\n",
+                    basename(ipath), if (is.null(iz$lp)) NA_real_ else iz$lp))
+        ini <- list(jitter_init(iz$init, k, SEED0 + TASK, b$d$start_dist,
+                                b$d$start_shape_cap, b$d$delay_max))
+    }
     if (INIT == "interior") {
         set.seed(SEED0 + 1000L * TASK + k)
         ini <- list(list(start_alpha = array(runif(1, 1.10, 1.60), 1),
