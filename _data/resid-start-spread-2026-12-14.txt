@@ -1,0 +1,164 @@
+ENTRY 85's RESIDUALS: IS THE SHARED start_beta MISFITTING ANY TRIAL?
+Generated 2026-12-14 07:06 by _scripts/resid-start-spread.R
+======================================================================================================================================================================== 
+
+recovered z^2 from log_lik: 8000 draws x 1130 observations; most negative value before flooring 2.22e-16
+
+           used  (Mb) gc trigger  (Mb) max used  (Mb)
+Ncells  1459053  78.0    2339724 125.0  2339724 125.0
+Vcells 23492589 179.3   59422707 453.4 50613675 386.2
+1. THE ERROR SCALE, WHICH IS WHAT ABSORBS A START MISFIT. `sd_iRBC` is
+   estimated per TRIAL (13 groups), so a trial whose forced start
+   spread is wrong can only pay for it by inflating its own error.
+   Cells: posterior mean `sd_iRBC` with 95%% interval, in log10 units;
+   the trial's posterior mean start and the sd of starting ages that
+   the SHARED `start_beta` forces at that mean, both in hours; and the
+   trial's observation count. Sorted by start mean, so the forced
+   coupling runs down the table.
+
+   trial                    sd_iRBC        95% interval      start mean (h)   forced start sd (h)    obs
+   Mefloquine                0.3971    0.3448 - 0.4607            1.110                 2.634    132
+   OZ439                     0.4706    0.4093 - 0.5433            4.834                 4.713    116
+   DSMOZ_2                   0.3796    0.2999 - 0.4850            6.353                 5.002     41
+   DSM265                    0.3453    0.2833 - 0.4241            6.623                 5.054     57
+   KAE609                    0.3769    0.3060 - 0.4662            6.959                 5.096     55
+   SJ733IBSMCS               0.3561    0.3110 - 0.4097            7.593                 5.150    118
+   ACT451840                 0.2672    0.2137 - 0.3409            7.963                 5.160     45
+   EFITA_OZGAM               0.2974    0.2596 - 0.3424            8.333                 5.182    119
+   OZ439/DSM265              0.3763    0.3175 - 0.4524            8.461                 5.170     76
+   MMV048_PIB                0.2875    0.2219 - 0.3776            8.555                 5.169     34
+   MMV048_PartB              0.4438    0.3856 - 0.5106            9.254                 5.161    116
+   Ferroquine                0.3527    0.2914 - 0.4307            9.502                 5.149     61
+   Piperaquine               0.4137    0.3671 - 0.4674            9.610                 5.148    160
+
+   sd_iRBC across trials: 0.2672 to 0.4706, ratio 1.76
+   Spearman correlation between the forced start sd and sd_iRBC: -0.522
+   A strongly NEGATIVE value would be the signature to worry about --
+   the trials whose start the coupling forces narrowest paying for it
+   with the largest error scale.
+
+2. IS ANY TRIAL FITTED WORSE THAN ITS OWN ERROR SCALE ALLOWS? Cells:
+   the posterior mean |z| and mean z^2 over that trial's observations,
+   where z is the standardised residual. If the error model is right
+   these are about 0.798 and 1.00 EVERYWHERE, because `sd_iRBC` is
+   free per trial and will scale itself to make them so. A trial above
+   1 on mean z^2 is one whose error scale is being held down by the
+   other trials' data -- it cannot be, here, since the groups are
+   separate -- so departures measure the PRIOR's pull and the shared
+   hierarchy, not misfit. Read section 3 for the diagnostic that bites.
+
+   trial                    mean |z|   mean z^2    obs
+   Mefloquine                 0.796      1.005    132
+   OZ439                      0.811      1.007    116
+   DSMOZ_2                    0.785      1.018     41
+   DSM265                     0.767      1.013     57
+   KAE609                     0.748      1.011     55
+   SJ733IBSMCS                0.752      1.005    118
+   ACT451840                  0.795      1.004     45
+   EFITA_OZGAM                0.757      1.003    119
+   OZ439/DSM265               0.770      1.009     76
+   MMV048_PIB                 0.715      1.010     34
+   MMV048_PartB               0.727      1.008    116
+   Ferroquine                 0.779      1.011     61
+   Piperaquine                0.757      1.005    160
+
+   over all 1130: mean |z| 0.767, mean z^2 1.007 (reference 0.798 and 1.00)
+
+3. THE DIAGNOSTIC THAT BITES: DOES THE MISFIT DEPEND ON PHASE? Getting
+   a start spread wrong gets the oscillation's AMPLITUDE wrong, which
+   misses at peaks and troughs rather than uniformly, so |z| should
+   then vary with position in the cycle. Phase is computed per
+   observation as ((t - that trial's mean start) mod cycle_length) /
+   cycle_length, at the posterior mean `cycle_length` of %.3f h, so the
+   13 trials are aligned on the same biological phase rather than on
+   clock time. Cells: mean |z| in each of 4 phase quarters, the spread
+   across them (max - min), and the trial's observation count.
+
+   (cycle_length 41.954 h)
+
+   trial                    0-.25   .25-.5   .5-.75    .75-1    spread    obs
+   Mefloquine               0.427    0.765    0.888    0.889     0.462    132
+   OZ439                    0.603    0.845    0.965    0.724     0.362    116
+   DSMOZ_2                  1.081    0.717    0.887    0.552     0.528     41
+   DSM265                   0.870    0.788    0.817    0.485     0.385     57
+   KAE609                   0.962    0.849    0.788    0.516     0.446     55
+   SJ733IBSMCS              1.000    0.847    0.780    0.452     0.548    118
+   ACT451840                0.850       NA    0.704    0.841     0.146     45
+   EFITA_OZGAM              0.982    0.811    0.584    0.646     0.398    119
+   OZ439/DSM265             0.866       NA    0.780    0.672     0.193     76
+   MMV048_PIB               0.958       NA    0.592    0.636     0.366     34
+   MMV048_PartB             0.873    0.643    0.433    0.761     0.440    116
+   Ferroquine               0.950    0.665    0.521    0.769     0.429     61
+   Piperaquine              0.825    0.812    0.658    0.693     0.167    160
+
+   ALL TRIALS POOLED         0.862    0.782    0.754    0.678     0.185   1130
+
+   Spearman correlation between a trial's forced start sd and its
+   phase spread: -0.302. Mefloquine's spread is 0.462 against a
+   median of 0.392 over the other 12.
+
+4. IS THAT PHASE SPREAD MORE THAN NOISE? The same statistic computed on
+   1000 random reallocations of each trial's own observations to phase
+   quarters, keeping each trial's |z| values and quarter counts fixed.
+   Cells: the observed spread, the null's mean and 95th percentile, and
+   the permutation p-value, which is the share of nulls at or above the
+   observed. This is a per-trial test with 13 of them, so a single p
+   near 0.05 is not evidence; a trial standing far out is.
+
+   trial                    observed    null mean   null 95%    p      obs
+   Mefloquine                 0.462        0.196      0.365  0.003    132
+   OZ439                      0.362        0.183      0.315  0.019    116
+   DSMOZ_2                    0.528        0.351      0.603  0.119     41
+   DSM265                     0.385        0.310      0.528  0.256     57
+   KAE609                     0.446        0.347      0.595  0.236     55
+   SJ733IBSMCS                0.548        0.224      0.386  0.001    118
+   ACT451840                  0.146        0.212      0.395  0.699     45
+   EFITA_OZGAM                0.398        0.245      0.434  0.083    119
+   OZ439/DSM265               0.193        0.184      0.348  0.436     76
+   MMV048_PIB                 0.366        0.328      0.561  0.369     34
+   MMV048_PartB               0.440        0.258      0.468  0.069    116
+   Ferroquine                 0.429        0.311      0.549  0.166     61
+   Piperaquine                0.167        0.199      0.356  0.617    160
+
+5. THE CONFOUND, AND IT HAS TO BE RULED OUT. Observations sit on a
+   12 h grid and the cycle is 41.954 h, so 3.496 samples per cycle: a
+   trial's phase does NOT sample the cycle evenly and is correlated
+   with time since inoculation. Three trials have an EMPTY phase
+   quarter above, which is that aliasing showing. So a plain trend in
+   |z| over the observation window -- worse fit late, say -- would
+   masquerade as phase structure. Cells: mean |z| by time quartile of
+   the 72-216 h window, pooled and for the three trials section 4
+   flagged; then the phase spread recomputed on residuals with a
+   per-trial linear time trend REMOVED, with its own permutation p.
+
+   set                          72-120  120-156  156-192  192-216    spread
+   ALL TRIALS POOLED            0.782    0.930    0.703    0.710     0.227
+   Mefloquine                   0.708    0.775    0.848    0.817     0.140
+   SJ733IBSMCS                  0.838    0.938    0.576    0.721     0.362
+   OZ439                        0.789    0.962    0.886    0.595     0.367
+
+   Now the same phase statistic on time-detrended |z|: within each
+   trial, |z| minus its own least-squares fit on time. Cells: the
+   detrended phase spread, the permutation null's mean and 95th
+   percentile over 1000 reallocations, and p.
+
+   trial                    detrended   null mean   null 95%    p      obs
+   Mefloquine                 0.451        0.191      0.343  0.011    132
+   OZ439                      0.291        0.182      0.319  0.099    116
+   DSMOZ_2                    0.263        0.337      0.599  0.687     41
+   DSM265                     0.372        0.308      0.508  0.283     57
+   KAE609                     0.312        0.346      0.586  0.574     55
+   SJ733IBSMCS                0.552        0.223      0.382  0.000    118
+   ACT451840                  0.179        0.210      0.399  0.577     45
+   EFITA_OZGAM                0.493        0.236      0.412  0.010    119
+   OZ439/DSM265               0.168        0.183      0.339  0.534     76
+   MMV048_PIB                 0.447        0.325      0.546  0.167     34
+   MMV048_PartB               0.534        0.248      0.442  0.008    116
+   Ferroquine                 0.453        0.306      0.531  0.120     61
+   Piperaquine                0.206        0.194      0.342  0.390    160
+
+   A trial whose p survives detrending has phase structure that a
+   time trend does not explain. One that does not has an artefact of
+   the 12 h sampling grid, not evidence about the start spread.
+
+DONE

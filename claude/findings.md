@@ -10356,3 +10356,95 @@ posterior rather than of where the sampler was put down, and the arm would
 need a different answer — most likely regenerating with a known per-trial
 start spread so entry 85 is correctly specified, which is a larger job and
 breaks the pairing with the cheap arm's 200-replicate precision set.
+
+## The residual check does NOT point at the shared `start_beta` (2026-12-14)
+
+Lucas asked whether the starting among-stage sd should vary by group, then
+asked for the residual check first. `_scripts/resid-start-spread.R`,
+`_data/resid-start-spread-2026-12-14.txt`, on entry 85's saved fit. No node
+time.
+
+**The assumption under test.** Entry 85 has ONE shared `start_beta`
+(2.5151 [2.0682, 3.0159]) and a per-trial start LOCATION, so a group's
+within-group sd of starting ages is a deterministic function of its mean
+rather than a free quantity. Cells: posterior mean start and the sd the
+shared `start_beta` forces at that mean, both in hours.
+
+| trial | start mean (h) | forced start sd (h) | sd/mean |
+|---|---|---|---|
+| Mefloquine | 1.110 | **2.634** | 2.374 |
+| OZ439 | 4.834 | 4.713 | 0.975 |
+| DSM265 | 6.623 | 5.054 | 0.763 |
+| EFITA_OZGAM | 8.333 | 5.182 | 0.622 |
+| Piperaquine | 9.610 | 5.148 | 0.536 |
+
+Eleven of the thirteen sit between 5.00 and 5.18 h: the forced sd
+**saturates**, so the coupling only really binds on Mefloquine and OZ439.
+
+**What this diagnostic can and cannot see.** The package stores `log_lik`
+but no fitted means, so the SIGNED residual is not recoverable. From
+`log_lik = normal_lpdf(y_trans | mu, sd_iRBC[g])` the standardised
+residual's square is exact, `z^2 = -2(log_lik + log(sd_iRBC) + 0.5 log 2pi)`
+(largest negative value before flooring: 2.2e-16). So everything is built
+from |z|. **It cannot say WHICH WAY a misfit goes**, too narrow or too
+wide; that needs the sign.
+
+### Nothing in the error scales or the overall fit
+
+`sd_iRBC` runs 0.2672 to 0.4706 across trials, a ratio of 1.76. The
+Spearman between the forced start sd and `sd_iRBC` is −0.522, which looks
+like the signature to worry about, but **it should not be read**: eleven of
+the thirteen forced values are tied to within 0.18 h, so the statistic is
+driven by two points, and OZ439 — not Mefloquine — holds the largest
+`sd_iRBC`. Mean z² is 1.003 to 1.018 in every trial, which says only that a
+per-trial free error scale does its job.
+
+### There IS phase-structured misfit, and it survives a time trend
+
+Mean |z| by quarter of the cycle, phase computed per observation as
+((t − that trial's mean start) mod `cycle_length`)/`cycle_length` at
+`cycle_length` 41.954 h. Pooled over all 1130 it falls monotonically,
+0.862 → 0.782 → 0.754 → 0.678.
+
+The 12 h sampling grid against a 41.954 h cycle gives 3.496 samples per
+cycle, so phase is aliased against time since inoculation — three trials
+have an EMPTY phase quarter. Removing a per-trial linear time trend from
+|z| and repeating the permutation test (1000 reallocations, each trial's
+own values and quarter counts held fixed):
+
+| trial | forced start sd (h) | detrended phase spread | p |
+|---|---|---|---|
+| SJ733IBSMCS | 5.150 | 0.552 | **0.000** |
+| MMV048_PartB | 5.161 | 0.534 | **0.008** |
+| EFITA_OZGAM | 5.182 | 0.493 | **0.010** |
+| Mefloquine | **2.634** | 0.451 | **0.011** |
+| OZ439 | 4.713 | 0.291 | 0.099 |
+| the other 8 | 5.00–5.17 | 0.168–0.447 | 0.12–0.69 |
+
+**Four of thirteen trials at p ≤ 0.011, against 0.65 expected at p < 0.05.**
+The misfit is real.
+
+### But it does not track the coupling, so it is not evidence for a per-group spread
+
+The four trials that survive detrending span essentially the whole range of
+forced start sd: three of them (5.150, 5.161, 5.182) sit at the saturated
+end where the shared `start_beta` imposes nothing distinctive, and OZ439 —
+the second-most constrained trial, forced to 4.713 — **drops out** once the
+time trend is removed. Mefloquine is in the list, but as one of four rather
+than as the standout the coupling would predict. The Spearman between
+forced start sd and phase spread is −0.302 before detrending, on a
+predictor that is nearly constant for eleven of thirteen.
+
+**So the model has phase-structured lack of fit and this check does not
+attribute it to the shared `start_beta`.** A per-group start spread is one
+candidate; a wrong `n_c`, which sets the desynchronisation rate; the fixed
+sequestration schedule; and cycle-length error accumulating across a 3.4
+cycle window are others, and |z| alone cannot separate them. Building the
+spread rung on this evidence would be choosing an explanation the data do
+not single out.
+
+**What would separate them** is the SIGNED residual against the predicted
+oscillation: a start that is too narrow makes the model over-oscillate and
+the residual run against the predicted wave; too wide, with it. That needs
+fitted values stored, which is a small addition to the model's generated
+quantities plus a `gqs()` pass over the saved draws — no refit.
