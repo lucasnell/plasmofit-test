@@ -313,3 +313,107 @@ entries 54-57 run the code they ran before.
 **Runs.** SLURM 35290, array 58-59, submitted 2026-11-20 with
 `WOCKFIT_LIB=/home2/lan68/plasmofit/.Rlib-dev`. Reader:
 `_scripts/read-entry5859.R`.
+
+## Sampling the MEAN and the SD instead of the mean and a shape (2026-12-14)
+
+Lucas: "the current form has starting age distribution mean sampled
+alongside alpha, which links mean with the sd. Could we sample mean and sd
+separately, then have alpha and beta based on these? I assume we didn't do
+this earlier because of the bounds to alpha and beta we include."
+
+**The diagnosis is right, and the shipped parameterisation is not the one
+this file proposed.** "Proposed parameterisation" above specifies
+(`mu`, `kappa`) with `alpha = mu*kappa`, `beta = (1-mu)*kappa`. What
+`start_dist` 5 actually ships is (`mu_start_m`, `start_beta`):
+`start_m[g] = inv_logit(mu_start_m + sigma_start_m*z_start_m[g])` with
+`start_beta` SHARED and `start_a[g] = start_beta*m/(1-m)` derived.
+
+### Why neither shared choice decouples the two
+
+Writing m for the mean as a fraction of the window W and nu = alpha + beta:
+
+    mean = W m,    sd = W sqrt( m(1-m) / (nu+1) )
+
+so with **beta shared**, nu = beta/(1-m) and
+
+    sd = W (1-m) sqrt( m / (beta + 1 - m) )
+
+and with **kappa shared**, nu = kappa and sd = W sqrt(m(1-m)/(kappa+1)).
+**Both are one-parameter families: given the shared parameter, the sd is a
+deterministic function of the mean.** Any two-parameter Beta with a
+per-group mean and ONE shared shape has this property. On entry 85's fitted
+means the two differ only in the shape of the coupling, and the proposed
+one is slightly worse:
+
+| shared parameter | implied sd across the 13 trials | ratio |
+|---|---|---|
+| `start_beta` (shipped, 2.5151) | 2.634 to 5.182 h | 1.97 |
+| `kappa` at its implied mean 3.67 | 2.331 to 5.439 h | 2.33 |
+
+### The map itself is clean
+
+    nu = m(1-m)/s^2 - 1,   alpha = m nu,   beta = (1-m) nu
+
+for s the sd as a fraction of W. Invertible, no special functions.
+
+### The bounds are the obstacle, and they are worse than awkward
+
+The feasible region in (m, s) is CURVED, not a box:
+
+- **existence**, any distribution on [0, 1]: s < sqrt(m(1-m));
+- **beta >= 1**, the whole biological requirement since Beta is U-shaped
+  only when both shapes are below 1: s <= (1-m) sqrt(m/(2-m));
+- **alpha, beta <= `start_shape_cap`** (14): a LOWER bound,
+  s >= sqrt(m(1-m)/(nu_max+1)) with nu_max = cap/max(m, 1-m).
+
+So a box prior on (m, s) is not available. The clean fix is to sample
+s_raw in (0, 1) and set s = s_raw * s_max(m) with
+s_max(m) = (1-m) sqrt(m/(2-m)), which satisfies the curved boundary by
+construction; the Jacobian then has to be deliberate if the prior is meant
+to be on s rather than on s_raw.
+
+### The consequence that decides it: a SHARED sd is a much tighter model
+
+At each trial's fitted mean, the beta >= 1 ceiling and the cap floor on the
+sd, in hours, beside what entry 85 currently fits:
+
+| trial | mean (h) | sd now (h) | max sd, beta >= 1 | min sd, cap 14 |
+|---|---|---|---|---|
+| Mefloquine | 1.110 | 2.634 | **3.522** | 1.273 |
+| OZ439 | 4.834 | 4.713 | 6.414 | 2.236 |
+| EFITA_OZGAM | 8.333 | 5.182 | 7.181 | 2.412 |
+| Piperaquine | 9.610 | 5.148 | 7.200 | 2.383 |
+
+**A single shared sd must be <= 3.522 h, Mefloquine's ceiling, and >= 2.412
+h from the cap — a window of [2.41, 3.52] h — while twelve of the thirteen
+trials currently sit at 4.71 to 5.18 h.** Mefloquine's very early mean plus
+`start_beta >= 1` is what binds. So switching to (mean, sd) with the sd
+shared is **not a re-expression of entry 85**: it is a strictly tighter
+model that would force every trial to a far narrower start than the data
+currently put them at, and a comparison against entry 85 would be
+confounded by that, not informative about the coupling.
+
+### What follows
+
+Sampling (mean, sd) is the right coordinate system for the question, but it
+only delivers what it promises if **both** are per group. That is the same
+proposal as the per-group start spread, and the residual check of
+2026-12-14 (`findings.md`, "The residual check does NOT point at the shared
+`start_beta`") did not single the spread out: four of thirteen trials show
+phase-structured misfit at p <= 0.011, but three of them sit where the
+shared `start_beta` imposes nothing distinctive, and OZ439, the
+second-most constrained, drops out on detrending.
+
+If it is built, the form to build is
+
+    m_g = inv_logit(mu_m + sigma_m z_m[g])
+    s_g = s_max(m_g) * inv_logit(eta_s + sigma_s z_s[g])
+
+which respects the curved boundary by construction, nests entry 85's
+behaviour nowhere exactly (so it is a rung, not a generalisation), and
+costs 13 + 2 parameters over entry 85. **Note that it changes the PRIOR as
+well as the parameterisation**: flat on (alpha, beta) is not flat on
+(m, s), and a prior that is flat on s within its feasible band is a
+different statement from the current flat-ish one on `start_beta`. The
+`sd_start_m` sensitivity (SLURM 35887) showed the LOCATION prior does
+nothing here, which is reassurance about one coordinate, not both.
