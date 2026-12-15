@@ -42,12 +42,26 @@
 ##   Rscript --vanilla _scripts/kfold-cohort-folds.R \
 ##       > _data/kfold-cohort-folds-<date>.txt
 
-K_FOLDS <- 5L
+K_FOLDS <- 5L        # what entries 86-105 were built with; DO NOT CHANGE
 
-## cohort_folds(df) -> data.frame(obs_error, trial, fold, n_series, n_obs,
+## FOUR FOLDS, added 2026-12-15 (Lucas: "use 4 folds and 4 chains") for the
+## three-way comparison of entries 78, 85 and the (mean, spread) rung. It is
+## the FLOOR, not a free choice: rule 2 below forbids a trial losing two
+## cohorts in one fold, and Piperaquine has 4 cohorts, so three folds could
+## not place them apart. Going 5 -> 4 drops a fifth of the fits and still
+## scores every observation exactly once; each model then trains on 75% of
+## the data instead of 80%, equally, and the comparison stays paired.
+##
+## The 5-fold assignment is LEFT ALONE. Entries 86-105 were fitted against
+## it, so changing `K_FOLDS` would silently re-point masks that saved fits
+## already used.
+K_FOLDS_4 <- 4L
+
+## cohort_folds(df, K) -> data.frame(obs_error, trial, fold, n_series, n_obs,
 ## trial_n_cohorts, discriminating). `df` needs columns `trial`, `cohort`,
-## `id`; one row per observation.
-cohort_folds <- function(df) {
+## `id`; one row per observation. K defaults to the 5 that entries 86-105
+## use, so every existing caller is unchanged.
+cohort_folds <- function(df, K = K_FOLDS) {
     coh <- paste(interaction(df$trial, df$cohort, drop = TRUE))
     tab <- data.frame(obs_error = coh, trial = df$trial, id = df$id,
                       stringsAsFactors = FALSE)
@@ -65,13 +79,13 @@ cohort_folds <- function(df) {
     tr <- names(sort(-ncoh))
     tr <- tr[order(-as.integer(ncoh[tr]), tr)]
     agg$fold <- NA_integer_
-    load <- integer(K_FOLDS)              # observations placed in each fold
+    load <- integer(K)              # observations placed in each fold
     for (t in tr) {
         i <- which(agg$trial == t)
         i <- i[order(-agg$n_obs[i], agg$obs_error[i])]
         used <- integer(0)                # folds this trial has already used
         for (j in i) {
-            elig <- setdiff(seq_len(K_FOLDS), used)
+            elig <- setdiff(seq_len(K), used)
             f <- elig[order(load[elig], elig)][1]
             agg$fold[j] <- f
             load[f] <- load[f] + agg$n_obs[j]
@@ -93,9 +107,10 @@ if (sys.nframe() == 0L) {
     suppressPackageStartupMessages(library(readr))
     options(width = 150)
     d <- read_csv("_data/wockner-cleaned.csv", col_types = "cccdcdd")
-    fo <- cohort_folds(d)
+    K <- as.integer(Sys.getenv("KFOLD_K", as.character(K_FOLDS)))
+    fo <- cohort_folds(d, K)
 
-    cat("COHORT-LEVEL K-FOLD ASSIGNMENT FOR ENTRIES 84 AND 85\n")
+    cat(sprintf("COHORT-LEVEL %d-FOLD ASSIGNMENT\n", K))
     cat("Generated ", format(Sys.time(), "%Y-%m-%d %H:%M"),
         " by _scripts/kfold-cohort-folds.R\n", sep = "")
     cat(strrep("=", 130), "\n\n")
@@ -115,7 +130,7 @@ if (sys.nframe() == 0L) {
     cat("\n2. BALANCE. Cells: per fold, the cohorts, series and observations\n")
     cat("   held out, and how many of those cohorts are discriminating.\n\n")
     cat("   fold   cohorts   series    obs   discriminating cohorts   obs in them\n")
-    for (k in seq_len(K_FOLDS)) {
+    for (k in seq_len(K)) {
         z <- fo[fo$fold == k, ]
         cat(sprintf("   %4d %9d %8d %6d %24d %13d\n", k, nrow(z),
                     sum(z$n_series), sum(z$n_obs), sum(z$discriminating),
@@ -138,7 +153,8 @@ if (sys.nframe() == 0L) {
                     paste(sort(z$fold), collapse = " ")))
     }
 
-    write.csv(fo, "_data/kfold-cohort-folds.csv", row.names = FALSE)
-    cat("\nwrote _data/kfold-cohort-folds.csv\n")
+    fn <- if (K == K_FOLDS) "_data/kfold-cohort-folds.csv" else sprintf("_data/kfold-cohort-folds-k%d.csv", K)
+    write.csv(fo, fn, row.names = FALSE)
+    cat("\nwrote ", fn, "\n", sep = "")
     cat("\nDONE\n")
 }

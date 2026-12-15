@@ -1217,6 +1217,42 @@ CONFIGS$pb_start13_sdm2_sd13_nc768 <- local({
     .c
 })
 
+## ---- 107-114: THE FOUR-FOLD K-FOLD FOR ENTRIES 78 AND 85 --------------
+## (Lucas, 2026-12-15: "use 4 folds and 4 chains".) The 85-over-78 margin
+## has only ever been measured by PSIS-LOO, which is the criterion that put
+## entry 84 ahead of entry 85 by +18.24 and reversed to -30.81 once whole
+## cohorts were held out. Entry 85 adds 14 group parameters over entry 78,
+## so the same artefact applies and the margin is untested.
+##
+## Cohort-level PSIS-LOO cannot substitute: on entry 85 all 27 cohorts have
+## Pareto k > 0.7 and 25 of 27 exceed 1 (median 1.35), so the importance
+## ratios have infinite variance and moment matching will not rescue them.
+## Refitting is the only route.
+##
+## FOUR CHAINS, not eight: each chain takes 4 physical cores, so 4 chains is
+## 32 SLURM CPUs and four tasks fit the half-node budget at once instead of
+## two. The gate is unchanged and a fold that fails it gets re-run at eight.
+##
+## The rung itself is NOT here -- it needs a model the package does not
+## have, and `_scripts/msrung-fit.R` fits it from a standalone-compiled
+## program against the SAME `ho_c4_*` masks.
+local({
+    .cfgs <- list()
+    for (.k in 1:4) {
+        for (.src in c("pb_t0series_sd13_nc768", "pb_start13_sd13_nc768")) {
+            .c <- CONFIGS[[.src]]
+            .c$chains <- 4L
+            .c$data$hold_out <- sprintf("ho_c4_%d", .k)
+            if (.src == "pb_start13_sd13_nc768")
+                .c$init_file <- sprintf("init-%s.rds", .src)
+            .cfgs[[sprintf("kq%d_%s", .k,
+                           if (.src == "pb_t0series_sd13_nc768") "t0series" else "start13")]] <- .c
+        }
+    }
+    CONFIGS <<- c(CONFIGS, .cfgs)
+})
+
+
 # log_lik is needed for loo/waic but roughly triples the size of a stored fit.
 # Needed here since the whole point of this run is a loo comparison between
 # models -- this is also the first saved fit with it (see CLAUDE.md).
@@ -1398,10 +1434,21 @@ for (.k in seq_len(K_FOLDS)) {
     paras_df[[sprintf("ho_coha%d", .k)]] <-
         as.integer(paras_df$.fold == .k & paras_df$.time_rank > 1L)
 }
-rm(.folds, .k)
+
+## FOUR-FOLD masks, ho_c4_1..4, added 2026-12-15 for the three-way
+## comparison of entries 78, 85 and the (mean, spread) rung. Four is the
+## FLOOR: no trial may lose two cohorts in one fold and Piperaquine has
+## four. A SEPARATE assignment and separate columns, so the five-fold masks
+## entries 86-105 were fitted against are untouched.
+.folds4 <- cohort_folds(paras_df, K_FOLDS_4)
+paras_df$.fold4 <- .folds4$fold[match(paras_df$obs_error, .folds4$obs_error)]
+stopifnot(!anyNA(paras_df$.fold4))
+for (.k in seq_len(K_FOLDS_4))
+    paras_df[[sprintf("ho_c4_%d", .k)]] <- as.integer(paras_df$.fold4 == .k)
+rm(.folds, .folds4, .k)
 
 paras_df <- paras_df |>
-    select(-.n_obs_series, -.time_rank, -.fold)
+    select(-.n_obs_series, -.time_rank, -.fold, -.fold4)
 
 ## modifyList, not c(): do.call() with a duplicated argument name takes the
 ## FIRST, so splicing cfg$data onto this list could never override a grouping
