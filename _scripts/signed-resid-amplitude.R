@@ -57,13 +57,20 @@ cat(strrep("=", 168), "\n\n")
 ## ------------------------------------------------- the gqs replay, cached
 if (!file.exists(YH)) {
     m <- readRDS("_data/stanmodel-pooled_both-yhat.rds")
-    ps <- setdiff(f@model_pars, c("lp__"))
-    pb <- names(f@par_dims)[vapply(f@par_dims, function(z) TRUE, TRUE)]
-    ## gqs() needs the PARAMETERS block only, on the constrained scale.
-    par_block <- m@par_dims[seq_len(length(m@par_dims))]
-    want <- intersect(names(rstan::get_inits(f)[[1]]), names(m@par_dims))
+    ## gqs() wants the PARAMETERS block only, on the constrained scale.
+    ## rstan::get_inits() names exactly that block, which is why it is used
+    ## here rather than the fit's model_pars (those include transformed and
+    ## generated quantities). Zero-sized parameters are dropped: this
+    ## configuration declares several, and as.matrix() cannot take them.
+    ini <- rstan::get_inits(f)[[1]]
+    want <- names(ini)[vapply(ini, length, 0L) > 0L]
     dr <- as.matrix(f, pars = want)
-    cat("gqs replay: ", nrow(dr), " draws over ", length(want),
+    ## THINNED to every 4th draw. Only the posterior MEAN fitted value is
+    ## used below, and it is a smooth functional, so 2000 draws is ample;
+    ## the point of thinning is that SLURM 36113 is using the half-node
+    ## budget and this replay should stay a rounding error beside it.
+    dr <- dr[seq(1, nrow(dr), by = 4), , drop = FALSE]
+    cat("gqs replay: ", nrow(dr), " draws (thinned by 4) over ", length(want),
         " parameter blocks\n", sep = "")
     t0 <- Sys.time()
     g <- rstan::gqs(m, data = d, draws = dr)
@@ -159,5 +166,64 @@ i <- match("Mefloquine", trial)
 cat(sprintf("     b = %+.4f (se %.4f), t = %.2f\n", slope[i], se[i], slope[i] / se[i]))
 cat(sprintf("   the other 12: b from %+.4f to %+.4f, median %+.4f\n",
             min(slope[-i]), max(slope[-i]), median(slope[-i])))
+
+## -------------------------------------- 4. is the per-trial scatter real?
+cat("\n4. IS THE AMPLITUDE ERROR HETEROGENEOUS ACROSS TRIALS? This is the\n")
+cat("   question a per-group start SPREAD would answer, and it is separate\n")
+cat("   from whether the mean-sd coupling is the cause. Cochran's Q on the\n")
+cat("   13 slopes against their own standard errors: Q = sum (b_i - b_w)^2 /\n")
+cat("   se_i^2 with b_w the inverse-variance weighted mean, which is\n")
+cat("   chi-square on 12 df if every trial shares one amplitude error.\n")
+cat("   I^2 = max(0, (Q - df)/Q) is the share of the scatter that is not\n")
+cat("   sampling noise. Cells: the weighted mean slope and its se, Q, df,\n")
+cat("   p, and I^2.\n\n")
+bw <- sum(slope * w) / sum(w); sew <- sqrt(1 / sum(w))
+Q <- sum(w * (slope - bw)^2); df <- length(slope) - 1L
+cat(sprintf("   weighted mean b   %+.4f (se %.4f), t = %.2f\n", bw, sew, bw / sew))
+cat(sprintf("   Cochran Q         %.2f on %d df, p = %.4g\n", Q, df, pchisq(Q, df, lower.tail = FALSE)))
+cat(sprintf("   I^2               %.1f%%\n", 100 * max(0, (Q - df) / Q)))
+cat(sprintf("   tau (between-trial sd of b, method of moments)  %.4f\n",
+            sqrt(max(0, (Q - df) / (sum(w) - sum(w^2) / sum(w))))))
+cat("\n   A large Q says the model's oscillation AMPLITUDE is wrong by\n")
+cat("   different amounts in different trials, which one shared start\n")
+cat("   spread cannot produce and a per-trial one could. It does NOT say\n")
+cat("   the mean-sd coupling is the cause: section 3 is that question, and\n")
+cat("   the two trials with the largest |t| sit at forced spreads of 5.169\n")
+cat("   and 5.161 h and point OPPOSITE ways.\n")
+
+## ----------------------------- 5. start-like or cycle-length-like?
+cat("\n5. DOES THE AMPLITUDE ERROR GROW ACROSS THE WINDOW? This separates\n")
+cat("   the two candidate causes without another fit. A wrong START SPREAD\n")
+cat("   gets the amplitude wrong from the first observation and the error\n")
+cat("   is roughly flat in time. A wrong CYCLE LENGTH for that trial --\n")
+cat("   `cycle_length` is POOLED in this model family -- puts the predicted\n")
+cat("   wave slightly out of phase, and the error GROWS as the phase slips,\n")
+cat("   over the 3.4 cycles the window spans. Cells: the slope b computed\n")
+cat("   on the early and late halves of each trial's own observation times,\n")
+cat("   and late minus early with the se of that difference.\n\n")
+cat("   trial                   b early   b late   late-early      se       t    obs\n")
+de <- dse <- numeric(length(trial))
+for (i in o2) {
+    k <- which(gsd == i & use)
+    md <- median(d$ts[k])
+    k1 <- k[d$ts[k] <= md]; k2 <- k[d$ts[k] > md]
+    if (length(k1) < 5 || length(k2) < 5) { de[i] <- NA; next }
+    f1 <- lm(r[k1] ~ o[k1] - 1); f2 <- lm(r[k2] ~ o[k2] - 1)
+    b1 <- coef(f1)[1]; b2 <- coef(f2)[1]
+    s1 <- summary(f1)$coefficients[1, 2]; s2 <- summary(f2)$coefficients[1, 2]
+    de[i] <- b2 - b1; dse[i] <- sqrt(s1^2 + s2^2)
+    cat(sprintf("   %-22s %8.4f %8.4f %12.4f %8.4f %7.2f %6d\n",
+                trial[i], b1, b2, de[i], dse[i], de[i] / dse[i], length(k)))
+}
+ok <- !is.na(de) & de != 0
+wd <- 1 / dse[ok]^2
+cat(sprintf("\n   weighted mean late-early  %+.4f (se %.4f), t = %.2f\n",
+            sum(de[ok] * wd) / sum(wd), sqrt(1 / sum(wd)),
+            (sum(de[ok] * wd) / sum(wd)) / sqrt(1 / sum(wd))))
+cat(sprintf("   trials with |t| > 2 on the difference: %d of %d\n",
+            sum(abs(de[ok] / dse[ok]) > 2), sum(ok)))
+cat("\n   A weighted mean near zero with little scatter says the amplitude\n")
+cat("   error is ALREADY THERE at the first observation, which points at\n")
+cat("   the start rather than at an accumulating phase error.\n")
 
 cat("\nDONE\n")

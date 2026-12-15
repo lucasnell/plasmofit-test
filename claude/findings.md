@@ -10476,3 +10476,98 @@ replicates with a replicate sd of 0.205. One replicate against seven, so
 not yet a comparison, and the good-mode diagnostic predicted it to 0.003 h.
 For scale the sine-wave is −1.618 h on the same datasets. The full 16-task
 arm is what settles it.
+
+## Signed residuals: the oscillation AMPLITUDE is wrong by different amounts in different trials (2026-12-15)
+
+`_scripts/signed-resid-amplitude.R`, `_data/signed-resid-amplitude-2026-12-15.txt`.
+Entry 85's saved draws replayed through
+`_scripts/stan-gqs/archer_fit_pooled_both_yhat.stan` — the package's model
+with exactly two lines added, a `y_hat` declaration and its assignment
+beside `log_lik` on the same log10(y + 1) scale, compiled STANDALONE and
+never installed so SLURM 36113 keeps using the installed binary. 2000
+thinned draws, `gqs()` replay in 13 seconds. No refit.
+
+**The estimand.** Within each series, `o` is `y_hat` minus its own
+least-squares line in time — the model's predicted OSCILLATION about its
+trend. With `r = y_trans − y_hat` the signed residual, the slope
+`b = cov(r, o)/var(o)` is the FRACTIONAL AMPLITUDE ERROR: b > 0 means the
+data oscillate about 100b% more than the model predicts (it
+under-oscillates, as a start too WIDE would cause), b < 0 that it
+over-oscillates (start too NARROW).
+
+### On average the amplitude is right; by trial it is not
+
+Pooled over all 1130 observations, **b = −0.0119 (se 0.0268), t = −0.44**.
+Per trial, Cochran's Q against the trials' own standard errors:
+
+| statistic | value |
+|---|---|
+| inverse-variance weighted mean b | +0.0247 (se 0.0250), t = 0.99 |
+| **Cochran Q** | **41.53 on 12 df, p = 4.0e−5** |
+| I² | **71.1%** |
+| tau, between-trial sd of b | **0.143** |
+
+**The model's oscillation amplitude is wrong by about ±14% between trials,
+decisively.** One shared start spread cannot produce that; a per-trial one
+could. The extremes are MMV048_PIB at +0.3747 (t = 4.34), KAE609 +0.3086
+(t = 2.48), MMV048_PartB −0.2703 (t = −2.86) and Mefloquine −0.1413
+(t = −2.06).
+
+### But it is NOT the mean–sd coupling
+
+Cells: correlation of b with the sd the shared `start_beta` forces at that
+trial's mean, across the 13 trials. The hypothesis predicts a positive
+correlation — trials forced narrowest should over-oscillate.
+
+| correlation | value |
+|---|---|
+| Spearman | +0.302 |
+| Pearson | +0.346 |
+| Pearson weighted by 1/se² | +0.423 |
+
+The sign is as predicted but the evidence is one point: eleven of thirteen
+forced values are tied to within 0.18 h, so the correlation is carried
+almost entirely by Mefloquine being the single low-forced-sd trial, and
++0.35 on n = 13 is not significant. **Decisively against the coupling:
+MMV048_PIB (+0.3747, t = 4.34) and MMV048_PartB (−0.2703, t = −2.86) sit at
+forced spreads of 5.169 and 5.161 h — identical to three decimal places in
+practice — and point OPPOSITE ways.** Mefloquine's −0.1413 is in the
+predicted direction at t = −2.06, which is one trial out of thirteen tests.
+
+### And it is not a clean start signature either
+
+A wrong start spread gets the amplitude wrong from the first observation,
+so the error should be flat in time; a wrong per-trial `cycle_length` —
+which this family POOLS — slips the predicted wave out of phase and the
+error should grow across the 3.4 cycles the window spans. Splitting each
+trial's observations at its own median time:
+
+| | value |
+|---|---|
+| weighted mean (late − early) | +0.0472 (se 0.0558), t = 0.85 |
+| trials with \|t\| > 2 on the difference | **4 of 13** |
+
+No systematic growth, so not a simple pooled-cycle-length artefact — but
+the amplitude error itself CHANGES across the window in four trials
+(Mefloquine −2.61, OZ439 −2.34, KAE609 +2.87, Ferroquine +3.05), in both
+directions, against 0.65 expected at |t| > 2.
+
+### What this does and does not license
+
+**Established:** entry 85's oscillation amplitude is heterogeneous across
+trials at p = 4e−5, with a between-trial sd of 14%, and in some trials it
+drifts across the window too. That is real lack of fit that a single shared
+start spread cannot represent.
+
+**Not established:** that the start spread is the cause. The mean–sd
+coupling is ruled out as the mechanism by MMV048_PIB against MMV048_PartB.
+A per-trial start spread is the cheapest well-posed candidate and nests
+entry 85 at sigma_s = 0, but a per-trial `cycle_length` — pooled here, and
+last examined on 2026-10-04 when "the hierarchy question has no robust
+evidence either way" — would also produce per-trial amplitude error, and
+section 5 does not cleanly separate them.
+
+**This changes the premise of the plan of 2026-12-14**, which was to record
+the coupling and move on if the signed residuals did not implicate the
+start. They do not implicate the COUPLING, but they establish a per-trial
+phenomenon neither branch anticipated, so the choice goes back to Lucas.

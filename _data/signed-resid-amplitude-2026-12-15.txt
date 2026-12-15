@@ -1,0 +1,129 @@
+SIGNED RESIDUALS: DOES ENTRY 85 OVER- OR UNDER-OSCILLATE?
+Generated 2026-12-15 10:20 by _scripts/signed-resid-amplitude.R
+======================================================================================================================================================================== 
+
+posterior mean fitted values for all 1130 observations; residual sd 0.3529
+
+1. HOW MUCH OSCILLATION IS THERE TO SEE? Cells: per trial, the sd of
+   the model's own predicted oscillation `o` in log10 units -- the
+   signal this test works on -- the sd of the signed residual `r`, and
+   the observations usable (a series needs >= 3 points to detrend).
+   Where `o` is small against `r` the slope below is poorly determined
+   whatever it says.
+
+   trial                    sd(o)    sd(r)   o/r    obs used
+   Mefloquine               0.4559   0.3630   1.26      132
+   OZ439                    0.3461   0.4288   0.81      116
+   DSM265                   0.3599   0.3155   1.14       57
+   Piperaquine              0.4103   0.3839   1.07      160
+   Ferroquine               0.4057   0.3267   1.24       61
+   ACT451840                0.4037   0.2387   1.69       45
+   MMV048_PIB               0.4181   0.2597   1.61       34
+   OZ439/DSM265             0.4044   0.3446   1.17       76
+   EFITA_OZGAM              0.3870   0.2729   1.42      119
+   KAE609                   0.3603   0.3464   1.04       55
+   DSMOZ_2                  0.3568   0.3455   1.03       41
+   SJ733IBSMCS              0.3610   0.3314   1.09      118
+   MMV048_PartB             0.3952   0.4141   0.95      116
+
+   ALL                      0.3916   0.3529   1.11     1130
+
+2. THE FRACTIONAL AMPLITUDE ERROR. Cells: the slope b of the signed
+   residual on the predicted oscillation, pooled within the trial,
+   with its standard error and t = b/se; then the trial's start mean
+   and the sd the shared `start_beta` forces at that mean, both in
+   hours. POSITIVE b means the data oscillate more than the model
+   predicts -- the model under-oscillates, which a start too WIDE
+   would cause. NEGATIVE means it over-oscillates, which a start too
+   NARROW would cause. Sorted by the forced start sd, so the coupling
+   runs down the table.
+
+   trial                        b       se       t    start mean (h)   forced start sd (h)   obs
+   Mefloquine               -0.1413   0.0686   -2.06          1.110                 2.634    132
+   OZ439                    -0.1210   0.1150   -1.05          4.834                 4.713    116
+   DSMOZ_2                   0.1935   0.1502    1.29          6.353                 5.002     41
+   DSM265                   -0.0315   0.1173   -0.27          6.623                 5.054     57
+   KAE609                    0.3086   0.1244    2.48          6.959                 5.096     55
+   Piperaquine               0.0169   0.0743    0.23          9.610                 5.148    160
+   Ferroquine                0.0486   0.1039    0.47          9.502                 5.149     61
+   SJ733IBSMCS              -0.0013   0.0848   -0.02          7.593                 5.150    118
+   ACT451840                 0.0352   0.0890    0.40          7.963                 5.160     45
+   MMV048_PartB             -0.2703   0.0947   -2.86          9.254                 5.161    116
+   MMV048_PIB                0.3747   0.0862    4.34          8.555                 5.169     34
+   OZ439/DSM265              0.1225   0.0976    1.26          8.461                 5.170     76
+   EFITA_OZGAM               0.0316   0.0653    0.48          8.333                 5.182    119
+
+   ALL TRIALS POOLED        -0.0119   0.0268   -0.44                                       1130
+
+3. DOES IT TRACK THE FORCED COUPLING? If the shared `start_beta` is
+   the problem, the trials it forces narrowest should over-oscillate
+   (b < 0) and b should RISE with the forced start sd. Cells: the
+   Spearman and Pearson correlations of b with the forced start sd
+   across the 13 trials, and the same weighted by 1/se^2 for Pearson.
+   Eleven of the thirteen forced values are tied to within 0.18 h, so
+   a Spearman over them is unstable; both are shown and neither should
+   carry the conclusion on its own.
+
+   Spearman(b, forced start sd)              +0.302
+   Pearson (b, forced start sd)              +0.346
+   Pearson, weighted by 1/se^2               +0.423
+
+   Mefloquine, the trial the coupling binds hardest (forced 2.634 h):
+     b = -0.1413 (se 0.0686), t = -2.06
+   the other 12: b from -0.2703 to +0.3747, median +0.0334
+
+4. IS THE AMPLITUDE ERROR HETEROGENEOUS ACROSS TRIALS? This is the
+   question a per-group start SPREAD would answer, and it is separate
+   from whether the mean-sd coupling is the cause. Cochran's Q on the
+   13 slopes against their own standard errors: Q = sum (b_i - b_w)^2 /
+   se_i^2 with b_w the inverse-variance weighted mean, which is
+   chi-square on 12 df if every trial shares one amplitude error.
+   I^2 = max(0, (Q - df)/Q) is the share of the scatter that is not
+   sampling noise. Cells: the weighted mean slope and its se, Q, df,
+   p, and I^2.
+
+   weighted mean b   +0.0247 (se 0.0250), t = 0.99
+   Cochran Q         41.53 on 12 df, p = 3.995e-05
+   I^2               71.1%
+   tau (between-trial sd of b, method of moments)  0.1429
+
+   A large Q says the model's oscillation AMPLITUDE is wrong by
+   different amounts in different trials, which one shared start
+   spread cannot produce and a per-trial one could. It does NOT say
+   the mean-sd coupling is the cause: section 3 is that question, and
+   the two trials with the largest |t| sit at forced spreads of 5.169
+   and 5.161 h and point OPPOSITE ways.
+
+5. DOES THE AMPLITUDE ERROR GROW ACROSS THE WINDOW? This separates
+   the two candidate causes without another fit. A wrong START SPREAD
+   gets the amplitude wrong from the first observation and the error
+   is roughly flat in time. A wrong CYCLE LENGTH for that trial --
+   `cycle_length` is POOLED in this model family -- puts the predicted
+   wave slightly out of phase, and the error GROWS as the phase slips,
+   over the 3.4 cycles the window spans. Cells: the slope b computed
+   on the early and late halves of each trial's own observation times,
+   and late minus early with the se of that difference.
+
+   trial                   b early   b late   late-early      se       t    obs
+   Mefloquine               0.0859  -0.2779      -0.3638   0.1391   -2.61    132
+   OZ439                    0.2058  -0.3485      -0.5544   0.2365   -2.34    116
+   DSMOZ_2                  0.1863   0.2471       0.0608   0.4480    0.14     41
+   DSM265                  -0.1100   0.1423       0.2523   0.2408    1.05     57
+   KAE609                  -0.2230   0.5249       0.7478   0.2606    2.87     55
+   Piperaquine              0.0343  -0.0425      -0.0768   0.1717   -0.45    160
+   Ferroquine              -0.0931   0.5243       0.6174   0.2021    3.05     61
+   SJ733IBSMCS             -0.0074   0.0184       0.0258   0.1683    0.15    118
+   ACT451840                0.0684  -0.3077      -0.3761   0.2977   -1.26     45
+   MMV048_PartB            -0.3132  -0.1192       0.1940   0.1731    1.12    116
+   MMV048_PIB               0.3659   0.4712       0.1053   0.2637    0.40     34
+   OZ439/DSM265             0.1086   0.2833       0.1747   0.3288    0.53     76
+   EFITA_OZGAM             -0.0070   0.1718       0.1788   0.1377    1.30    119
+
+   weighted mean late-early  +0.0472 (se 0.0558), t = 0.85
+   trials with |t| > 2 on the difference: 4 of 13
+
+   A weighted mean near zero with little scatter says the amplitude
+   error is ALREADY THERE at the first observation, which points at
+   the start rather than at an accumulating phase error.
+
+DONE
