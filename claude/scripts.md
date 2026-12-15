@@ -521,6 +521,46 @@ numbers, and their saved outputs in `_data/` are tracked.
   reaches starts the old bound forbade. Output
   `_data/preflight-start-dist5-<date>.txt`.
 
+- `resid-start-spread.R` — entry 85's residuals, asking whether the shared
+  `start_beta` misfits any trial. Recovers z^2 exactly from `log_lik` and
+  `sd_iRBC`, so it works in |z| and cannot say WHICH WAY a misfit goes.
+  Per-trial error scales against the forced start sd; mean |z| and z^2;
+  mean |z| by phase quarter with a permutation null; and the same after
+  removing a per-trial linear time trend, which is necessary because a 12 h
+  grid against a 41.954 h cycle aliases phase against time. Output
+  `_data/resid-start-spread-<date>.txt`.
+- `signed-resid-amplitude.R` — the direction the |z| diagnostic cannot
+  give. Replays entry 85's draws through
+  `_scripts/stan-gqs/archer_fit_pooled_both_yhat.stan` with `rstan::gqs()`
+  to get fitted values (no refit, and the model is compiled STANDALONE so a
+  running array keeps using the installed binary), then reports the slope
+  of the signed residual on the model's own predicted oscillation: positive
+  means the data oscillate more than the model, which a start too wide
+  would cause; negative means the model over-oscillates, which a start too
+  narrow would cause. Caches the fitted values in
+  `_data/yhat-pb_start13_sd13_nc768.rds`. Output
+  `_data/signed-resid-amplitude-<date>.txt`.
+- `stan-gqs/archer_fit_pooled_both_yhat.stan` — the package's
+  `archer_fit_pooled_both.stan` with exactly two additions, a `y_hat`
+  declaration and its assignment beside `log_lik` on the same
+  log10(y + 1) scale. NOT installed; compiled standalone to
+  `_data/stanmodel-pooled_both-yhat.rds`.
+- `make-init-recovery-m85.R` — the validated init for the entry-85
+  expensive arm, built from the pilot's agreeing chains. Sets ONLY the four
+  start parameters, so `logit_cl` stays on Stan's random init and the
+  quantity being recovered is untouched; the start is legitimate at both
+  truths because the generator fixes it regardless of cycle length. Writes
+  `_data/recovery/init-start13.rds`. Output
+  `_data/make-init-recovery-m85-<date>.txt`.
+- `diagnose-recovery-m85.R` — the per-chain read of an entry-85 recovery
+  fit, which is what separates a rival mode from a chain that fell off the
+  model, with the signature set against the two failures already on record.
+  Output `_data/diagnose-recovery-m85-<date>.txt`.
+- `read-sdstartm.R` — the `sd_start_m` sensitivity: entry 85 against entry
+  106, which differs in that one field. Asserts the data lists differ
+  nowhere else, then the gate, the location on the logit and hour scales,
+  the 13 trial means, and paired elpd. Output
+  `_data/read-sdstartm-<date>.txt`.
 - `kfold-cohort-folds.R` — the cohort-level k-fold assignment, defined once
   and sourced by `wockner-fit.R` so the mask the fits use and the assignment
   the reader reports cannot drift. 5 folds, every one of the 27 trial x
