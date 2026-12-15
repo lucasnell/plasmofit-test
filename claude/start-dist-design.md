@@ -417,3 +417,34 @@ well as the parameterisation**: flat on (alpha, beta) is not flat on
 different statement from the current flat-ish one on `start_beta`. The
 `sd_start_m` sensitivity (SLURM 35887) showed the LOCATION prior does
 nothing here, which is reassurance about one coordinate, not both.
+
+### CORRECTION: in these coordinates entry 85 IS the pooled rung (2026-12-15)
+
+The section above says the (m, s) rung "nests entry 85's behaviour nowhere
+exactly (so it is a rung, not a generalisation)". That is literally true
+and practically false, and the practical reading is the one that matters.
+
+Scale the sd by its feasible band at that mean,
+s_min(m) <= s <= s_max(m), and record where entry 85's fitted sd sits in
+it: p = (s - s_min)/(s_max - s_min). Cells: hours, at each trial's
+posterior mean start, with `start_beta` 2.5151 and `start_shape_cap` 14.
+
+| trial | mean (h) | s_min (h) | entry 85's sd (h) | s_max (h) | position |
+|---|---|---|---|---|---|
+| Mefloquine | 1.110 | 1.273 | 2.634 | 3.522 | 0.605 |
+| OZ439 | 4.834 | 2.236 | 4.713 | 6.414 | 0.593 |
+| EFITA_OZGAM | 8.333 | 2.412 | 5.182 | 7.181 | 0.581 |
+| Piperaquine | 9.610 | 2.383 | 5.148 | 7.200 | 0.574 |
+
+**The position is 0.574 to 0.605 across all thirteen trials, sd 0.009**
+(0.296 to 0.427 on the logit scale, sd 0.036). The mechanism is algebraic:
+under a shared beta, s/s_max = sqrt((2-m)/(beta+1-m)), which is flat in m
+once beta is comfortably above 1.
+
+So **a shared `start_beta` is, in the feasible-band coordinate, almost
+exactly "every trial sits at ~58% of the widest start its mean allows"**,
+and the rung's pooled setting sigma_s = 0 reproduces entry 85 to within
+about 0.07 h of sd at the tightest trial. The rung is therefore a clean
+one-parameter extension of entry 85 after all, the estimand is sigma_s, and
+sigma_s = 0 is a control rather than a different model. That also gives
+`start_beta` an interpretation it has never had.
