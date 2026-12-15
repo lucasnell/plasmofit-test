@@ -10571,3 +10571,60 @@ section 5 does not cleanly separate them.
 the coupling and move on if the signed residuals did not implicate the
 start. They do not implicate the COUPLING, but they establish a per-trial
 phenomenon neither branch anticipated, so the choice goes back to Lucas.
+
+## The (mean, spread) rung is built and validated (2026-12-15)
+
+`start_dist` 6, in `_scripts/stan-rung/archer_fit_pooled_both_ms.stan` --
+the package's `archer_fit_pooled_both.stan` with the start SPREAD made
+hierarchical alongside the mean. Fitted by `_scripts/msrung-fit.R` from a
+STANDALONE-compiled program, never installed, because installing would
+recompile the Stan programs under the running SLURM 36113.
+`_scripts/preflight-msrung.R`, `_data/preflight-msrung-2026-12-15.txt`.
+
+**Three model-level errors the preflight caught, none of which would have
+shown up until a job died:** the data block declared
+`int<lower=0, upper=5> start_dist`, so 6 was rejected outright; a
+transformed-data check allowed `grp_start` to differ from `grp_init` only
+for `start_dist` 5; and rstan rejects post-hoc functions on a stanfit built
+with `warmup = 0`, which is why the project's own handle idiom uses
+`iter = 2, warmup = 1, algorithm = "Fixed_param"`.
+
+### What it validates
+
+| check | result |
+|---|---|
+| data list vs entry 85's | differs in exactly 4 fields: `start_dist` and the three spread priors |
+| free parameters | 210 → **224**, +14 = `eta_start_s` + `sigma_start_s` + `z_start_s`[13] − `start_beta` |
+| band round-trip, entry 85 (a,b) → (m,s) → p → (a,b) | max error **6.7e−16** in a, **1.8e−15** in b |
+| band position p across the 13 trials | **0.5764 to 0.6092**, strictly inside (0, 1) |
+| Stan's transform vs the same arithmetic in R | max **1.8e−15** on `start_a`, `start_b`, `start_sd_h`, `start_mean_h` |
+| `log_prob` at that point | finite; gradient vs central differences, worst relative error **3.0e−6** |
+| one-level `grp_start` | `sigma_start_s` and `z_start_s` zero-sized, **196 free parameters** — entry 83's count |
+
+**The round-trip is the important one.** It is the algebraic statement that
+`sigma_start_s` = 0 reproduces entry 85: every trial's fitted (a, b) maps to
+a band position strictly inside (0, 1), in a range of 0.033, so a single
+`eta_start_s` recovers entry 85's start to the precision of that range.
+`start_sd_h` comes back as 2.640 to 5.188 h against entry 85's 2.634 to
+5.182. The rung is a one-parameter extension, not a different model, and
+`sigma_start_s` is the estimand.
+
+### The decision rules, pre-registered 2026-12-15 before any fold runs
+
+Two comparisons, each against its own parsimony default, both on the summed
+PAIRED held-out log predictive density over the 894 observations of the 22
+discriminating cohorts under the FOUR-FOLD whole-cohort mask, with the
+standard error of that paired difference:
+
+> **Keep entry 78 unless entry 85 beats it by more than 2 se.**
+> **Keep entry 85 unless the rung beats it by more than 2 se.**
+
+Entry 78 is the default against entry 85 (196 parameters against 210) and
+entry 85 against the rung (210 against 224); the finer model has to earn
+itself on prediction for a cohort it has never seen. Folds failing max
+R-hat < 1.05 are dropped before the statistic is computed, and 2 or more
+failures of 4 for any model makes that model's comparison unusable — fix
+the sampling, do not swap the statistic. The 5 single-cohort cohorts are
+excluded, as before. **No multiplicity correction**: the two comparisons
+answer different questions and each has its own default, so neither borrows
+evidence from the other. PSIS-LOO does not enter either one.

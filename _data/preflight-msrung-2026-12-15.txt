@@ -1,0 +1,76 @@
+PREFLIGHT: THE (MEAN, SPREAD) RUNG, start_dist 6
+Generated 2026-12-15 13:50 by _scripts/preflight-msrung.R
+================================================================================================================================================================ 
+
+compiling in-session (rstan's log_prob needs it); ~9 min ...
+compiled in 3.5 min
+
+1. THE DATA LIST AGAINST ENTRY 85's. Anything beyond the four fields
+   below would mean the rung differs from entry 85 in more than the
+   start, and the comparison would not be about the start.
+
+   start_dist         entry 85: 5            rung: 6
+   mean_start_s       entry 85: <absent>     rung: 0
+   sd_start_s         entry 85: <absent>     rung: 1
+   sd_bs_start_s      entry 85: <absent>     rung: 0.5
+
+   fields differing: 4 -- exactly the four expected
+
+2. FREE PARAMETERS. entry 85 210, rung 224, difference +14
+   expected +14: eta_start_s (1) + sigma_start_s (1) + z_start_s (13) - start_beta (1)
+      as expected
+
+3. THE BAND TRANSFORM ROUND-TRIPS. Entry 85's posterior mean (a, b)
+   per trial, mapped to (m, s), to the band position p, and forward
+   again through the rung's own formulas. Cells: the position p, and
+   the largest absolute discrepancy in `a` and in `b` on the way back.
+   A p strictly inside (0, 1) everywhere is what makes sigma_start_s =
+   0 able to reproduce entry 85 at all.
+
+   trial                       p      a (85)   a (round-trip)    b (85)   b (round-trip)
+   Mefloquine              0.6092     0.12162          0.12162    2.51514          2.51514
+   OZ439                   0.5958     0.63378          0.63378    2.51514          2.51514
+   DSMOZ_2                 0.5898     0.91079          0.91079    2.51514          2.51514
+   DSM265                  0.5888     0.96043          0.96043    2.51514          2.51514
+   KAE609                  0.5875     1.02959          1.02959    2.51514          2.51514
+   SJ733IBSMCS             0.5850     1.16369          1.16369    2.51514          2.51514
+   ACT451840               0.5833     1.25340          1.25340    2.51514          2.51514
+   EFITA_OZGAM             0.5819     1.33571          1.33571    2.51514          2.51514
+   OZ439/DSM265            0.5813     1.37439          1.37439    2.51514          2.51514
+   MMV048_PIB              0.5809     1.39768          1.39768    2.51514          2.51514
+   MMV048_PartB            0.5779     1.58518          1.58518    2.51514          2.51514
+   Ferroquine              0.5768     1.65495          1.65495    2.51514          2.51514
+   Piperaquine             0.5764     1.68235          1.68235    2.51514          2.51514
+
+   p ranges 0.5764 to 0.6092, all strictly inside (0, 1): YES
+   max |a - a_roundtrip| 6.66e-16 ; max |b - b_roundtrip| 1.78e-15
+
+4. STAN'S OWN TRANSFORM AGAINST THAT ARITHMETIC. The rung is
+   initialised at entry 85's m and p -- sigma_start_s set to 0 so
+   every group takes inv_logit(eta_start_s) -- and its transformed
+   `start_a`, `start_b` and `start_sd_h` are read back. Cells: the
+   largest absolute difference from the R values above.
+
+   max |start_a  Stan - R| 6.66e-16
+   max |start_b  Stan - R| 1.33e-15
+   max |start_sd_h Stan - W*s| 8.88e-16   (sd in hours: 2.640 to 5.188)
+   max |start_mean_h Stan - W*m| 1.78e-15
+
+5. log_prob AND THE GRADIENT. Cells: log_prob at the point above,
+   which must be finite; the largest absolute gradient component; and
+   the largest relative difference between the analytic gradient and a
+   central finite difference over 12 coordinates spread through the
+   vector. A blown-up value means the point sits on a cliff.
+
+   log_prob -310859.678 (finite: TRUE); max |grad| 3.876e+05
+   worst relative gradient error over 12 coordinates: 2.98e-06
+
+6. A ONE-GROUP grp_start IS THE POOLED CONTROL. Rebuilt with
+   `grp_start = "one"`; `sigma_start_s` and `z_start_s` must then be
+   zero-sized, so every group takes inv_logit(eta_start_s) and the
+   rung has one spread, not thirteen.
+
+   n_grp_start 1; sigma_start_s length 0; z_start_s length 0; free parameters 196
+   zero-sized as required: YES
+
+DONE

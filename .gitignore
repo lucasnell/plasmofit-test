@@ -65,3 +65,4 @@ _data/ext-extraordinaryPMRs/
 
 # Pre-rewrite safety bundles: durable, never committed
 _data/*.bundle
+_scripts/stan-rung/*.rds

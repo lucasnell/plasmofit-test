@@ -192,7 +192,7 @@ data {
      start_shape_cap are unused when start_dist is 0. See plasmofit-test's
      claude/start-dist-design.md.
     */
-    int<lower=0, upper=5> start_dist;
+    int<lower=0, upper=6> start_dist;   // 6 added for the (mean, spread) rung
     /*
      4 (added 2026-11-23): the SAME shared Beta as 1, on a window of width
      start_window, but slid to a PER-UNIT PHASE and wrapped past the cycle's
@@ -359,13 +359,13 @@ transformed data {
      start_conc, phase_vec, delay) by grp_init, and start_a/start_b are
      sized on n_grp_start.
     */
-    if (start_dist != 5) {
+    if (start_dist != 5 && start_dist != 6) {
         if (n_grp_start != n_grp_init)
-            reject("only start_dist 5 may have grp_start separate from grp_init; ",
+            reject("only start_dist 5 and 6 may have grp_start separate from grp_init; ",
                    "got n_grp_start ", n_grp_start, " and n_grp_init ", n_grp_init);
         for (i in 1:n_ts)
             if (grp_start[i] != grp_init[i])
-                reject("only start_dist 5 may have grp_start separate from ",
+                reject("only start_dist 5 and 6 may have grp_start separate from ",
                        "grp_init; they differ at series ", i);
     }
     if (start_dist == 6 && (start_below > 0 || start_delay == 1))
