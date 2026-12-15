@@ -10448,3 +10448,31 @@ oscillation: a start that is too narrow makes the model over-oscillate and
 the residual run against the predicted wave; too wide, with it. That needs
 fitted values stored, which is a small addition to the model's generated
 quantities plus a `gqs()` pass over the saved draws — no refit.
+
+### The reseeded pilot PASSES (2026-12-15)
+
+SLURM 35931 task 2, `RECOV_MODEL=start13`, `RECOV_INIT=validated`, finished
+2026-12-14. Cells: the gate quantities over 8 chains, then the recovered
+`cycle_length` with its 95% interval and the bias against the 41.4 h truth.
+
+| | random init (SLURM 35888) | validated init (SLURM 35931) |
+|---|---|---|
+| max R-hat | 10.612 F | **1.0345 P** |
+| min ESS | 4.0 | **249.5** |
+| divergent of 8000 | 970 | **0** |
+| `lp__` spread over 8 chains | 242.5 | **1.39** |
+| slowest chain | 8.32 h | 3.70 h |
+| `cycle_length` | 41.872 (good-mode only) | **41.8745 [41.347, 42.380]** |
+| bias | +0.472 (diagnostic) | **+0.4745**, interval covers the truth |
+
+**The hypothesis was not falsified**: the chain that ran to the high-mean
+end is gone, no chain went to the lower boundary either, and the fit is a
+posterior. The reseed also runs in 45% of the time, because the discarded
+chain was the slow one.
+
+**The bias is now a gate-passing number and it is larger than entry 78's.**
++0.4745 h here against entry 78's good-mode +0.143 h, mean over 7
+replicates with a replicate sd of 0.205. One replicate against seven, so
+not yet a comparison, and the good-mode diagnostic predicted it to 0.003 h.
+For scale the sine-wave is −1.618 h on the same datasets. The full 16-task
+arm is what settles it.

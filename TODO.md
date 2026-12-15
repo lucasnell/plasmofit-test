@@ -9,7 +9,30 @@ match where a thread exists. This file is the actionable layer. -->
 
 ## Running now
 
-**SLURM 35931, task 2, submitted 2026-12-14.** The entry-85 recovery pilot
+Nothing. `squeue -u lan68` empty 2026-12-15.
+
+## THE RESEEDED PILOT PASSES -- submit the full arm
+
+SLURM 35931 finished 2026-12-14: **max R-hat 1.0345, 0 divergences, `lp__`
+spread 1.39 over 8 chains**, in 3.70 h against the random-init run's 8.32.
+`cycle_length` 41.8745 [41.347, 42.380], bias **+0.4745 h**, interval
+covers the truth. `claude/findings.md`, "The reseeded pilot PASSES".
+
+- [ ] **SUBMIT THE FULL 16-TASK ARM.** `--array=1-16%2` is 2 x 64 = 128
+      CPUs, the half-node budget; about 16 x 4 h / 2 = ~32 h wall.
+
+          sbatch --array=1-16%2 --cpus-per-task=64 --mem=64G \
+            --export=ALL,WOCKFIT_CHAINS=8,WOCKFIT_SCRIPT=_scripts/recovery-expensive.R,RECOV_MODEL=start13,RECOV_INIT=validated \
+            _scripts/wockner-fit-pinned.sh
+
+      Then `_scripts/read-recovery-expensive.R`. **Watch the bias**:
+      +0.4745 h on this replicate against entry 78's +0.143 h over 7
+      (replicate sd 0.205). If that holds over 8 replicates at each truth,
+      entry 85 is MORE biased than entry 78 on this generator -- which is
+      the generator entry 85 is over-specified for, since the true
+      `sigma_start_m` is 0. The sine-wave is -1.618 h for scale.
+
+## SUPERSEDED: SLURM 35931, task 2, submitted 2026-12-14. The entry-85 recovery pilot
 RESEEDED with a validated init (`RECOV_INIT=validated`,
 `RECOV_MODEL=start13`), token `cl41p4-rep01-flat-vinit-m85`. 64 CPUs, the
 node was 0/256 allocated. Expect ~8 h. Confirmed at launch: the log reads
