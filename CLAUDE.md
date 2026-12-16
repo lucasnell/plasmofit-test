@@ -117,7 +117,12 @@ claude/references.md, not as authorship. -->
   ```
 
   `%M` caps **simultaneously running** tasks, not the total, so all `N` still
-  run — just fewer at a time. `M` for the profiles this project uses:
+  run — just fewer at a time. `M` for the profiles this project uses. The last two
+  are the PINNED layout: each chain takes 4 physical cores, which SLURM
+  counts as 8 CPUs, so 8 chains is 64 CPUs and only two tasks fit the
+  budget, while **4 chains is 32 CPUs and four tasks fit** -- adopted for
+  the k-fold fits on 2026-12-15 (Lucas), with the gate unchanged and any
+  fold that fails it re-run at eight chains:
 
   | `--cpus-per-task` | `--mem` | CPU cap | memory cap | **M** |
   |---|---|---|---|---|
@@ -127,6 +132,8 @@ claude/references.md, not as authorship. -->
   | 4 | 24G | 32 | 20 | **20** |
   | 4 | 48G | 32 | 10 | **10** |
   | 40 | 32G | 3 | 15 | **3** |
+  | 32 | 64G | 4 | 7 | **4** |
+  | 64 | 64G | 2 | 7 | **2** |
 
   *A FIFTH exception (Lucas, 2026-12-10): "I give approval to run all 3
   jobs at once", scoped to **SLURM 35767 only** -- entries 83, 84 and 85,
