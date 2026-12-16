@@ -7,6 +7,52 @@
 <!-- Long-form reasoning for each item lives in claude/threads.md, numbered to
 match where a thread exists. This file is the actionable layer. -->
 
+## READ FIRST AFTER THE 2026-12-16 OS UPGRADE
+
+The node restarted at 10:00 on 2026-12-16 for an OS upgrade. `/home2` and
+`/home` are Lustre and survived it; `/tmp` and every process on the node did
+not.
+
+**What was lost.** SLURM 36113 tasks 8 and 9 were killed mid-flight (task 8
+had 3 of 8 chains written, task 9 none); tasks 10-16 were cancelled at
+09:03 so they would not start and die twenty minutes old. The tmux session
+and its scrollback are gone -- no `tmux-resurrect` or `tmux-continuum` is
+configured, so there is nothing to restore.
+
+**What survived.** Everything on disk: the repo and its commits, all 59
+`_data/recovery/chain-*vinit-m85-*.rds` files, the 7 merged fits of tasks
+1-7, and the notes.
+
+- [ ] **VERIFY THE COMPILED BINARIES BEFORE RESUBMITTING ANYTHING.** An OS
+      upgrade can change glibc and the toolchain, and every Stan program
+      here is compiled C++: the INSTALLED `plasmofit` models, and the two
+      standalone objects `_data/stanmodel-pooled_both-ms.rds` and
+      `_data/stanmodel-pooled_both-yhat.rds`, which carry their DSO as
+      saved bytes. A binary that no longer matches its runtime can fail
+      loudly or, worse, quietly. The project's standing rule is to verify
+      the INSTALLED binary rather than the source (`claude/gotchas.md`).
+
+          Rscript --vanilla _scripts/preflight-msrung.R
+
+      exercises both -- the package model and the standalone one -- and
+      checks `log_prob` and the gradient against finite differences, so a
+      miscompile shows up as a number rather than a crash. It recompiles
+      the standalone model in-session, so it also tells you whether the
+      toolchain still works. If it fails, reinstall the package with
+      `rm src/*.o src/*.so` and `--preclean` before anything else.
+- [ ] **RESUBMIT THE RECOVERY ARM.** The same line; the driver skips chains
+      already on disk, so tasks 1-7 re-merge in seconds and task 8 resumes
+      needing 5 chains, not 8.
+
+          sbatch --array=1-16%2 --cpus-per-task=64 --mem=64G \
+            --export=ALL,WOCKFIT_CHAINS=8,WOCKFIT_SCRIPT=_scripts/recovery-expensive.R,RECOV_MODEL=start13,RECOV_INIT=validated \
+            _scripts/wockner-fit-pinned.sh
+
+      Before 10:00 it had run 7 of 16 in 19 h; expect ~20 h for the rest.
+- [ ] **11 COMMITS ARE UNPUSHED** as of 2026-12-16 09:0x. They are safe on
+      Lustre, so this is tidiness rather than risk -- but ask Lucas before
+      pushing.
+
 ## Running now
 
 Nothing. `squeue -u lan68` empty 2026-12-15.
