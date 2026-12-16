@@ -1135,3 +1135,56 @@ chains 2-8 die. That is what lost all three tasks of SLURM 35763 on
 2026-12-09, 1.5-2.2 h each. `_scripts/make-init-83-85.R` section 3 now
 runs `jitter_init()` for k = 1..8 and requires all 8 to validate, through
 the same file the driver sources, so the two cannot drift.
+
+## rstan: a stanmodel read back with `readRDS` can SAMPLE but not much else
+
+2026-12-15. A `stanmodel` saved with `saveRDS` and reloaded in another
+session will happily run `rstan::sampling()`, but `get_num_upars`,
+`log_prob`, `grad_log_prob`, `constrain_pars` and `unconstrain_pars` all
+fail on the resulting stanfit with
+
+    the model object is not created or not valid
+
+because the stanfit carries the model's unloaded DSO. `grab_cxxfun()`
+reloads it but does not stick, and `stan_model(auto_write = TRUE)` does not
+help either. **A script that needs the post-hoc functions must compile the
+model in that session**; one that only samples need not.
+`_scripts/msrung-fit.R` only samples, so it reads the saved object;
+`_scripts/preflight-msrung.R` needs `log_prob`, so it pays the compile.
+
+## rstan: `warmup = 0` makes a stanfit the post-hoc functions reject
+
+2026-12-15, the same afternoon and mistaken for the problem above. A handle
+built as `sampling(..., chains = 1, iter = 1, warmup = 0)` is "not created
+or not valid" for `get_num_upars` and friends. The project's working idiom,
+in `_scripts/preflight-start-dist5.R` and `_scripts/make-init-83-85.R`, is
+
+    sampling(model, data = d, chains = 1, iter = 2, warmup = 1,
+             refresh = 0, seed = 1, algorithm = "Fixed_param")
+
+Copy it rather than inventing one.
+
+## A new config must be APPENDED, and `CONFIGS$x <- ...` appends where you write it
+
+2026-12-15, caught in review before anything ran. An entry number is the
+config's POSITION in `_scripts/wockner-fit.R`'s `CONFIGS`, so a config
+inserted rather than appended silently re-points every later array index.
+The list literal is not the only place this happens: entries added
+afterwards with `CONFIGS$name <- ...` or `CONFIGS <<- c(CONFIGS, ...)` take
+their position from WHERE THE ASSIGNMENT RUNS. A new block written just
+above the existing `CONFIGS$pb_start13_sdm2_sd13_nc768 <- ...` would have
+pushed entry 106, already fitted as SLURM 35887, out to 114.
+**Add new assignments at the END of the config section, and check an
+existing index still resolves** -- `SLURM_ARRAY_TASK_ID=<n>
+WOCKFIT_MODE=data Rscript --vanilla ../_scripts/wockner-fit.R` prints the
+name it would use.
+
+## A Stan data bound can reject a new option before any code runs
+
+2026-12-15. `start_dist` 6 failed with "failed to create the sampler"
+because the data block declared `int<lower=0, upper=5> start_dist`, and a
+transformed-data check allowed `grp_start` to differ from `grp_init` only
+for `start_dist == 5`. Neither is near the code that implements the new
+branch. **When adding a value to an integer flag, grep the whole program
+for that flag's declared bounds and for every `== <old value>` test**, not
+just the branch being extended.

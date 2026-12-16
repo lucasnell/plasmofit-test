@@ -521,6 +521,29 @@ numbers, and their saved outputs in `_data/` are tracked.
   reaches starts the old bound forbade. Output
   `_data/preflight-start-dist5-<date>.txt`.
 
+- `msrung-fit.R` — fits the (mean, spread) rung, `start_dist` 6, from the
+  STANDALONE-compiled `_scripts/stan-rung/archer_fit_pooled_both_ms.stan`
+  rather than the installed package, so it can be run while an array is
+  using the installed binary. Same chain/merge contract as `wockner-fit.R`,
+  so `wockner-fit-pinned.sh` drives it through `WOCKFIT_SCRIPT`.
+  `MSRUNG_FOLD` is 0 for all 1130 observations or 1..4 for the FOUR-fold
+  cohort mask. It builds the data list with entry 85's own arguments and
+  ASSERTS that it differs from entry 85's in exactly four fields. Outputs
+  `_data/wock-{chain,fit,data}-msrung[_kq<k>]<suffix>.rds`.
+- `preflight-msrung.R` — validates the rung before any of it runs: the data
+  list against entry 85's, the free parameter count (224), the band
+  transform round-tripping entry 85's own (a, b), Stan's transform against
+  the same arithmetic in R, `log_prob` and the gradient against finite
+  differences, and that a one-level `grp_start` zero-sizes the spread
+  hierarchy. **Compiles the model IN-SESSION** (~4 min) because rstan's
+  post-hoc functions fail on a stanmodel read back with `readRDS`. Output
+  `_data/preflight-msrung-<date>.txt`.
+- `stan-rung/archer_fit_pooled_both_ms.stan` — the package's
+  `archer_fit_pooled_both.stan` with `start_dist` 6 added: the start SPREAD
+  hierarchical over `grp_start` alongside the mean, sampled as its position
+  in the band its own mean allows so the `start_beta >= 1` and
+  `start_shape_cap` limits hold by construction. NOT installed; compiled to
+  `_data/stanmodel-pooled_both-ms.rds`.
 - `resid-start-spread.R` — entry 85's residuals, asking whether the shared
   `start_beta` misfits any trial. Recovers z^2 exactly from `log_lik` and
   `sd_iRBC`, so it works in |z| and cannot say WHICH WAY a misfit goes.
@@ -545,6 +568,12 @@ numbers, and their saved outputs in `_data/` are tracked.
   declaration and its assignment beside `log_lik` on the same
   log10(y + 1) scale. NOT installed; compiled standalone to
   `_data/stanmodel-pooled_both-yhat.rds`.
+- `recovery-expensive.R` — **gained `RECOV_MODEL` and `RECOV_INIT` on
+  2026-12-13/14.** `RECOV_MODEL=start13` fits ENTRY 85's model instead of
+  entry 78's and tokens it `-m85`; `RECOV_INIT=validated` starts every
+  chain from `_data/recovery/init-start13.rds` and tokens it `-vinit`.
+  `RECOV_INIT=interior` is the 2026-12-07 attempt that does NOT work and is
+  kept only as a record of what was tried.
 - `make-init-recovery-m85.R` — the validated init for the entry-85
   expensive arm, built from the pilot's agreeing chains. Sets ONLY the four
   start parameters, so `logit_cl` stays on Stan's random init and the

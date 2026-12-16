@@ -108,7 +108,54 @@ Reader output: `_data/read-recovery-expensive-<date>.{txt,rds}`.
 the grid-scan calibration. `claude/references.md` has Pak et al. (2024),
 Greischar & Childs (2023) and Park et al. (2020) with DOIs.
 
-## Status as of 2026-12-07, and what a write-up must NOT claim
+## Status as of 2026-12-16, and what a write-up must NOT claim
+
+**THE ARM NOW FITS ENTRY 85, NOT ENTRY 78, AND IT CONVERGES.**
+`_scripts/recovery-expensive.R` gained two switches on 2026-12-13/14:
+
+- `RECOV_MODEL=start1|start13` -- which model is fitted to the simulated
+  data. `start1` is entry 78's and is what every run before 2026-12-13
+  used; `start13` is entry 85's, the model the cohort k-fold chose. The
+  token carries `-m85` so nothing can overwrite the entry-78 run.
+- `RECOV_INIT=random|interior|validated` -- `validated` reads
+  `_data/recovery/init-start13.rds`, built by
+  `_scripts/make-init-recovery-m85.R` from the pilot's agreeing chains and
+  setting ONLY the four start parameters, so `logit_cl` stays on Stan's
+  random init and the quantity being recovered is untouched. `interior`
+  is the 2026-12-07 attempt and **does not work**; it is kept only as a
+  record.
+
+**The entry-78 arm's failure was a boundary MODE** -- `start_a` pressed to
+its lower limit of 1, settled, zero divergences, 750 log units down -- and
+no init escapes a mode. `start_dist` 5 drops that bound, so entry 85 does
+not have that boundary. Its pilot still lost one chain, but to the
+OPPOSITE end with 970 of 1000 divergences, which is a chain falling off the
+model and is what the validated init cures. Reseeded (SLURM 35931) it
+passes at max R-hat 1.0345 with zero divergences, in 3.70 h against 8.32.
+`_scripts/diagnose-recovery-m85.R` is the per-chain reader that separates
+the two failures.
+
+**SLURM 36113, the full 16-task entry-85 arm, got 7 of 16 done** before the
+node was restarted for an OS upgrade on 2026-12-16; tasks 8 and 9 were
+killed mid-flight and 10-16 cancelled. 59 chain files are on disk and the
+driver skips chains already written, so resubmitting the same line resumes
+rather than restarts. `TODO.md` has it.
+
+**What a write-up must NOT claim.**
+
+- **Entry 85 is RICHER THAN THIS GENERATOR'S TRUTH.**
+  `_scripts/recovery-gen.R` gives every simulated subject the same start,
+  Beta(1.0510, 3.1890) on [0, 24 h], so the true `sigma_start_m` is ZERO.
+  The pilot recovers that correctly -- 0.0525 [0.0020, 0.1519], with the 13
+  trial means spanning 0.26 h -- but entry 78 is correctly specified here
+  and entry 85 is not, and any bias comparison between them has to say so.
+- **The bias is bigger than entry 78's on the one replicate read so far**:
+  +0.4745 h at the 41.4 h truth against entry 78's good-mode +0.143 h, mean
+  over 7 replicates with a replicate sd of 0.205. One replicate against
+  seven is not that comparison. The sine-wave is -1.618 h on the same
+  datasets, so even +0.4745 h leaves entry 85 three times closer.
+
+### The 2026-12-07 status, superseded and kept for the record
 
 - **No recovery claim is reportable yet.** 1 of 14 finished fits passes
   the convergence gate. The rest have 2-3 chains of 8 stuck ~750 log units
