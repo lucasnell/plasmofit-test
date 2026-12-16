@@ -55,7 +55,20 @@ configured, so there is nothing to restore.
 
 ## Running now
 
-Nothing. `squeue -u lan68` empty 2026-12-15.
+**Nothing, after 10:00 on 2026-12-16.** At 09:20 SLURM 36113 tasks 8 and 9
+were still running and were killed by the restart; tasks 10-16 were
+cancelled at 09:03 so none would start and die twenty minutes old. Tasks
+1-7 COMPLETED and their fits are on disk. See the post-upgrade checklist at
+the top of this file.
+
+## SUBMITTED AND INTERRUPTED: SLURM 36113, the entry-85 recovery arm
+
+`--array=1-16%2 --cpus-per-task=64 --mem=64G` with `RECOV_MODEL=start13,
+RECOV_INIT=validated`, submitted 2026-12-15 10:11. Seven of sixteen tasks
+finished in the 19 h before the restart, at 4:13 to 10:26 each (task 2 took
+0:56 because it reused the pilot's chains). 59 chain files are on disk;
+task 8 had 3 of its 8 written, task 9 none. **The driver skips chains that
+already exist**, so the same sbatch line resumes rather than restarts.
 
 ## THE RESEEDED PILOT PASSES -- submit the full arm
 
