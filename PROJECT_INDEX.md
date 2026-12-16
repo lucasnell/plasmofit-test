@@ -1,13 +1,29 @@
 # plasmofit — malaria within-host dynamics — index
 
-**Status as of 2026-12-13. THE START-LOCATION QUESTION IS SETTLED:
-ENTRY 85 IS THE MODEL.** Nothing is running. SLURM 35792, the cohort-level
-k-fold, finished 2026-12-13 with 10 of 10 fits passing the gate and zero
-divergences, and the pre-registered rule keeps entry 85.
+**Status as of 2026-12-16. The node restarted at 10:00 for an OS upgrade;
+`TODO.md`'s first section is the post-upgrade checklist, and the item that
+matters is verifying the compiled binaries before resubmitting anything.**
 
-> **The starting age distribution's LOCATION varies by TRIAL (13 groups),
-> not by trial x cohort (27). `cycle_length` 41.954 h, 95% interval
-> 41.562-42.280, against Wockner et al.'s 38.8 h [38.3, 39.2].**
+**THE MODEL IS ENTRY 85.** The starting age distribution's LOCATION varies
+by TRIAL (13 groups), not by trial x cohort (27), chosen by the
+cohort-level k-fold under a rule fixed before the array ran.
+
+> **`cycle_length` 41.954 h, 95% interval 41.562-42.280, against Wockner et
+> al.'s 38.8 h [38.3, 39.2].**
+
+**Three things are in flight.** (i) SLURM 36113, the entry-85 recovery arm,
+got 7 of 16 tasks done before the restart and resumes from the 59 chain
+files on disk. (ii) A three-way cohort k-fold of entries 78, 85 and the
+(mean, spread) rung is built, with its decision rules pre-registered, and
+needs ~20 h. (iii) The rung itself, `start_dist` 6, is validated but not
+fitted.
+
+**Two results since 2026-12-13.** The `sd_start_m` sensitivity passed:
+doubling the prior sd on the start location moves the mean start 0.071 h
+and `cycle_length` 0.003 h, so the location is the data's. And signed
+residuals show entry 85's oscillation AMPLITUDE is wrong by about +-14%
+between trials (Cochran Q 41.53 on 12 df, p = 4.0e-5) -- real lack of fit,
+but NOT attributable to the shared `start_beta`.
 
 **What `start_dist` 5 is.** Package `bc71ddf`/`3e21293`: the Beta start on
 [0, 24 h] keeps its old-age shape but its LOCATION becomes hierarchical

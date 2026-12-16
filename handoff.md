@@ -1,18 +1,73 @@
-# Handoff — 2026-12-13
+# Handoff — 2026-12-16
 
 ## State of play right now — read this first
 
-**THE START-LOCATION QUESTION IS SETTLED. Entry 85 is the model: the
-starting age distribution's LOCATION varies by TRIAL (13 groups), not by
-trial x cohort (27).** `cycle_length` 41.954 h, 95% interval
-41.562-42.280. Nothing is running.
+**The node was restarted at 10:00 on 2026-12-16 for an OS upgrade.
+`TODO.md`'s first section, "READ FIRST AFTER THE 2026-12-16 OS UPGRADE",
+is the checklist; the one item that matters is VERIFYING THE COMPILED
+BINARIES before resubmitting anything, because every Stan program here is
+compiled C++ and an OS upgrade can change the toolchain under it.**
 
-SLURM 35792, the cohort-level k-fold, finished 2026-12-13 — ten fits, **10
-of 10 pass the gate, zero divergences**. The pre-registered rule, committed
-2026-12-11 *before* the array went in, keeps entry 85. Read
-`_data/read-kfold-cohort-2026-12-13.txt` and then `claude/findings.md`,
-"The cohort-level k-fold: ENTRY 85 IS KEPT, and PSIS-LOO had the sign
-wrong".
+**The model is ENTRY 85** (`pb_start13_sd13_nc768`): `start_dist` 5, the
+starting age distribution's LOCATION hierarchical over TRIAL (13 groups),
+`start_alpha` free below 1, everything else entry 78's. `cycle_length`
+**41.954 h [41.562, 42.280]**, against Wockner et al.'s 38.8 h
+[38.3, 39.2]. The cohort-level k-fold chose it over entry 84 under a rule
+fixed before the array ran.
+
+### What has happened since 2026-12-13
+
+1. **The `sd_start_m` sensitivity passed** (SLURM 35887, entry 106).
+   Doubling the prior sd on the start location moves the overall mean start
+   by 0.071 h and `cycle_length` by 0.003 h. Entry 85's start location is
+   the data's, not the prior's.
+2. **The recovery arm now fits entry 85 and converges.** The entry-78
+   arm's failure was a boundary MODE no init escapes; `start_dist` 5 drops
+   that bound. The reseeded pilot passes at max R-hat 1.0345 with zero
+   divergences. **SLURM 36113 got 7 of 16 tasks done before the restart**;
+   59 chain files are on disk and the driver skips chains already written,
+   so resubmitting resumes rather than restarts.
+3. **The residual work says the model has real lack of fit, but not where
+   I first thought.** Entry 85's oscillation AMPLITUDE is wrong by about
+   ±14% between trials (Cochran Q = 41.53 on 12 df, p = 4.0e−5, I² = 71%),
+   which one shared start spread cannot produce. But it is NOT the
+   mean–sd coupling: MMV048_PIB (+0.375, t = 4.34) and MMV048_PartB
+   (−0.270, t = −2.86) sit at forced spreads of 5.169 and 5.161 h and point
+   opposite ways.
+4. **The (mean, spread) rung is built and validated but not yet fitted.**
+   `start_dist` 6, 224 free parameters, compiled standalone and never
+   installed. `sigma_start_s` is the estimand and 0 reproduces entry 85 —
+   verified by a band round-trip exact to 1.8e−15.
+
+### What to do next, in order
+
+1. **Verify the binaries** (`_scripts/preflight-msrung.R` exercises both
+   the installed package model and the standalone one and checks `log_prob`
+   against finite differences, so a miscompile shows as a number).
+2. **Resubmit SLURM 36113's remaining tasks.** It is the result that
+   decides whether entry 85 beats the published method at all. **Watch the
+   bias**: the pilot gave +0.4745 h at the 41.4 h truth against entry 78's
+   +0.143 h over 7 replicates. The generator's true `sigma_start_m` is
+   ZERO, so entry 85 is richer than this truth and entry 78 is not — any
+   comparison must say so.
+3. **Then the three-way k-fold**: entries 78, 85 and the rung, 4 folds × 4
+   chains, ~20 h. Entries 107–114 are the 78 and 85 folds;
+   `_scripts/msrung-fit.R` with `MSRUNG_FOLD=1..4` is the rung's.
+   **The decision rules are already written down** (`claude/findings.md`,
+   "The decision rules, pre-registered 2026-12-15") and must be applied
+   unmodified: keep 78 unless 85 beats it by more than 2 se; keep 85 unless
+   the rung beats it by more than 2 se, both on the 894 observations of
+   the 22 discriminating cohorts.
+
+### The limitation that travels with all of it
+
+Every chain of entries 83/84/85 and of the recovery arm starts from a
+validated interior point. A passing R-hat shows that mode is stable and the
+known traps are avoidable; it cannot show no other mode exists.
+
+---
+
+## Earlier state, 2026-12-13 — the k-fold had just settled entry 85
 
 **The headline, and why it mattered to run.** The statistic is the summed
 PAIRED held-out log predictive density over the 894 observations of the 22
